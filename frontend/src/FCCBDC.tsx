@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react'
+import React,{useEffect,useState,useRef} from 'react'
 import {MapContainer,CircleMarker,Polygon,Popup} from 'react-leaflet'
 import {getToken,request} from './lib/api'
 import './bdc.css'
@@ -14,14 +14,15 @@ export default function FCCBDC(){
  const [match,MA]=useState<any>({service_id:'',address:'',unit:'',location_id:'',explicit_identity_review:false}),[matches,MS]=useState<any>(null)
  const [claim,CL]=useState<any>({location_id:'',technology:70,down:'100',up:'20',low_latency:1,category:'R',geometry:''}),[proof,PR]=useState<any>({method:'field_verified',site_id:'',sector_id:'',fiber_link_id:'',fiber_edge_id:'',planning_job_id:'',document_ids:'',source_reference:'',observed_on:'',operational_as_of:'',facilities_based:false,arrangement:'unknown',standard_installation:false,installation_business_days:'',network_extension_required:true,capacity_mbps:'',route_feet:'',drop_feet:''})
  const [support,ST]=useState<any>({technology:70,methodology:'',explanation:'',source_reference:'',maximum_route_feet:'',document_ids:'',files:{}}),[sub,SB]=useState<any>({csv_text:'',source_reference:'',snapshot_complete:false}),[tract,TR]=useState<any>({csv_text:'',source_reference:'',synthetic:false}),[inputFile,IF]=useState<any>({format:'locations',content:''}),[other,OT]=useState(''),[challenge,CA]=useState<any>({external_reference:'',kind:'availability',location_id:'',confirmed_notification:'',rule_verified:false,rule_reference:'',manual_deadline:'',notes:'',document_ids:'',work_order_id:''}),[official,OF]=useState(false),[privacy,PV]=useState(false),[reminder,REM]=useState('7'),[receipt,RC]=useState('')
- const safe=approve&&reason.trim().length>=10&&!busy
+ const selectedRef=useRef(selected);selectedRef.current=selected
+ const safe=approve&&reason.trim().length>=10&&!busy&&(!selected||filing?.id===Number(selected))
  const mutation=()=>({operation_key:crypto.randomUUID(),reason})
  const nums=(s:string)=>s.split(',').map(x=>Number(x.trim())).filter(x=>x>0)
- async function refresh(){const [d,s,c]=await Promise.all([request(base+'/dashboard'),request(base+'/specification'),request(base+'/challenges')]);D(d);SP(s);CH(c);if(!selected&&d.periods.length)S(String(d.periods[0].id))}
- async function inspect(){if(selected)F(await request(base+'/periods/'+selected));else F(null)}
+ async function refresh(){const [d,s,c]=await Promise.all([request(base+'/dashboard'),request(base+'/specification'),request(base+'/challenges')]);D(d);SP(s);CH(c);if(!selectedRef.current&&d.periods.length)S(String(d.periods[0].id))}
+ async function inspect(){const target=selectedRef.current;if(!target){F(null);return}const response=await request(base+'/periods/'+target);if(selectedRef.current===target)F(response)}
  useEffect(()=>{refresh().catch(e=>E(e.message))},[])
- useEffect(()=>{inspect().catch(e=>E(e.message))},[selected])
- useEffect(()=>{if(filing)request(base+'/fabric/'+filing.fabric_id+'/locations').then(L).catch(e=>{L(null);E(e.message)})},[filing?.fabric_id])
+ useEffect(()=>{F(null);inspect().catch(e=>E(e.message))},[selected])
+ useEffect(()=>{let active=true;L(null);if(filing)request(base+'/fabric/'+filing.fabric_id+'/locations').then(r=>{if(active)L(r)}).catch(e=>{if(active)E(e.message)});return()=>{active=false}},[filing])
  async function act(fn:()=>Promise<any>){B(true);E('');N('');try{const r=await fn();await refresh();await inspect();return r}catch(e:any){E(e.message)}finally{B(false)}}
  async function post(path:string,body:any,change=true){if(change&&!safe)throw new Error('Review documentation-only authorization and enter a reason');return request(base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(change?{...mutation(),...body}:body)})}
  const pc=()=>({expected_revision:filing.revision})
@@ -32,7 +33,7 @@ export default function FCCBDC(){
  async function exportZip(){if(!safe||!filing.snapshot||!privacy)return;const r=await fetch('/api'+base+'/exports',{method:'POST',headers:{Authorization:'Bearer '+getToken(),'Content-Type':'application/json'},body:JSON.stringify({...mutation(),snapshot_id:filing.snapshot.id,fingerprint:filing.snapshot.digest,official,privacy_reviewed:privacy})});if(!r.ok){throw new Error('Export refused: verify immutable snapshot, license and validation')}const url=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=url;a.download='nwo-bdc-review.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);N('Private package downloaded. No FCC certification or submission occurred.')}
  const locations=licensed?.items||[],claims=filing?.claims||[]
  const geo=claims.filter((r:any)=>r.geometry&&(tab==='fiber'?r.attributes.technology===50:[70,71,72].includes(r.attributes.technology)))
- return <main className="bdc" aria-label="Private FCC BDC compliance center"><header><a href="/">← NOC dashboard</a><h1>FCC BDC compliance</h1><p>Private filing preparation • no portal credentials, automatic certification or submission.</p><strong className="bdc-hold">Operator and qualified-personnel review required. Internal validation is not FCC acceptance.</strong></header>
+ return <main className="bdc" aria-label="Private FCC BDC compliance center" data-bdc-period={filing?.id||''} aria-busy={!!selected&&filing?.id!==Number(selected)}><header><a href="/">← NOC dashboard</a><h1>FCC BDC compliance</h1><p>Private filing preparation • no portal credentials, automatic certification or submission.</p><strong className="bdc-hold">Operator and qualified-personnel review required. Internal validation is not FCC acceptance.</strong></header>
  <nav aria-label="FCC BDC sections">{tabs.map(([id,label])=><button className={tab===id?'active':''} key={id} onClick={()=>{T(id);E('')}}>{label}</button>)}</nav>
  {error&&<p role="alert" className="bdc-error">{error}</p>}{notice&&<p role="status">{notice}</p>}
  {!data?<p role="status">Loading private compliance records… Administrator access required.</p>:<>

@@ -70,3 +70,22 @@ test('actual seeded WISP application desktop and mobile visual evidence',async({
   expect(errors,'Uncaught application errors in actual rendered GUI').toEqual([]);await context.close();
  }
 });
+
+test('FCC review remains bound to selected filing after reordered real API responses',async({page})=>{
+ const state=process.env.NOC_ACCEPTANCE_STATE!;
+ const env=Object.fromEntries(fs.readFileSync(path.join(state,'acceptance.env'),'utf8').trim().split('\n').map(l=>{const i=l.indexOf('=');return[l.slice(0,i),l.slice(i+1)]}));
+ const bdc=JSON.parse(fs.readFileSync(path.join(state,'bdc-fixture.json'),'utf8'));
+ await page.goto('/');await page.locator('#noc-username').fill('acceptance');await page.locator('#noc-password').fill(env.ADMIN_PASSWORD);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.locator('h1')).toContainText('Dashboard');
+ // Delay only the actual current-period request. Never fulfill a synthetic API
+ // response or alter the rendered DOM; the other period still uses PostgreSQL.
+ await page.route('**/api/fcc-bdc/v1/periods/'+bdc.period_id,async route=>{await new Promise(r=>setTimeout(r,1500));await route.continue();});
+ await page.goto('/?fcc-bdc=home&view=exports&period='+bdc.period_id);
+ await expect(page.getByLabel('BDC reporting period')).toHaveValue(String(bdc.period_id));
+ await page.getByLabel('BDC reporting period').selectOption(String(bdc.previous_id));
+ const panel=page.getByRole('main',{name:'Private FCC BDC compliance center'});
+ await expect(panel).toHaveAttribute('data-bdc-period',String(bdc.previous_id));
+ await page.waitForTimeout(1800);
+ await expect(panel).toHaveAttribute('data-bdc-period',String(bdc.previous_id));
+ await expect(page.getByLabel('BDC reporting period')).toHaveValue(String(bdc.previous_id));
+ await expect(panel).toHaveAttribute('aria-busy','false');
+});
