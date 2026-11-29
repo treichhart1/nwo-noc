@@ -138,6 +138,13 @@ def create_period(db, u, b):
         raise ReviewError("Fabric as-of incompatible with filing")
     if b.previous_id:
         previous = period(db, b.previous_id)
+        old_company = db.get(Company, previous.company_id)
+        new_company = db.get(Company, b.company_id)
+        if (
+            crypto.unseal(old_company, old_company.pii_ciphertext)["provider_id"]
+            != crypto.unseal(new_company, new_company.pii_ciphertext)["provider_id"]
+        ):
+            raise ReviewError("Previous filing must belong to the same provider")
         if previous.state != "frozen" or previous.as_of > b.as_of:
             raise ReviewError("Previous immutable filing required")
     existing = db.get(Regulation, specs.SPEC["version"])
@@ -609,16 +616,45 @@ def claim(db, u, p, b):
             "Reviewed qualifying copper/HFC route and drop bounds required; exceptions unsupported"
         )
     if b.technology == 50:
-        link = db.get(NetworkLink, e.fiber_link_id) if e.fiber_link_id else None
+        from app.unified.models import Edge, Node
+
         if (
-            not link
-            or link.link_type != "fiber"
-            or link.status not in {"active", "installed"}
+            bool(e.fiber_edge_id) == bool(e.fiber_link_id)
             or e.method != "constructed_fiber"
         ):
             raise ReviewError(
-                "Constructed operational canonical fiber required; planned routes excluded"
+                "Select one existing operational unified fiber edge or legacy link"
             )
+        if e.fiber_edge_id:
+            edge = db.get(Edge, e.fiber_edge_id)
+            if (
+                not edge
+                or edge.technology != "fiber"
+                or edge.layer != "physical"
+                or edge.state != "installed"
+            ):
+                raise ReviewError(
+                    "Constructed operational unified fiber required; planned routes excluded"
+                )
+            if any(
+                not db.get(Node, id) or db.get(Node, id).state != "installed"
+                for id in [edge.a_id, edge.z_id]
+            ):
+                raise ReviewError("Operational fiber endpoints required")
+        else:
+            link = db.get(NetworkLink, e.fiber_link_id)
+            edge = db.scalar(
+                select(Edge).where(Edge.network_link_id == e.fiber_link_id)
+            )
+            if (
+                not link
+                or link.link_type != "fiber"
+                or link.status not in {"active", "installed"}
+                or (edge and edge.state != "installed")
+            ):
+                raise ReviewError(
+                    "Constructed operational canonical fiber required; planned routes excluded"
+                )
         if (
             e.route_feet is None
             or e.drop_feet is None
@@ -1370,9 +1406,18 @@ def comparison(db, a, b):
         if not s:
             raise ReviewError("Both periods require immutable snapshots")
         accessible_fabric(db, period(db, id).fabric_id)
-        return crypto.unseal(s, s.pii_ciphertext)
+        data = crypto.unseal(s, s.pii_ciphertext)
+        if digest(data) != s.digest:
+            raise ReviewError("Snapshot integrity failure")
+        company = db.get(Company, period(db, id).company_id)
+        data["_provider_identity"] = crypto.unseal(company, company.pii_ciphertext)[
+            "provider_id"
+        ]
+        return data
 
     aa, bb = load(a), load(b)
+    if aa["_provider_identity"] != bb["_provider_identity"]:
+        raise ReviewError("Compare filings for the same provider only")
 
     def values(d):
         return {

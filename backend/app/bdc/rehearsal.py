@@ -9,6 +9,7 @@ from app.models.entities import User, Device, Site, Sector, NetworkLink
 from app.maintenance_ops.models import Document, Version
 from app.maintenance_ops.service import trusted_clean
 from app.planning.models import Job
+from app.unified.models import Edge
 from . import service as s, specs
 from .contracts import (
     CompanyInput,
@@ -141,12 +142,13 @@ def run():
             select(Sector).where(Sector.status == "active").order_by(Sector.id)
         )
         fiber = db.scalar(
-            select(NetworkLink)
+            select(Edge)
             .where(
-                NetworkLink.link_type == "fiber",
-                NetworkLink.status.in_(["active", "installed"]),
+                Edge.technology == "fiber",
+                Edge.layer == "physical",
+                Edge.state == "installed",
             )
-            .order_by(NetworkLink.id)
+            .order_by(Edge.id)
         )
         docs = []
         for d in db.scalars(
@@ -269,7 +271,7 @@ def run():
                     capacity_mbps=1000,
                 )
                 if t == 50:
-                    e.update(fiber_link_id=fiber.id, route_feet=1000, drop_feet=100)
+                    e.update(fiber_edge_id=fiber.id, route_feet=1000, drop_feet=100)
                 else:
                     e.update(
                         site_id=sector.site_id,

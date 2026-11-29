@@ -493,3 +493,66 @@ def test_restricted_wordpress_role_cannot_read_or_write_fcc_tables(bdc):
             ),
             {"name": "public." + table},
         )
+
+
+def test_existing_unified_fiber_edge_without_legacy_duplicate(bdc):
+    from app.unified.models import Node, Edge
+    from app.models.entities import Site, NetworkLink
+    from app.bdc.contracts import Claim, Evidence
+
+    db, u, p, b = bdc
+    site, sector, legacy, doc = engineering_fixture(db, u)
+    remote = db.get(Site, legacy.z_site_id)
+    a = Node(kind="tower", site_id=site.id, state="installed")
+    z = Node(kind="tower", site_id=remote.id, state="installed")
+    db.add_all([a, z])
+    db.flush()
+    edge = Edge(
+        label="Existing synthetic installed fiber",
+        a_id=a.id,
+        z_id=z.id,
+        layer="physical",
+        relation="transport",
+        technology="fiber",
+        state="installed",
+        evidence="Synthetic approved constructed route",
+    )
+    db.add(edge)
+    db.flush()
+    assert edge.network_link_id is None
+    proof = Evidence(
+        method="constructed_fiber",
+        fiber_edge_id=edge.id,
+        document_ids=[doc.id],
+        source_reference="Synthetic independent as-built review",
+        observed_on=date(2026, 6, 1),
+        operational_as_of=date(2026, 6, 1),
+        facilities_based=True,
+        arrangement="facilities_based_fixed",
+        standard_installation=True,
+        installation_business_days=7,
+        network_extension_required=False,
+        capacity_mbps=1000,
+        route_feet=1000,
+        drop_feet=100,
+    )
+    body = Claim(
+        operation_key=uuid4(),
+        reason="Review existing unified fiber reference",
+        expected_revision=p.revision,
+        location_id="1000000121",
+        technology=50,
+        down=100,
+        up=20,
+        low_latency=1,
+        category="R",
+        evidence=proof,
+    )
+    edge.state = "planned"
+    db.flush()
+    with pytest.raises(ValueError):
+        s.claim(db, u, p, body)
+    edge.state = "installed"
+    db.flush()
+    assert s.claim(db, u, p, body)["id"]
+    assert edge.network_link_id is None

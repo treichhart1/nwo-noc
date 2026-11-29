@@ -111,6 +111,7 @@ class Evidence(Closed):
     site_id: int | None = Field(None, gt=0)
     sector_id: int | None = Field(None, gt=0)
     fiber_link_id: int | None = Field(None, gt=0)
+    fiber_edge_id: int | None = Field(None, gt=0)
     planning_job_id: int | None = Field(None, gt=0)
     document_ids: list[int] = Field(default_factory=list, max_length=20)
     source_reference: str = Field(min_length=10, max_length=500)
