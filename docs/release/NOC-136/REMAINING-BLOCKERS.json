@@ -1,0 +1,45 @@
+{
+  "decision": "NO-GO for regulatory submission or production installation",
+  "blockers": [
+    {
+      "id": "REGULATORY-CURRENT",
+      "status": "BLOCKED",
+      "required_action": "Verify actual filing window, FCC26-33 transition, erratum and subsequent official notices"
+    },
+    {
+      "id": "FABRIC-LICENSE",
+      "status": "BLOCKED",
+      "required_action": "Provide authorized release, dictionary, permitted region/exports and retention/backup deletion policy"
+    },
+    {
+      "id": "ENGINEERING",
+      "status": "BLOCKED",
+      "required_action": "Supply actual reviewed propagation, terrain/clutter, radio/link budgets, operational fiber/as-built and standard-installation evidence"
+    },
+    {
+      "id": "SUBSCRIPTIONS",
+      "status": "BLOCKED",
+      "required_action": "Supply complete reviewed connection snapshot and authoritative Census2020 tract registry"
+    },
+    {
+      "id": "CERTIFICATION",
+      "status": "BLOCKED",
+      "required_action": "Qualified personnel and authorized representative manually validate, certify and submit in FCC portal"
+    },
+    {
+      "id": "INTERNAL-EMAIL",
+      "status": "BLOCKED",
+      "required_action": "Existing email contract lacks verified staff recipients; Slack/manual reminder draft only"
+    },
+    {
+      "id": "GUI-APPROVAL",
+      "status": "BLOCKED",
+      "required_action": "Review actual screenshots and approve visually before installation"
+    },
+    {
+      "id": "EXISTING-RELEASE",
+      "status": "BLOCKED",
+      "required_action": "Preserve vendor-native security, licensing, production signing, server/VPN/MFA, scanner definitions, equipment and physical off-site recovery requirements"
+    }
+  ]
+}

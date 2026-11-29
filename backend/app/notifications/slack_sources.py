@@ -287,6 +287,7 @@ def snapshot(db, kind, identifier, now=None):
         row = db.get(AuditLog, int(identifier))
         if row:
             allowed = {
+                "bdc.deadline_reminder_prepared": "compliance_deadline",
                 "backup_failed": "backup_failure",
                 "recovery_failed": "recovery_failure",
                 "host.backup_failed": "backup_failure",
@@ -294,7 +295,7 @@ def snapshot(db, kind, identifier, now=None):
             }
             if row.action not in allowed:
                 raise ValueError("No supported verified operational audit event")
-            base.update(event=allowed[row.action], severity="critical")
+            base.update(event=allowed[row.action], severity="warning" if row.action=="bdc.deadline_reminder_prepared" else "critical")
             version = [row.id, row.action]
             started = row.created_at
     elif kind == "plan":
