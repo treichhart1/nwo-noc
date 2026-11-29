@@ -18,6 +18,25 @@ class PackageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Missing/unexpected'):
                 build(root/'parts',root/'output')
 
+    def test_stage_one_missing_views_also_fail_closed(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);(root/'parts').mkdir()
+            with self.assertRaisesRegex(ValueError,'Missing/unexpected'):
+                build(root/'parts',root/'output',stage_one=True)
+
+    def test_stage_one_does_not_replace_full_gallery_requirements(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);parts=root/'parts';parts.mkdir()
+            for identity,viewport,width,height in [(i,v,w,h) for i in range(51,55) for v,w,h in [('desktop',1920,1080),('mobile',390,844)]]+[(55,'tablet',1024,768)]:
+                stem=str(identity)+'-'+viewport
+                name=stem+'-viewport.png'
+                (parts/name).write_bytes(b'\x89PNG\r\n\x1a\n'+b'\0'*8+struct.pack('>II',width,height))
+                (parts/(stem+'.json')).write_text(json.dumps({'id':identity,'title':'Packager fixture, not screenshot evidence','viewport':{'name':viewport,'width':width,'height':height},'files':[name],'layout':{'scrollWidth':width}}))
+            build(parts,root/'review',stage_one=True)
+            self.assertEqual(json.loads((root/'review/manifest.json').read_text())['captures'],9)
+            with self.assertRaisesRegex(ValueError,'Missing/unexpected'):
+                build(parts,root/'complete')
+
     def test_wrong_resolution_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);(root/'parts').mkdir();self.fixture(root/'parts')
