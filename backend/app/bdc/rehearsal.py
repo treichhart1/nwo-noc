@@ -131,7 +131,7 @@ def run():
                 frn="0000000000",
                 provider_id="131425",
                 contact_name="Synthetic filing contact",
-                contact_email="filing@example.invalid",
+                contact_email="filing@example.com",
                 officer="Synthetic authorized officer",
                 engineer="Synthetic engineering reviewer",
                 engineer_qualification="degree_and_seven_years",

@@ -53,7 +53,7 @@ def bdc(postgres_db, tmp_path, monkeypatch):
         frn="0000000000",
         provider_id="131425",
         contact_name="Synthetic officer",
-        contact_email="officer@example.invalid",
+        contact_email="officer@example.com",
         officer="Synthetic officer",
         engineer="Synthetic engineer",
         engineer_qualification="degree_and_seven_years",
@@ -285,3 +285,190 @@ def test_license_expiry_quarantines_locations_and_snapshot_export(bdc):
     db.flush()
     with pytest.raises(PermissionError):
         s.accessible_fabric(db, f.id)
+
+
+def engineering_fixture(db, u):
+    from app.models.entities import Site, Sector, NetworkLink
+    from app.maintenance_ops.models import Category, Document, Version
+
+    key = uuid4().hex
+    a = Site(name="BDC synthetic " + key)
+    z = Site(name="BDC synthetic remote " + key)
+    category = Category(code="bdc-" + key, name="BDC synthetic " + key)
+    db.add_all([a, z, category])
+    db.flush()
+    sector = Sector(name="BDC sector " + key, site_id=a.id)
+    fiber = NetworkLink(
+        name="BDC fiber " + key,
+        a_site_id=a.id,
+        z_site_id=z.id,
+        link_type="fiber",
+        status="active",
+    )
+    document = Document(
+        site_id=a.id,
+        category_id=category.id,
+        title="Synthetic engineering evidence",
+        approved_revision=1,
+        created_by=u.id,
+    )
+    db.add_all([sector, fiber, document])
+    db.flush()
+    version = Version(
+        document_id=document.id,
+        number=1,
+        filename="synthetic.txt",
+        media_type="text/plain",
+        storage_key="a" * 64,
+        sha256="b" * 64,
+        size=20,
+        scan_state="clean",
+        scan_source="synthetic-fixture",
+        uploaded_by=u.id,
+        change_description="Synthetic approval fixture",
+    )
+    db.add(version)
+    db.flush()
+    return a, sector, fiber, document
+
+
+def test_wireless_fiber_eligibility_planned_resale_capacity_and_duplicates(bdc):
+    from app.bdc.contracts import Claim, Evidence, SupportInput
+
+    db, u, p, b = bdc
+    site, sector, fiber, doc = engineering_fixture(db, u)
+    proof = Evidence(
+        method="field_verified",
+        site_id=site.id,
+        sector_id=sector.id,
+        document_ids=[doc.id],
+        source_reference="Synthetic surveyed installation evidence",
+        observed_on=date(2026, 6, 1),
+        operational_as_of=date(2026, 6, 1),
+        facilities_based=True,
+        arrangement="facilities_based_fixed",
+        standard_installation=True,
+        installation_business_days=7,
+        network_extension_required=False,
+        capacity_mbps=1000,
+    )
+    body = Claim(
+        operation_key=uuid4(),
+        reason="Review synthetic wireless availability",
+        expected_revision=p.revision,
+        location_id="1000000121",
+        technology=70,
+        down=100,
+        up=20,
+        low_latency=1,
+        category="R",
+        evidence=proof,
+    )
+    for changed in [
+        {"arrangement": "cellular_resale"},
+        {"standard_installation": False},
+        {"installation_business_days": 11},
+        {"network_extension_required": True},
+        {"capacity_mbps": 20},
+    ]:
+        with pytest.raises(ValueError):
+            s.claim(
+                db,
+                u,
+                p,
+                body.model_copy(update={"evidence": proof.model_copy(update=changed)}),
+            )
+    assert s.claim(db, u, p, body)["reported_to_fcc"] is False
+    with pytest.raises(ValueError):
+        s.claim(db, u, p, body)
+    support = SupportInput(
+        operation_key=uuid4(),
+        reason="Review synthetic engineering methodology",
+        expected_revision=p.revision,
+        technology=70,
+        methodology="Synthetic independent engineering methodology",
+        explanation="Synthetic supporting evidence; never real filing data",
+        source_reference="Synthetic engineering reference",
+        document_ids=[doc.id],
+    )
+    s.support(db, u, p, support)
+    fiber_proof = proof.model_copy(
+        update={
+            "method": "constructed_fiber",
+            "fiber_link_id": fiber.id,
+            "route_feet": 1000,
+            "drop_feet": 100,
+        }
+    )
+    fb = body.model_copy(update={"technology": 50, "evidence": fiber_proof})
+    fiber.status = "planned"
+    db.flush()
+    with pytest.raises(ValueError):
+        s.claim(db, u, p, fb)
+    fiber.status = "active"
+    db.flush()
+    assert s.claim(db, u, p, fb)["id"]
+    with pytest.raises(ValueError):
+        s.claim(
+            db,
+            u,
+            p,
+            fb.model_copy(
+                update={
+                    "evidence": fiber_proof.model_copy(update={"route_feet": 196001})
+                }
+            ),
+        )
+
+
+def test_missing_scan_and_official_support_tables_block_readiness(bdc):
+    from app.bdc.contracts import SupportInput
+    from app.maintenance_ops.models import Version
+
+    db, u, p, b = bdc
+    site, sector, fiber, doc = engineering_fixture(db, u)
+    s.documents(db, [doc.id])
+    db.scalar(
+        select(Version).where(Version.document_id == doc.id)
+    ).scan_state = "quarantined"
+    db.flush()
+    with pytest.raises(ValueError):
+        s.documents(db, [doc.id])
+    assert any(
+        x["code"] == "AVAILABILITY_MISSING" for x in s.validation(db, p)["errors"]
+    )
+    from app.bdc.rehearsal import supporting
+
+    files = supporting()
+    assert len(s.validate_support_files(files)["budgets"]) == 2
+    files["models"] = files["models"].replace("receiver_height", "incorrect_header")
+    with pytest.raises(ValueError):
+        s.validate_support_files(files)
+
+
+def test_snapshot_comparison_preserves_previous_period(bdc):
+    from app.bdc.contracts import PeriodInput
+
+    db, u, p, b = bdc
+    s.freeze(db, u, p, None)
+    db.flush()
+    result = s.create_period(
+        db,
+        u,
+        PeriodInput(
+            operation_key=uuid4(),
+            reason="Reviewed synthetic filing revision",
+            as_of=p.as_of,
+            format="polygons",
+            company_id=p.company_id,
+            fabric_id=p.fabric_id,
+            previous_id=p.id,
+        ),
+    )
+    new = db.get(Period, result["id"])
+    s.freeze(db, u, new, None)
+    db.flush()
+    comparison = s.comparison(db, p.id, new.id)
+    assert comparison["added_claims"] == comparison["removed_claims"] == 0
+    assert comparison["fabric_comparable"]["comparable"] is True
+    assert db.get(Period, p.id).state == "frozen"

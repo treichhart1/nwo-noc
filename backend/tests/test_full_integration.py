@@ -540,7 +540,7 @@ def test_reviewed_integration_manifest_is_complete_and_single_head():
     assert not any(p["default_contains_tip"] for p in result["pull_requests"])
     assert len(result["migrations"]) == 37
     assert result["migrations"][-1]["revision"] == "0037_fcc_bdc"
-    assert result["migrations"][-1]["parent"] == "0035_unified_communications"
+    assert result["migrations"][-1]["parent"] == "0036_mikrotik_cellular"
     assert len({c["environment"] for c in result["configuration"]}) == len(
         result["configuration"]
     )
