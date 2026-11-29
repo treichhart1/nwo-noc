@@ -555,6 +555,7 @@ def approve_match(db, u, b):
 
 
 def documents(db, ids):
+    references = []
     if len(ids) != len(set(ids)):
         raise ReviewError("Duplicate document references")
     for id in ids:
@@ -568,6 +569,33 @@ def documents(db, ids):
         )
         if not version or not trusted_clean(version):
             raise ReviewError("Approved malware-scanned engineering revision required")
+        references.append(
+            {"document_id": d.id, "revision": version.number, "sha256": version.sha256}
+        )
+    return references
+
+
+def verify_document_revisions(db, references):
+    if not references:
+        raise ReviewError("Exact approved engineering document revisions missing")
+    for r in references:
+        d = db.get(Document, r["document_id"])
+        v = db.scalar(
+            select(Version).where(
+                Version.document_id == r["document_id"], Version.number == r["revision"]
+            )
+        )
+        if (
+            not d
+            or d.deleted_at
+            or d.approved_revision != r["revision"]
+            or not v
+            or v.sha256 != r["sha256"]
+            or not trusted_clean(v)
+        ):
+            raise ReviewError(
+                "Engineering evidence changed; review a new filing revision"
+            )
 
 
 def claim(db, u, p, b):
@@ -591,7 +619,7 @@ def claim(db, u, p, b):
         or e.capacity_mbps < b.down
     ):
         raise ReviewError("Operational cutoff, capacity or evidence insufficient")
-    documents(db, e.document_ids)
+    document_revisions = documents(db, e.document_ids)
     if not e.document_ids:
         raise ReviewError(
             "Approved evidence documents required; radius/observed cells alone are insufficient"
@@ -712,7 +740,14 @@ def claim(db, u, p, b):
                 Availability.period_id == p.id, Availability.technology == b.technology
             )
         ):
-            if {old.attributes["business_residential_code"], b.category} == {"B", "R"}:
+            if specs.distinct_br(
+                old.attributes["business_residential_code"],
+                old.attributes["max_advertised_download_speed"],
+                old.attributes["max_advertised_upload_speed"],
+                b.category,
+                b.down,
+                b.up,
+            ):
                 continue
             if geometry.overlaps(old.geometry, b.geometry):
                 raise ReviewError(
@@ -757,7 +792,14 @@ def claim(db, u, p, b):
             Availability.technology == b.technology,
         )
     ):
-        if old.attributes["business_residential_code"] == "X" or b.category == "X":
+        if not specs.distinct_br(
+            old.attributes["business_residential_code"],
+            old.attributes["max_advertised_download_speed"],
+            old.attributes["max_advertised_upload_speed"],
+            b.category,
+            b.down,
+            b.up,
+        ):
             raise ReviewError("Conflicting business/residential availability")
     row = Availability(
         period_id=p.id,
@@ -766,7 +808,10 @@ def claim(db, u, p, b):
         technology=b.technology,
         attributes=attrs,
         geometry=b.geometry,
-        evidence=e.model_dump(mode="json"),
+        evidence={
+            **e.model_dump(mode="json"),
+            "document_revisions": document_revisions,
+        },
         approved_by=u.id,
     )
     db.add(row)
@@ -902,7 +947,7 @@ def aggregate(rows):
 def support(db, u, p, b):
     if b.technology not in specs.TECHNOLOGIES:
         raise ReviewError("Unknown technology")
-    documents(db, b.document_ids)
+    document_revisions = documents(db, b.document_ids)
     if set(b.files) - set(specs.SUPPORT_HEADERS):
         raise ReviewError("Only fixed official supporting table names allowed")
     if db.scalar(
@@ -919,6 +964,7 @@ def support(db, u, p, b):
         mode="json",
         exclude={"operation_key", "reason", "expected_revision", "document_ids"},
     )
+    payload["document_revisions"] = document_revisions
     if b.technology in specs.WIRELESS and p.format == "polygons":
         validate_support_files(b.files)
     db.add(
@@ -938,108 +984,9 @@ def validate_support_files(files):
     if set(files) != set(specs.SUPPORT_HEADERS):
         raise ReviewError("Five official wireless supporting CSV tables required")
     rows = {k: read_csv(v, specs.SUPPORT_HEADERS[k], 1000) for k, v in files.items()}
-    if any(not v for v in rows.values()):
-        raise ReviewError("Supporting table empty")
-    models = {r["model_id"] for r in rows["models"]}
-    sites = {r["site_id"] for r in rows["sites"]}
-    budgets = {r["link_budget_id"] for r in rows["budgets"]}
-    if (
-        len(models) != len(rows["models"])
-        or len(sites) != len(rows["sites"])
-        or len(budgets) != len(rows["budgets"])
-    ):
-        raise ReviewError("Duplicate engineering identities")
-    for r in rows["models"]:
-        if (
-            not 4 <= float(r["receiver_height"]) <= 7
-            or any(
-                not 0 < float(r[k]) <= 100
-                for k in [
-                    "model_resolution",
-                    "terrain_resolution",
-                    "clutter_resolution",
-                ]
-            )
-            or r["calibration_flag"] != "1"
-        ):
-            raise ReviewError(
-                "Unverified modeling resolution, receiver height or real-world calibration"
-            )
-        if not all(
-            r[k]
-            for k in [
-                "tool_name",
-                "tool_version",
-                "tool_developer",
-                "terrain_source",
-                "terrain_vintage",
-                "clutter_source",
-                "clutter_vintage",
-                "calibration_date",
-                "calibration_process",
-            ]
-        ):
-            raise ReviewError("Missing terrain/clutter/method source")
-    for r in rows["sites"]:
-        if r["model_id"] not in models or not (
-            -90 <= float(r["latitude"]) <= 90 and -180 <= float(r["longitude"]) <= 180
-        ):
-            raise ReviewError("Invalid modeling site/reference")
-    by_budget = {r["link_budget_id"]: r for r in rows["budgets"]}
-    for r in rows["carriers"]:
-        if (
-            r["site_id"] not in sites
-            or r["downlink_link_budget_id"] not in budgets
-            or r["uplink_link_budget_id"] not in budgets
-        ):
-            raise ReviewError("Unmatched carrier/link budget")
-        if int(r["technology"]) not in specs.WIRELESS or not r["antenna_model"]:
-            raise ReviewError("Unsupported wireless carrier/antenna")
-        for key, direction in [
-            ("downlink_link_budget_id", "D"),
-            ("uplink_link_budget_id", "U"),
-        ]:
-            budget = by_budget[r[key]]
-            if budget["link_direction"] != direction or int(
-                budget["technology"]
-            ) != int(r["technology"]):
-                raise ReviewError(
-                    "Carrier/link-budget direction or technology mismatch"
-                )
-    for r in rows["budgets"]:
-        if (
-            r["link_direction"] not in {"U", "D"}
-            or not 0.5 <= float(r["cell_load"]) <= 1
-            or not 0.75 <= float(r["cell_edge_probability"]) <= 1
-        ):
-            raise ReviewError("Invalid loading/reliability/direction")
-        if (
-            not 0 < float(r["channel_bandwidth"]) <= 1000
-            or not -20 <= float(r["required_sinr"]) <= 50
-            or not 0 <= float(r["total_eirp"]) <= 80
-        ):
-            raise ReviewError("Invalid documented link budget")
-        for k, v in r.items():
-            if (
-                k
-                not in {
-                    "link_budget_id",
-                    "link_direction",
-                    "duplex_scheme",
-                    "allocation_ratio",
-                    "modulation_scheme",
-                    "antenna_configuration",
-                }
-                and v
-                and not math.isfinite(float(v))
-            ):
-                raise ReviewError("Non-finite engineering measurement")
-    for r in rows["clutter"]:
-        if r["model_id"] not in models or not (
-            r["constant_signal_loss"] or r["variable_signal_loss"]
-        ):
-            raise ReviewError("Missing clutter model/loss")
-    return rows
+    from .engineering import validate_tables
+
+    return validate_tables(rows)
 
 
 def validation(db, p):
@@ -1056,6 +1003,11 @@ def validation(db, p):
             }
         )
 
+    if p.spec_version != specs.SPEC["version"]:
+        err(
+            "REGULATORY_PROFILE_UNSUPPORTED",
+            "Historical validation is retained in its immutable snapshot; current exporter requires a reviewed revision under its supported profile",
+        )
     f = accessible_fabric(db, p.fabric_id)
     claims = list(
         db.scalars(
@@ -1121,7 +1073,9 @@ def validation(db, p):
             )
         else:
             try:
-                documents(db, supports[t].document_ids)
+                verify_document_revisions(
+                    db, supports[t].payload.get("document_revisions", [])
+                )
                 if t in specs.WIRELESS and p.format == "polygons":
                     validate_support_files(supports[t].payload["files"])
             except ValueError:
@@ -1131,6 +1085,14 @@ def validation(db, p):
                     t,
                 )
     for r in claims:
+        try:
+            verify_document_revisions(db, r.evidence.get("document_revisions", []))
+        except ValueError:
+            err(
+                "CLAIM_EVIDENCE_CHANGED",
+                "Exact approved claim evidence is missing, changed or quarantined; prepare a reviewed revision",
+                r.id,
+            )
         if r.location_id:
             loc = db.get(Location, r.location_id)
             if not loc or loc.fabric_id != f.id:
@@ -1167,6 +1129,7 @@ def validation(db, p):
         "official_export_eligible": not errors and not f.synthetic,
         "fcc_accepted": False,
         "spec_version": p.spec_version,
+        "validator_version": specs.SPEC["version"],
     }
 
 
@@ -1364,7 +1327,13 @@ def package(db, u, id, fingerprint, official=False):
         "source-manifest": {
             "fabric": data["fabric"],
             "specification": data["specification"],
-            "documents": [i["document_ids"] for i in data["engineering"]],
+            "documents": [
+                i["payload"].get("document_revisions", []) for i in data["engineering"]
+            ],
+            "claim_document_revisions": [
+                i["evidence"].get("document_revisions", [])
+                for i in data["availability"]
+            ],
             "snapshot_sha256": snap.digest,
             "source_imports": data.get("source_imports", []),
             "no_fabric_addresses_or_customer_pii": True,
@@ -1448,6 +1417,12 @@ def comparison(db, a, b):
             db, period(db, a).fabric_id, period(db, b).fabric_id
         ),
         "technology_or_geometry_changes_appear_as_removed_added": True,
+        "regulatory_profile_changed": aa["period"]["spec_version"]
+        != bb["period"]["spec_version"],
+        "subscription_definition_changed": aa["period"]["regulatory_review"].get(
+            "subscription_scope"
+        )
+        != bb["period"]["regulatory_review"].get("subscription_scope"),
     }
 
 
@@ -1563,8 +1538,14 @@ def validate_external(b):
                 for previous in rows:
                     if (
                         previous["properties"]["technology"] == p["technology"]
-                        and {previous["properties"]["bizrescode"], p["bizrescode"]}
-                        != {"B", "R"}
+                        and not specs.distinct_br(
+                            previous["properties"]["bizrescode"],
+                            previous["properties"]["maxdown"],
+                            previous["properties"]["maxup"],
+                            p["bizrescode"],
+                            p["maxdown"],
+                            p["maxup"],
+                        )
                         and geometry.overlaps(previous["geometry"], f["geometry"])
                     ):
                         raise ReviewError("Overlapping same-technology features")
@@ -1580,17 +1561,28 @@ def validate_external(b):
             specs.LOCATION_HEADERS if b.format == "locations" else specs.SUB_HEADERS,
         )
         seen = set()
+        offers = {}
         for i, r in enumerate(rows, 1):
             try:
                 if b.format == "locations":
                     validate_attributes(r)
                     if not re.fullmatch(r"1\d{9}", r["location_id"]):
                         raise ReviewError()
-                    key = (
-                        r["location_id"],
-                        r["technology"],
+                    scope = (r["location_id"], int(r["technology"]))
+                    old = offers.get(scope)
+                    if old and not specs.distinct_br(
+                        old["business_residential_code"],
+                        old["max_advertised_download_speed"],
+                        old["max_advertised_upload_speed"],
                         r["business_residential_code"],
-                    )
+                        r["max_advertised_download_speed"],
+                        r["max_advertised_upload_speed"],
+                    ):
+                        raise ReviewError(
+                            "Conflicting combined or identical business/residential offers"
+                        )
+                    offers[scope] = r
+                    key = (*scope, r["business_residential_code"])
                 else:
                     if (
                         not re.fullmatch(r"\d{11}", r["tract"])
@@ -1606,7 +1598,20 @@ def validate_external(b):
                         or int(r["total_connections"]) <= 0
                     ):
                         raise ReviewError()
-                    key = tuple(r[k] for k in specs.SUB_HEADERS[:4])
+                    key = (
+                        r["tract"],
+                        int(r["technology_code"]),
+                        format(
+                            specs.speed(
+                                r["advertised_download_speed"], True
+                            ).normalize(),
+                            "f",
+                        ),
+                        format(
+                            specs.speed(r["advertised_upload_speed"], True).normalize(),
+                            "f",
+                        ),
+                    )
                 if key in seen:
                     raise ReviewError()
                 seen.add(key)
@@ -1629,7 +1634,10 @@ def validate_external(b):
 
 def validate_attributes(r):
     if (
-        not re.fullmatch(r"\d{6}", str(r["provider_id"]))
+        (
+            r["provider_id"] not in ("", None)
+            and not re.fullmatch(r"\d{6}", str(r["provider_id"]))
+        )
         or not isinstance(r["brand_name"], str)
         or not 1 <= len(r["brand_name"]) <= 120
     ):

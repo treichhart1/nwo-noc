@@ -556,3 +556,78 @@ def test_existing_unified_fiber_edge_without_legacy_duplicate(bdc):
     db.flush()
     assert s.claim(db, u, p, body)["id"]
     assert edge.network_link_id is None
+
+
+def test_approved_evidence_versions_are_pinned_and_drift_blocks_filing(bdc):
+    db, u, p, b = bdc
+    site, sector, fiber, doc = engineering_fixture(db, u)
+    from app.maintenance_ops.models import Version
+    from app.bdc.contracts import Claim, Evidence
+    from app.bdc.models import Availability
+
+    proof = Evidence(
+        method="field_verified",
+        site_id=site.id,
+        sector_id=sector.id,
+        document_ids=[doc.id],
+        source_reference="Synthetic exact-version engineering review",
+        observed_on=date(2026, 6, 1),
+        operational_as_of=date(2026, 6, 1),
+        facilities_based=True,
+        arrangement="facilities_based_fixed",
+        standard_installation=True,
+        installation_business_days=7,
+        network_extension_required=False,
+        capacity_mbps=1000,
+    )
+    request = Claim(
+        operation_key=uuid4(),
+        reason="Approve exact synthetic evidence revision",
+        expected_revision=p.revision,
+        location_id="1000000121",
+        technology=70,
+        down=100,
+        up=20,
+        low_latency=1,
+        category="R",
+        evidence=proof,
+    )
+    result = s.claim(db, u, p, request)
+    record = db.get(Availability, result["id"])
+    assert record.evidence["document_revisions"] == [
+        {"document_id": doc.id, "revision": 1, "sha256": "b" * 64}
+    ]
+    assert not any(
+        x["code"] == "CLAIM_EVIDENCE_CHANGED" for x in s.validation(db, p)["errors"]
+    )
+    db.scalar(select(Version).where(Version.document_id == doc.id)).sha256 = "c" * 64
+    db.flush()
+    assert any(
+        x["code"] == "CLAIM_EVIDENCE_CHANGED" for x in s.validation(db, p)["errors"]
+    )
+    snapshot = s.freeze(db, u, p, None)
+    db.flush()
+    with pytest.raises(ValueError):
+        s.package(db, u, snapshot["id"], snapshot["digest"], True)
+
+
+def test_unknown_historical_regulatory_profile_fails_closed_without_rewriting_history(
+    bdc,
+):
+    from app.bdc.models import Regulation
+
+    db, u, p, b = bdc
+    db.add(
+        Regulation(
+            version="synthetic-unsupported-profile",
+            facts={"version": "synthetic-unsupported-profile"},
+            digest="d" * 64,
+        )
+    )
+    db.flush()
+    p.spec_version = "synthetic-unsupported-profile"
+    db.flush()
+    report = s.validation(db, p)
+    assert any(e["code"] == "REGULATORY_PROFILE_UNSUPPORTED" for e in report["errors"])
+    assert report["spec_version"] == "synthetic-unsupported-profile"
+    assert report["validator_version"] == specs.SPEC["version"]

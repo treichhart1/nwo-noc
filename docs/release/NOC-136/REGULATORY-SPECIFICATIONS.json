@@ -1,5 +1,5 @@
 {
-  "version": "fcc-bdc-reviewed-2026-11-29",
+  "version": "fcc-bdc-reviewed-2026-11-29-r2",
   "reviewed_on": "2026-11-29",
   "location_headers": [
     "provider_id",
@@ -53,6 +53,7 @@
     "calendar": "https://help.bdc.fcc.gov/hc/en-us/articles/7682769466395-Broadband-Data-Collection-BDC-FAQs",
     "2026_notice": "https://docs.fcc.gov/public/attachments/DA-26-630A1.pdf",
     "2026_order": "https://www.govinfo.gov/content/pkg/FR-2026-06-24/pdf/2026-12766.pdf",
+    "2026_erratum_official_pdf": "https://www.govinfo.gov/content/pkg/FR-2026-09-03/pdf/2026-18033.pdf",
     "2026_erratum": "https://www.federalregister.gov/documents/2026/09/03/2026-18033/establishing-the-digital-opportunity-data-collection-modernizing-the-fcc-form-477-data-program",
     "geometry": "https://www.geopackage.org/spec131/index.html",
     "shapefile": "https://www.esri.com/content/dam/esrisites/sitecore-archive/Files/Pdfs/library/whitepapers/pdfs/shapefile.pdf"
@@ -140,6 +141,39 @@
       "model_id"
     ]
   },
+  "wireless_radio_standard_codes": [
+    0,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    120,
+    121,
+    130,
+    140,
+    201,
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407,
+    501,
+    502,
+    503
+  ],
+  "wireless_duplex_codes": {
+    "F": "FDD",
+    "D": "TDD"
+  },
+  "service_provider_file_provider_id_nullable": true,
+  "optional_calibration_fields": [
+    "calibration_date",
+    "calibration_process"
+  ],
   "low_latency": "95th percentile round trip <=100ms; operator evidence required",
   "standard_installation": "Within10 business days, no network-extension charge or delay; review actual feasibility",
   "fiber_max_route_feet": 196000,

@@ -21,6 +21,7 @@ SOURCES = {
     "calendar": "https://help.bdc.fcc.gov/hc/en-us/articles/7682769466395-Broadband-Data-Collection-BDC-FAQs",
     "2026_notice": "https://docs.fcc.gov/public/attachments/DA-26-630A1.pdf",
     "2026_order": "https://www.govinfo.gov/content/pkg/FR-2026-06-24/pdf/2026-12766.pdf",
+    "2026_erratum_official_pdf": "https://www.govinfo.gov/content/pkg/FR-2026-09-03/pdf/2026-18033.pdf",
     "2026_erratum": "https://www.federalregister.gov/documents/2026/09/03/2026-18033/establishing-the-digital-opportunity-data-collection-modernizing-the-fcc-form-477-data-program",
     "geometry": "https://www.geopackage.org/spec131/index.html",
     "shapefile": "https://www.esri.com/content/dam/esrisites/sitecore-archive/Files/Pdfs/library/whitepapers/pdfs/shapefile.pdf",
@@ -64,6 +65,30 @@ TECHNOLOGIES = {
     72: "Licensed-by-rule fixed wireless",
 }
 WIRELESS = {70, 71, 72}
+RADIO_TECHNOLOGIES = {
+    0,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    120,
+    121,
+    130,
+    140,
+    201,
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407,
+    501,
+    502,
+    503,
+}
 SUPPORT_HEADERS = {
     "models": [
         "model_id",
@@ -148,7 +173,7 @@ SUPPORT_HEADERS = {
     ],
 }
 SPEC = {
-    "version": "fcc-bdc-reviewed-2026-11-29",
+    "version": "fcc-bdc-reviewed-2026-11-29-r2",
     "reviewed_on": "2026-11-29",
     "location_headers": LOCATION_HEADERS,
     "polygon_headers": POLYGON_HEADERS,
@@ -156,6 +181,10 @@ SPEC = {
     "technologies": TECHNOLOGIES,
     "sources": SOURCES,
     "wireless_support_headers": SUPPORT_HEADERS,
+    "wireless_radio_standard_codes": sorted(RADIO_TECHNOLOGIES),
+    "wireless_duplex_codes": {"F": "FDD", "D": "TDD"},
+    "service_provider_file_provider_id_nullable": True,
+    "optional_calibration_fields": ["calibration_date", "calibration_process"],
     "low_latency": "95th percentile round trip <=100ms; operator evidence required",
     "standard_installation": "Within10 business days, no network-extension charge or delay; review actual feasibility",
     "fiber_max_route_feet": 196000,
@@ -207,3 +236,10 @@ def availability_tier(down, up):
     if not ((d == 0 and u == 0) or (d == 10 and u == 1) or (d >= 25 and u >= 3)):
         raise ValueError("Invalid paired FCC availability tier")
     return int(d), int(u)
+
+
+def distinct_br(category_a, down_a, up_a, category_b, down_b, up_b):
+    return {category_a, category_b} == {"B", "R"} and (
+        Decimal(str(down_a)),
+        Decimal(str(up_a)),
+    ) != (Decimal(str(down_b)), Decimal(str(up_b)))

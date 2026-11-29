@@ -354,17 +354,154 @@ def test_export_preserves_negative_numeric_engineering_coordinates():
     assert b"-84.2" in service.csv_bytes(["longitude"], [{"longitude": "-84.2"}])
 
 
-def test_wireless_support_requires_real_calibration_fields_and_directional_budgets():
+def test_wireless_support_optional_calibration_fields_and_directional_budgets():
     from app.bdc.rehearsal import supporting
 
     data = supporting()
     assert service.validate_support_files(data)
-    data["models"] = data["models"].replace(
-        "Synthetic fixture, no real measurements", ""
-    )
-    with pytest.raises(ValueError):
-        service.validate_support_files(data)
+    rows = service.read_csv(data["models"], specs.SUPPORT_HEADERS["models"])
+    rows[0]["calibration_date"] = ""
+    rows[0]["calibration_process"] = ""
+    data["models"] = service.csv_bytes(specs.SUPPORT_HEADERS["models"], rows).decode()
+    assert service.validate_support_files(data)
     data = supporting()
     data["carriers"] = data["carriers"].replace(",down,up,", ",up,down,")
     with pytest.raises(ValueError):
         service.validate_support_files(data)
+
+
+@pytest.mark.parametrize(
+    "table,key,value",
+    [
+        ("carriers", "technology", "70"),
+        ("budgets", "technology", "71"),
+        ("budgets", "duplex_scheme", "TDD"),
+        ("budgets", "modulation_scheme", "16-QAM"),
+        ("budgets", "antenna_configuration", "2/2"),
+        ("budgets", "allocation_ratio", "0:1"),
+        ("budgets", "total_tx_power", "0"),
+        ("budgets", "rx_sensitivity", "0"),
+        ("budgets", "cell_load", "0.49"),
+        ("budgets", "required_subcarriers", "0"),
+        ("budgets", "total_subcarriers", "2.5"),
+        ("budgets", "channel_bandwidth", "1001"),
+        ("budgets", "cell_edge_probability", "0.74"),
+        ("budgets", "eirp_per_subcarrier", "36"),
+        ("budgets", "mapl", "0"),
+        ("budgets", "total_tx_losses", "11"),
+        ("budgets", "thermal_noise_power", "1"),
+        ("budgets", "minimum_signal_strength", "0"),
+        ("sites", "site_height", "not-numeric"),
+        ("sites", "site_height", "6501"),
+        ("sites", "morphology", "4"),
+        ("sites", "latitude", "41.1"),
+        ("models", "model_resolution", "1.5"),
+        ("models", "terrain_vintage", "2026-02-30"),
+        ("models", "receiver_height", "5.55"),
+        ("models", "calibration_date", "2026"),
+        ("models", "calibration_flag", "0"),
+        ("clutter", "constant_signal_loss", "-1"),
+        ("clutter", "variable_signal_loss", "0.01"),
+        ("clutter", "category_number", "-1"),
+    ],
+)
+def test_official_wireless_field_types_ranges_and_code_domains(table, key, value):
+    from app.bdc.rehearsal import supporting
+
+    data = supporting()
+    rows = service.read_csv(data[table], specs.SUPPORT_HEADERS[table])
+    rows[0][key] = value
+    data[table] = service.csv_bytes(specs.SUPPORT_HEADERS[table], rows).decode()
+    with pytest.raises(ValueError):
+        service.validate_support_files(data)
+
+
+def test_engineering_radio_codes_are_distinct_from_availability_technology():
+    assert 70 in specs.TECHNOLOGIES and 70 not in specs.RADIO_TECHNOLOGIES
+    assert 105 in specs.RADIO_TECHNOLOGIES and 105 not in specs.TECHNOLOGIES
+    from app.bdc.rehearsal import supporting
+
+    data = supporting()
+    rows = service.read_csv(data["budgets"], specs.SUPPORT_HEADERS["budgets"])
+    for row in rows:
+        for key in [
+            "allocation_ratio",
+            "total_subcarriers",
+            "subcarrier_spacing",
+            "penetration_margin",
+            "other_losses",
+            "other_gains",
+        ]:
+            row[key] = ""
+    data["budgets"] = service.csv_bytes(specs.SUPPORT_HEADERS["budgets"], rows).decode()
+    assert service.validate_support_files(data)
+
+
+@pytest.mark.parametrize("second", [",70,100,20,1,B", ",70,100,20,1,X"])
+def test_location_export_conflicting_business_residential_claims_rejected(second):
+    header = ",".join(specs.LOCATION_HEADERS) + "\n"
+    content = (
+        header
+        + "131425,Synthetic,1000000121,70,100,20,1,R\n131425,Synthetic,1000000121"
+        + second
+        + "\n"
+    )
+    assert service.validate_external(ValidateFile(format="locations", content=content))[
+        "errors"
+    ]
+
+
+def test_service_provider_null_identifier_keeps_required_header_and_distinct_br_offers():
+    content = (
+        ",".join(specs.LOCATION_HEADERS)
+        + "\n,Synthetic,1000000121,70,100,20,1,R\n,Synthetic,1000000121,70,200,20,1,B\n"
+    )
+    assert (
+        service.validate_external(ValidateFile(format="locations", content=content))[
+            "status"
+        ]
+        == "schema_valid_only"
+    )
+
+
+def test_subscription_parser_normalizes_equivalent_speeds_for_duplicate_detection():
+    content = (
+        ",".join(specs.SUB_HEADERS)
+        + "\n39039000100,70,100,20,1,1\n39039000100,70,100.0,20.00,1,1\n"
+    )
+    assert service.validate_external(
+        ValidateFile(format="subscriptions", content=content)
+    )["errors"]
+
+
+@pytest.mark.parametrize("field", ["technology", "down", "up", "low_latency"])
+def test_missing_availability_fields_are_not_coerced_to_zero_tiers(field):
+    from app.bdc.contracts import Claim
+
+    body = dict(
+        operation_key=uuid4(),
+        reason="Synthetic explicit field validation",
+        expected_revision=1,
+        location_id="1000000121",
+        technology=70,
+        down=100,
+        up=20,
+        low_latency=1,
+        category="R",
+        evidence=dict(
+            method="field_verified",
+            document_ids=[1],
+            source_reference="Synthetic approved measurement evidence",
+            observed_on="2026-06-01",
+            operational_as_of="2026-06-01",
+            facilities_based=True,
+            arrangement="facilities_based_fixed",
+            standard_installation=True,
+            installation_business_days=7,
+            network_extension_required=False,
+            capacity_mbps=1000,
+        ),
+    )
+    body[field] = None
+    with pytest.raises(ValidationError):
+        Claim(**body)
