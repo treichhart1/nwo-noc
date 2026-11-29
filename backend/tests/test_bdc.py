@@ -336,8 +336,35 @@ def test_private_router_and_public_gateway_isolation():
     from app.main import app
     from app.customer_status.public_app import app as status_app
     from app.signup.public_app import app as signup_app
+
     with TestClient(app) as c:
-        r=c.get('/api/fcc-bdc/v1/specification')
-        assert r.status_code in {401,403}
-    for public in [status_app,signup_app]:
-        assert not any('fcc-bdc' in getattr(r,'path','') for r in public.routes)
+        r = c.get("/api/fcc-bdc/v1/specification")
+        assert r.status_code in {401, 403}
+    for public in [status_app, signup_app]:
+        assert not any("fcc-bdc" in getattr(r, "path", "") for r in public.routes)
+
+
+@pytest.mark.parametrize("value", ["=1+1", "  @SUM(A1)", "-cmd", "\t1+1"])
+def test_export_spreadsheet_formula_rejected(value):
+    with pytest.raises(ValueError):
+        service.csv_bytes(["brand"], [{"brand": value}])
+
+
+def test_export_preserves_negative_numeric_engineering_coordinates():
+    assert b"-84.2" in service.csv_bytes(["longitude"], [{"longitude": "-84.2"}])
+
+
+def test_wireless_support_requires_real_calibration_fields_and_directional_budgets():
+    from app.bdc.rehearsal import supporting
+
+    data = supporting()
+    assert service.validate_support_files(data)
+    data["models"] = data["models"].replace(
+        "Synthetic fixture, no real measurements", ""
+    )
+    with pytest.raises(ValueError):
+        service.validate_support_files(data)
+    data = supporting()
+    data["carriers"] = data["carriers"].replace(",down,up,", ",up,down,")
+    with pytest.raises(ValueError):
+        service.validate_support_files(data)

@@ -141,7 +141,7 @@ def test_subscription_review_counts_services_and_excludes_inactive(bdc):
     content = (
         ",".join(s.SUB_SOURCE)
         + "\n"
-        + "first,,39039000100,70,100,20,1,active,1,2026-06-30\nsecond,,39039000100,70,100,20,0,active,1,2026-06-30\nthird,,39039000100,70,100,20,1,disconnected,1,2026-06-30\n"
+        + "first,,39039000100,70,100,20,1,active,1,2026-06-30\nsecond,,39039000100,70,100.0,20.000,0,active,1,2026-06-30\nthird,,39039000100,70,100,20,1,disconnected,1,2026-06-30\n"
     )
     request = SubscriberInput(
         operation_key=uuid4(),
@@ -472,3 +472,24 @@ def test_snapshot_comparison_preserves_previous_period(bdc):
     assert comparison["added_claims"] == comparison["removed_claims"] == 0
     assert comparison["fabric_comparable"]["comparable"] is True
     assert db.get(Period, p.id).state == "frozen"
+
+
+def test_restricted_wordpress_role_cannot_read_or_write_fcc_tables(bdc):
+    from app.customer_status.public_role import install
+
+    db, u, p, b = bdc
+    install(db, "a" * 64)
+    for table in [
+        "bdc_companies",
+        "bdc_fabric_locations",
+        "bdc_periods",
+        "bdc_snapshots",
+        "bdc_subscriptions",
+        "bdc_challenges",
+    ]:
+        assert not db.scalar(
+            text(
+                "SELECT has_table_privilege('noc_status_public',:name,'SELECT,INSERT,UPDATE,DELETE')"
+            ),
+            {"name": "public." + table},
+        )

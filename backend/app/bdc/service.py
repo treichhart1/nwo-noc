@@ -342,6 +342,7 @@ def fabric_preview(b):
     ).hexdigest()
     return {
         "digest": digest(data),
+        "source_file_sha256": data["source_file_sha256"],
         "count": len(rows),
         "duplicates": duplicates,
         "outside_region": outside,
@@ -425,6 +426,7 @@ def fabric_import(db, u, b):
         "duplicates": dupes,
         "synthetic": f.synthetic,
         "source_digest": v["digest"],
+        "source_file_sha256": v["source_file_sha256"],
     }
 
 
@@ -800,8 +802,8 @@ def subscriptions_preview(db, p, b):
                 "service_id": service_id,
                 "tract": r["tract"],
                 "technology": technology,
-                "down": str(down),
-                "up": str(up),
+                "down": format(down.normalize(), "f"),
+                "up": format(up.normalize(), "f"),
                 "consumer": r["consumer"] == "1",
                 "included": included,
             }
@@ -845,6 +847,8 @@ def subscriptions_import(db, u, p, b):
         "included": v["included"],
         "excluded": v["excluded"],
         "snapshot_complete": True,
+        "source_file_sha256": hashlib.sha256(b.csv_text.encode()).hexdigest(),
+        "preview_digest": v["digest"],
     }
 
 
@@ -935,6 +939,8 @@ def validate_support_files(files):
                 "terrain_vintage",
                 "clutter_source",
                 "clutter_vintage",
+                "calibration_date",
+                "calibration_process",
             ]
         ):
             raise ReviewError("Missing terrain/clutter/method source")
@@ -943,6 +949,7 @@ def validate_support_files(files):
             -90 <= float(r["latitude"]) <= 90 and -180 <= float(r["longitude"]) <= 180
         ):
             raise ReviewError("Invalid modeling site/reference")
+    by_budget = {r["link_budget_id"]: r for r in rows["budgets"]}
     for r in rows["carriers"]:
         if (
             r["site_id"] not in sites
@@ -950,6 +957,19 @@ def validate_support_files(files):
             or r["uplink_link_budget_id"] not in budgets
         ):
             raise ReviewError("Unmatched carrier/link budget")
+        if int(r["technology"]) not in specs.WIRELESS or not r["antenna_model"]:
+            raise ReviewError("Unsupported wireless carrier/antenna")
+        for key, direction in [
+            ("downlink_link_budget_id", "D"),
+            ("uplink_link_budget_id", "U"),
+        ]:
+            budget = by_budget[r[key]]
+            if budget["link_direction"] != direction or int(
+                budget["technology"]
+            ) != int(r["technology"]):
+                raise ReviewError(
+                    "Carrier/link-budget direction or technology mismatch"
+                )
     for r in rows["budgets"]:
         if (
             r["link_direction"] not in {"U", "D"}
@@ -1159,6 +1179,31 @@ def freeze(db, u, p, b):
                 select(Engineering).where(Engineering.period_id == p.id)
             )
         ],
+        "source_imports": [
+            {
+                "action": e.action,
+                "request_sha256": e.request_digest,
+                "file_sha256": e.result.get("source_file_sha256"),
+                "preview_digest": e.result.get(
+                    "preview_digest", e.result.get("source_digest")
+                ),
+            }
+            for e in db.scalars(
+                select(Event)
+                .where(
+                    (
+                        (Event.action == "subscriptions_import")
+                        & (Event.period_id == p.id)
+                    )
+                    | (
+                        (Event.action == "fabric_import")
+                        & (Event.result["id"].as_integer() == f.id)
+                    )
+                )
+                .order_by(Event.id)
+                .limit(1000)
+            )
+        ],
         "validation": report,
         "specification": specs.SPEC,
     }
@@ -1186,11 +1231,20 @@ def csv_bytes(headers, rows):
     )
     w.writeheader()
     for r in rows:
-        if any(
-            isinstance(v, str) and v.startswith(("=", "+", "@", "\t", "\r"))
-            for v in r.values()
-        ):
-            raise ReviewError("Unsafe spreadsheet string; review source")
+        for value in r.values():
+            if isinstance(value, str):
+                stripped = value.lstrip()
+                if (
+                    stripped.startswith(("=", "+", "@"))
+                    or value.startswith(("\t", "\r"))
+                    or (
+                        stripped.startswith("-")
+                        and not re.fullmatch(
+                            r"-\d+(?:\.\d+)?(?:[eE][+-]?\d+)?", stripped
+                        )
+                    )
+                ):
+                    raise ReviewError("Unsafe spreadsheet string; review source")
         w.writerow(r)
     return s.getvalue().encode("utf-8")
 
@@ -1276,6 +1330,7 @@ def package(db, u, id, fingerprint, official=False):
             "specification": data["specification"],
             "documents": [i["document_ids"] for i in data["engineering"]],
             "snapshot_sha256": snap.digest,
+            "source_imports": data.get("source_imports", []),
             "no_fabric_addresses_or_customer_pii": True,
         },
         "certification-checklist": {

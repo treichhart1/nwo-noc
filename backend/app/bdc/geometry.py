@@ -201,7 +201,7 @@ CREATE TABLE availability(fid INTEGER PRIMARY KEY,geom BLOB NOT NULL,providerid 
                     "features",
                     "availability",
                     "Operator-reviewed BDC preparation",
-                    datetime.now(timezone.utc).isoformat(),
+                    datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
                     *bounds,
                     4326,
                 ),
