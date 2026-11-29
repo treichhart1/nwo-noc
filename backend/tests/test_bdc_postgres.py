@@ -600,8 +600,42 @@ def test_approved_evidence_versions_are_pinned_and_drift_blocks_filing(bdc):
     assert not any(
         x["code"] == "CLAIM_EVIDENCE_CHANGED" for x in s.validation(db, p)["errors"]
     )
-    db.scalar(select(Version).where(Version.document_id == doc.id)).sha256 = "c" * 64
+    # The original document guard must reject content rewrites. Do not weaken
+    # it to manufacture drift; approve a distinct immutable revision instead.
+    with pytest.raises(DBAPIError):
+        with db.begin_nested():
+            db.scalar(
+                select(Version).where(
+                    Version.document_id == doc.id, Version.number == 1
+                )
+            ).sha256 = "c" * 64
+            db.flush()
+    db.add(
+        Version(
+            document_id=doc.id,
+            number=2,
+            filename="synthetic-reviewed-v2.txt",
+            media_type="text/plain",
+            storage_key="d" * 64,
+            sha256="c" * 64,
+            size=25,
+            scan_state="clean",
+            scan_source="synthetic-fixture",
+            uploaded_by=u.id,
+            change_description="Synthetic new approved evidence revision",
+        )
+    )
     db.flush()
+    doc.approved_revision = 2
+    db.flush()
+    assert (
+        db.scalar(
+            select(Version.sha256).where(
+                Version.document_id == doc.id, Version.number == 1
+            )
+        )
+        == "b" * 64
+    )
     assert any(
         x["code"] == "CLAIM_EVIDENCE_CHANGED" for x in s.validation(db, p)["errors"]
     )
