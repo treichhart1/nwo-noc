@@ -490,12 +490,17 @@ def candidates(db, b):
         )
     items = {r.id: r for r in [*exact, *near]}
     result = {
-        "state": "ambiguous" if len(exact) > 1 else "candidate" if items else "missing",
+        "state": "ambiguous"
+        if len(exact) > 1 or (not exact and len(items) > 1)
+        else "candidate"
+        if items
+        else "missing",
         "items": [
             {
                 "id": r.id,
                 "location_id": r.location_id,
                 "address_and_unit_match": r in exact,
+                "geographic_match": r in near,
                 "latitude": r.latitude,
                 "longitude": r.longitude,
             }
@@ -505,7 +510,10 @@ def candidates(db, b):
         "bounded": len(items) >= 21,
     }
     result["digest"] = digest(
-        {"request": b.model_dump(mode="json"), "ids": sorted(items)}
+        {
+            "request": b.model_dump(mode="json"),
+            "items": sorted(result["items"], key=lambda x: x["id"]),
+        }
     )
     return result
 
@@ -535,6 +543,19 @@ def approve_match(db, u, b):
         x["id"] for x in v["items"]
     }:
         raise ReviewError("No matching candidate")
+    candidate = next((x for x in v["items"] if x["id"] == b.location_id), None)
+    if b.confidence == "address_and_unit" and (
+        not candidate or not candidate["address_and_unit_match"]
+    ):
+        raise ReviewError(
+            "Exact address/unit confidence requires an actual exact candidate"
+        )
+    if b.confidence == "geographic_candidate" and (
+        not candidate or not candidate.get("geographic_match")
+    ):
+        raise ReviewError(
+            "Geographic confidence requires actual geographic candidate evidence"
+        )
     if db.scalar(
         select(Match.id).where(
             Match.fabric_id == b.fabric_id, Match.service_id == b.service_id

@@ -505,3 +505,80 @@ def test_missing_availability_fields_are_not_coerced_to_zero_tiers(field):
     body[field] = None
     with pytest.raises(ValidationError):
         Claim(**body)
+
+
+def matching_stub(monkeypatch, exact=False):
+    # Opaque unit-test row labels, not fabricated FCC-assigned Location IDs.
+    from app.bdc.models import Fabric, Location
+
+    a = SimpleNamespace(
+        id=1, location_id="fixture-A", fabric_id=1, latitude=41.1, longitude=-84.2
+    )
+    b = SimpleNamespace(
+        id=2, location_id="fixture-B", fabric_id=1, latitude=41.1001, longitude=-84.2001
+    )
+
+    class DB:
+        calls = 0
+
+        def get(self, kind, id):
+            if kind is Fabric:
+                return SimpleNamespace(retention_until=date(2099, 1, 1))
+            if kind is Location:
+                return a if id == 1 else b
+            return SimpleNamespace(id=id)
+
+        def scalars(self, query):
+            self.calls += 1
+            return [a] if exact else ([] if self.calls % 2 else [a, b])
+
+    monkeypatch.setattr(service, "address_key", lambda *args: "unit-test-only-index")
+    return DB()
+
+
+def test_multiple_geographic_candidates_remain_ambiguous_and_unapproved(monkeypatch):
+    from app.bdc.contracts import Candidate
+
+    db = matching_stub(monkeypatch)
+    result = service.candidates(
+        db,
+        Candidate(
+            fabric_id=1, address="Fictional address", latitude=41.1, longitude=-84.2
+        ),
+    )
+    assert result["state"] == "ambiguous" and result["automatic_approval"] is False
+    assert all(
+        x["geographic_match"] and not x["address_and_unit_match"]
+        for x in result["items"]
+    )
+
+
+@pytest.mark.parametrize(
+    "confidence,exact,location_id",
+    [("address_and_unit", False, 2), ("geographic_candidate", True, 1)],
+)
+def test_match_confidence_cannot_overstate_actual_evidence(
+    monkeypatch, confidence, exact, location_id
+):
+    from app.bdc.contracts import Candidate, MatchInput
+
+    db = matching_stub(monkeypatch, exact)
+    request = Candidate(
+        fabric_id=1,
+        service_id=1,
+        address="Fictional address",
+        latitude=None if exact else 41.1,
+        longitude=None if exact else -84.2,
+    )
+    preview = service.candidates(db, request)
+    body = MatchInput(
+        operation_key=uuid4(),
+        reason="Synthetic explicit identity review",
+        **request.model_dump(),
+        location_id=location_id,
+        candidate_digest=preview["digest"],
+        confidence=confidence,
+        explicit_identity_review=True,
+    )
+    with pytest.raises(ValueError):
+        service.approve_match(db, SimpleNamespace(id=1), body)
