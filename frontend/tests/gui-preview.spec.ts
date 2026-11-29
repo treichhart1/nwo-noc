@@ -50,6 +50,22 @@ test('actual seeded WISP application desktop and mobile visual evidence',async({
   await direct('unified','Unified wireless');await expect(page.getByRole('region',{name:'Private cellular infrastructure map'})).toContainText('Synthetic');await shot(25,'Cellular tower map — synthetic estimated observations','[aria-label="Private cellular infrastructure map"]');
   await nav('RF Diagnostics');await page.getByLabel('Device',{exact:true}).selectOption(String(gui.cellular_device_id));await expect(page.getByRole('region',{name:'Advanced MikroTik and cellular evidence'})).toContainText('recorded identity changes');await shot(26,'MikroTik hardware monitoring — synthetic evidence, native LTE blocked','[aria-label="Advanced MikroTik and cellular evidence"]');
   await nav('Settings');await shot(30,'System settings and integration readiness');
+  const bdc=fixture('bdc');
+  const bdcViews=[['overview','FCC BDC main dashboard'],['preparation','Filing preparation wizard'],['fabric','Fabric dataset import'],['locations','Serviceable location map'],['wireless','Wireless availability map'],['fiber','Fiber availability map'],['subscribers','Subscriber reporting'],['validation','Validation results'],['comparison','Previous filing comparison'],['challenges','Challenge management'],['exports','Filing export center']];
+  for(const [index,[view,title]] of bdcViews.entries()){
+   const period=['wireless','fiber'].includes(view)?bdc.map_period_id:bdc.period_id;
+   await page.goto('/?fcc-bdc=home&view='+view+'&period='+period);
+   await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
+   await expect(page.getByLabel('BDC reporting period')).toHaveValue(String(period));
+   await page.waitForTimeout(800);
+   if(view==='comparison'){
+    await page.getByLabel('Previous frozen period ID').fill(String(bdc.previous_id));
+    await page.getByRole('button',{name:'Compare reviewed periods',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'speed or attribute changes'})).toBeVisible();
+   }
+   await expect(page.getByRole('alert')).toHaveCount(0);
+   await shot(32+index,title+' — synthetic regulatory review only');
+  }
   fs.writeFileSync(path.join(process.env.NOC_GUI_OUTPUT!,viewport.name+'-runtime.json'),JSON.stringify({page_errors:errors,api_failures:apiFailures,blocked_external_origins:[...new Set(external)],synthetic:true},null,2));
   expect(errors,'Uncaught application errors in actual rendered GUI').toEqual([]);await context.close();
  }

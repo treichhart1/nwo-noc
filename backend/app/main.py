@@ -40,7 +40,7 @@ from fastapi.responses import JSONResponse
 
 @app.exception_handler(RequestValidationError)
 async def private_customer_validation(request, exc):
-    if request.url.path.startswith(('/api/cellular','/api/rf/wave','/api/customers','/api/notifications','/api/down-detector','/api/tower-health','/api/ipam','/api/equipment','/api/field','/api/maintenance-ops','/api/applications','/api/unified','/api/planning','/api/fiber-designer','/api/finance','/api/analytics','/api/customer-status')):
+    if request.url.path.startswith(('/api/fcc-bdc','/api/cellular','/api/rf/wave','/api/customers','/api/notifications','/api/down-detector','/api/tower-health','/api/ipam','/api/equipment','/api/field','/api/maintenance-ops','/api/applications','/api/unified','/api/planning','/api/fiber-designer','/api/finance','/api/analytics','/api/customer-status')):
         return JSONResponse(status_code=422, content={'detail':'Invalid customer request; check the documented field types and bounds'})
     return await request_validation_exception_handler(request, exc)
 
@@ -214,4 +214,17 @@ async def bounded_cellular_requests(request, call_next):
         response=await call_next(request)
         response.headers['Cache-Control']='no-store'
         return response
+    return await call_next(request)
+
+from app.bdc.routes import router as bdc_router
+app.include_router(bdc_router)
+
+@app.middleware('http')
+async def bounded_bdc_requests(request, call_next):
+    if request.url.path.startswith('/api/fcc-bdc/'):
+        if request.method=='POST':
+            try:
+                if request.headers.get('transfer-encoding') or not 0<int(request.headers.get('content-length','0'))<=2200000:raise ValueError()
+            except ValueError:return JSONResponse({'detail':'Bounded private compliance request required'},status_code=413)
+        response=await call_next(request);response.headers['Cache-Control']='no-store';return response
     return await call_next(request)

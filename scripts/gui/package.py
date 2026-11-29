@@ -41,7 +41,7 @@ def build(parts: Path, output: Path):
             shutil.copyfile(source, images / name)
             item.setdefault('sha256', {})[name] = hashlib.sha256(data).hexdigest()
         captures.append(item)
-    expected = {(i, v) for i in range(1, 32) for v in ['desktop', 'mobile']}
+    expected = {(i, v) for i in range(1, 43) for v in ['desktop', 'mobile']}
     if keys != expected:
         raise ValueError('Missing/unexpected actual GUI captures: ' + str(sorted(expected - keys)))
     runtimes = []
