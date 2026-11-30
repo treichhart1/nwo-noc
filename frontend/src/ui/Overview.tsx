@@ -1,69 +1,66 @@
-import {Activity, ArrowRight, Bell, Cable, ChevronRight, CircleHelp, Clock3, Link2, RadioTower, Server, ShieldAlert, Sparkles, Users} from 'lucide-react'
-import {CSSProperties, ReactNode} from 'react'
+import {Activity, ArrowUpRight, Bell, Cable, Clock3, RadioTower, Server, ShieldAlert, Sparkles, Users} from 'lucide-react'
+import {CSSProperties, ReactNode, useMemo, useState} from 'react'
 import OperationalReadiness from '../OperationalReadiness'
 import RFOverview from '../RFOverview'
+import NetworkCanvas from './NetworkCanvas'
+import {checkedState, elapsed, finite, formatAt, siteId} from './dashboardEvidence'
 
 function Tag({children,tone='neutral'}:{children:ReactNode;tone?:string}){return <span className="noc-tag" data-tone={tone}><i className="noc-tag-dot"/>{children}</span>}
-function Panel({title,note,action,children}:{title:string;note?:string;action?:ReactNode;children:ReactNode}){return <section className="noc-panel"><div className="noc-panel-heading"><div><h2>{title}</h2>{note&&<p>{note}</p>}</div>{action}</div>{children}</section>}
-function Metric({title,value,note,icon,tone,tag}:{title:string;value:ReactNode;note:string;icon:ReactNode;tone?:string;tag?:string}){return <article className="noc-metric"><div className="noc-metric-head"><span>{title}</span>{icon}</div><div className="noc-metric-value">{value}</div><div className="noc-metric-foot">{tag&&<Tag tone={tone}>{tag}</Tag>}<span>{note}</span></div></article>}
+function Panel({title,note,action,children,className=''}:{title:string;note?:string;action?:ReactNode;children:ReactNode;className?:string}){return <section className={'noc-panel '+className}><div className="noc-panel-heading"><div><h2>{title}</h2>{note&&<p>{note}</p>}</div>{action}</div>{children}</section>}
+function Metric({title,value,note,icon,tone,open}:{title:string;value:ReactNode;note:string;icon:ReactNode;tone?:string;open:()=>void}){return <button className="noc-metric" onClick={open} data-tone={tone}><span className="noc-metric-head"><span>{title}</span>{icon}</span><span className="noc-metric-value">{value}</span><span className="noc-metric-foot">{note}<ArrowUpRight size={12}/></span></button>}
 export default function Overview({dash,monitoring,events,alerts,sites,links,devices,incidents,go}:{dash:any;monitoring:any;events:any[];alerts:any[];sites:any[];links:any[];devices:any[];incidents:any[];go:(page:any)=>void}){
-  const cutoff=Date.now()-15*60*1000
-  const freshUp=monitoring?.fresh_up_devices??null, freshDown=monitoring?.fresh_down_devices??null, enabled=monitoring?.enabled_devices??null
-  const unverified=enabled===null?null:Math.max(0,enabled-(freshUp??0)-(freshDown??0))
-  const rate=enabled&&freshUp!==null?Math.floor(freshUp/enabled*1000)/10:null
-  const active=incidents.filter(i=>!['resolved','closed','cancelled'].includes(i.status))
-  const affected=active.reduce((n,i)=>n+(Number(i.customer_impact)||0),0)
-  const attention=devices.filter(d=>d.monitor_enabled).map(d=>{
-    const at=Date.parse(d.monitor_last_checked_at||'')
-    const reason=!Number.isFinite(at)?'Never checked':at> Date.now()+60000?'Future timestamp':at<cutoff?'Stale check':d.monitor_status==='down'?'Recently down':null
-    return {...d,reason}
-  }).filter(d=>d.reason).sort((a,b)=>(a.reason==='Recently down'?-1:1)-(b.reason==='Recently down'?-1:1)||a.name.localeCompare(b.name))
-  const lowest=[...sites].filter(s=>s.device_count>0).sort((a,b)=>a.health_score-b.health_score).slice(0,5)
-  const open=(label:string,page:string)=><button className="noc-text-button" onClick={()=>go(page)}>{label}<ChevronRight size={13}/></button>
-  return <div className="noc-overview">
-    <div className="noc-status-strip"><ShieldAlert size={17}/><span><b>Evidence before action</b><span className="noc-muted">Imported inventory and recent monitoring are separate. Unknown or stale readings do not establish healthy service.</span></span>{open('View readiness','settings')}</div>
-    <div className="noc-stat-grid">
-      <Metric title="Recently checked up" value={freshUp??'—'} note={enabled===null?'Monitoring unavailable':`of ${enabled} enabled devices`} icon={<Server/>} tone={freshUp===null?"neutral":"good"} tag={freshUp===null?'Unavailable':'Within 15m'}/>
-      <Metric title="Recently checked down" value={freshDown??'—'} note="Verify impact before escalation" icon={<Activity/>} tone={freshDown?'danger':'neutral'} tag={freshDown===null?'Unavailable':'Within 15m'}/>
-      <Metric title="Active incidents" value={active.length} note={`${alerts.length} loaded alert conditions`} icon={<Bell/>} tone={active.length?'warning':'neutral'} tag={active.length?'Needs review':'Recorded'}/>
-      <Metric title="Documented subscribers" value={dash.subscribers??'—'} note="Inventory count; not live service proof" icon={<Users/>} tag={`${dash.sites??'—'} towers / POPs`}/>
-    </div>
-    <div className="noc-dash-grid">
-      <Panel title="Network health" note="Enabled-device reachability · 15-minute freshness window" action={<Tag tone={unverified?'warning':'neutral'}>{unverified===null?'Unavailable':`${unverified} unverified`}</Tag>}>
-        <div className="noc-health-body"><div className="noc-health-donut" role="img" aria-label={rate===null?'Recent reachability unavailable':`${freshUp} up, ${freshDown} down, ${unverified} unverified of ${enabled} enabled devices`} style={{'--up-angle':`${enabled?(freshUp??0)/enabled*360:0}deg`,'--down-angle':`${enabled?((freshUp??0)+(freshDown??0))/enabled*360:0}deg`} as CSSProperties}><div><b>{rate===null?'—':rate+'%'}</b><small>recently checked up</small></div></div><div className="noc-health-legend"><div><i className="noc-legend-dot good"/>Recently up<b>{freshUp??'—'}</b></div><div><i className="noc-legend-dot danger"/>Recently down<b>{freshDown??'—'}</b></div><div><i className="noc-legend-dot"/>Unverified / stale<b>{unverified??'—'}</b></div><div><i className="noc-legend-dot"/>Monitoring disabled<b>{enabled===null?'—':Math.max(0,dash.total_devices-enabled)}</b></div></div></div>
-        <p className="noc-evidence-note">{monitoring?.last_check_at?`Latest recorded check: ${new Date(monitoring.last_check_at).toLocaleString()}.`:'No completed monitoring timestamp available.'} {monitoring?.never_checked_devices??'Unknown'} never checked. Imported inventory: {dash.active_devices} active / {dash.offline_devices} offline flags.</p>
-        <div className="noc-telemetry-grid"><div>Reported latency<b>{monitoring?.average_latency_ms==null?'—':monitoring.average_latency_ms+' ms'}</b><small>API average may include older samples</small></div><div>Core / backhaul traffic<b>Unavailable</b><small>No measured bandwidth feed in this response</small></div><div>Packet loss<b>Unavailable</b><small>No verified loss measurement</small></div></div>
-      </Panel>
-      <Panel title="Monitoring attention" note="Review evidence before identifying an outage" action={open('View devices','devices')}>
-        {attention.length?attention.slice(0,4).map(d=><article className="noc-attention-row" key={d.id}><span className={`noc-attention-symbol ${d.reason==='Recently down'?'danger':''}`}>{d.reason==='Recently down'?<ShieldAlert size={14}/>:<Clock3 size={14}/>}</span><div><b>{d.name}</b><small>{d.site_name||'Unassigned site'} · {d.reason}</small></div><Tag tone={d.reason==='Recently down'?'danger':'warning'}>{d.reason==='Recently down'?'Down':'Review'}</Tag></article>):<div className="noc-panel-empty">{enabled===null?'Monitoring evidence unavailable.':enabled===0?'No enabled monitoring devices. No health conclusion.':'No attention conditions in the loaded devices.'}</div>}
-        <div className="noc-panel-bottom">{attention.length} conditions in {devices.length} loaded inventory records. The API may return a bounded subset.</div>
-      </Panel>
-    </div>
-    <div className="noc-dash-grid">
-      <Panel title="Tower & POP overview" note="Lowest imported reachability first · not a live availability SLA" action={open('Tower health','towerHealth')}>
-        {lowest.length?lowest.map(s=><article className="noc-tower-row" key={s.id}><div><b>{s.name}</b><small>{s.device_count} devices · {s.customer_count} documented subscribers</small></div><div className="noc-meter"><i style={{width:Math.max(0,Math.min(100,s.health_score))+'%'}}/></div><strong>{s.health_score}%</strong></article>):<div className="noc-panel-empty">No populated tower inventory available.</div>}
-        <div className="noc-inventory-line"><span><b>{dash.sites}</b> towers / POPs</span><span><b>{dash.sectors}</b> sectors</span><span><b>{dash.total_devices}</b> devices</span></div>
-      </Panel>
-      <Panel title="Backhaul & topology" note="Documented relationships · capacity is not measured throughput" action={open('Topology','topology')}>
-        {links.length?links.slice(0,4).map(l=><article className="noc-link-row" key={l.id}><Cable/><div><b>{l.name}</b><small>{l.a_site_name||'Unknown endpoint'} → {l.z_site_name||'Unknown endpoint'}</small><small>{l.capacity_mbps==null?'Capacity unavailable':`${l.capacity_mbps} Mbps documented capacity`}</small></div><Tag tone={['offline','down'].includes(l.status)?'danger':'neutral'}>{l.status||'Unknown'}</Tag></article>):<div className="noc-panel-empty">No documented links available.</div>}
-        <div className="noc-inventory-line"><span><b>{dash.links}</b> documented links</span>{open('Review capacity','networkAnalytics')}</div>
-      </Panel>
-    </div>
-    <div className="noc-dash-grid">
-      <Panel title="Recent operational events" note="Loaded unacknowledged monitoring events and active alerts" action={open('Alert center','alerts')}>
-        {[...events.map(e=>({key:'event-'+e.id,title:e.message||e.title||e.event_type||'Monitoring event',at:e.created_at||e.occurred_at})),...alerts.map(a=>({key:'alert-'+a.id,title:a.title,at:a.created_at}))].sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0)).slice(0,5).map(e=><article className="noc-event-row" key={e.key}><span><Activity size={14}/></span><div><p>{e.title}</p><small>{e.at?new Date(e.at).toLocaleString():'Timestamp unavailable'}</small></div></article>)}
-        {!events.length&&!alerts.length&&<div className="noc-panel-empty">No events returned. This does not establish healthy collection.</div>}
-      </Panel>
-      <Panel title="Investigation & service impact" note="Advisory review · no automatic remediation" action={<Sparkles size={15} className="noc-muted"/>}>
-        <div className="noc-advisory"><CircleHelp size={21}/><h3>Start with verified evidence</h3><p>{active.length} open recorded incidents; {affected} summed incident impact estimates. Overlapping customers may be counted more than once.</p><ul><li>{unverified===null?'Freshness evidence unavailable.':`${unverified} enabled devices do not have a recent verified up/down reading.`}</li><li>Tower utilization and AI recommendations are unavailable in the overview response. Open the source module for supporting evidence.</li></ul><div style={{display:'flex',gap:12,flexWrap:'wrap'}}>{open('RF diagnostics','rf')}{open('Customer impact','customers')}</div></div>
-      </Panel>
-    </div>
-    <div className="noc-dash-grid">
-      <Panel title="Active alerts" note="Existing alert conditions; distinct from correlated incidents" action={open('All alerts','alerts')}>
-        {alerts.slice(0,5).map(a=><article className="noc-attention-row" key={a.id}><span className="noc-attention-symbol"><Bell size={14}/></span><div><b>{a.title}</b><small>{a.site_name||'Unassigned'} · {a.severity}</small></div></article>)}
-        {!alerts.length&&<div className="noc-panel-empty">No active alerts in the loaded response.</div>}
-      </Panel>
-      <div className="noc-source-details"><OperationalReadiness compact/><RFOverview openDiagnostics={()=>go('rf')}/></div>
-    </div>
-  </div>
+ const [site,setSite]=useState(''),[query,setQuery]=useState(''),[windowHours,setWindowHours]=useState('24')
+ const scoped=!!site||!!query.trim(),now=Date.now()
+ const filtered=useMemo(()=>devices.filter(d=>(!site||siteId(d)===Number(site))&&(!query.trim()||[d.name,d.model_name,d.ip_address,d.role].some(v=>String(v||'').toLowerCase().includes(query.trim().toLowerCase())))),[site,query,devices])
+ const enabledDevices=filtered.filter(d=>d.monitor_enabled), up=enabledDevices.filter(d=>checkedState(d,now)==='up').length,down=enabledDevices.filter(d=>checkedState(d,now)==='down').length
+ const freshUp=scoped?up:monitoring?.fresh_up_devices??null,freshDown=scoped?down:monitoring?.fresh_down_devices??null,enabled=scoped?enabledDevices.length:monitoring?.enabled_devices??null
+ const unverified=enabled===null?null:Math.max(0,enabled-(freshUp??0)-(freshDown??0)),rate=enabled&&freshUp!==null?Math.floor(freshUp/enabled*1000)/10:null
+ const scopedSites=site?sites.filter(s=>s.id===Number(site)):sites,scopedLinks=site?links.filter(l=>l.a_site_id===Number(site)||l.z_site_id===Number(site)):links
+ const active=incidents.filter(i=>!['resolved','closed','cancelled'].includes(i.status)&&(!site||i.site_id===Number(site))&&(!query.trim()||filtered.some(d=>d.id===i.device_id)))
+ const affected=active.reduce((n,i)=>n+(finite(i.customer_impact)??0),0)
+ const attention=enabledDevices.map(d=>({...d,condition:checkedState(d,now)})).filter(d=>d.condition!=='up').sort((a,b)=>(a.condition==='down'?0:1)-(b.condition==='down'?0:1)||a.name.localeCompare(b.name))
+ const recent=[...events.map(e=>({key:'event-'+e.id,title:e.message||e.title||e.event_type||'Monitoring event',at:e.created_at||e.occurred_at,device_id:e.device_id,site_id:e.site_id})),...alerts.map(a=>({key:'alert-'+a.id,title:a.title,at:a.created_at,device_id:a.device_id,site_id:a.site_id}))].filter(e=>(!site||e.site_id===Number(site)||filtered.some(d=>d.id===e.device_id))&&(!query.trim()||filtered.some(d=>d.id===e.device_id))&&Number.isFinite(Date.parse(e.at))&&Date.parse(e.at)<=now+60_000&&Date.parse(e.at)>=now-Number(windowHours)*3600_000).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))
+ const latest=scoped?enabledDevices.map(d=>d.monitor_last_checked_at).filter(t=>Number.isFinite(Date.parse(t))&&Date.parse(t)<=now+60_000).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]:monitoring?.last_check_at
+ const latestUp=enabledDevices.filter(d=>d.monitor_status==='up'&&Number.isFinite(Date.parse(d.monitor_last_checked_at))&&Date.parse(d.monitor_last_checked_at)<=now+60_000).map(d=>d.monitor_last_checked_at).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]
+ const degraded=filtered.filter(d=>String(d.status).toLowerCase()==='degraded').length
+ const open=(label:string,page:string)=><button className="noc-text-button" onClick={()=>go(page)}>{label}<ArrowUpRight size={13}/></button>
+ return <div className="noc-overview noc-dashboard">
+ <div className="noc-dashboard-toolbar"><div className="noc-toolbar-title"><Activity size={15}/><span>NETWORK SNAPSHOT</span><Tag tone={unverified||freshDown?'warning':'neutral'}>{monitoring?'Recorded evidence':'Unavailable'}</Tag></div><div className="noc-dashboard-filters"><label>Site / POP<select aria-label="Site / POP" value={site} onChange={e=>setSite(e.target.value)}><option value="">All sites</option>{sites.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Device filter<input aria-label="Device filter" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, model, address…"/></label>{scoped&&<button className="noc-button" onClick={()=>{setSite('');setQuery('')}}>Clear filters</button>}</div></div>
+ <p className="noc-scope-note">{scoped?`Filtered loaded evidence: ${filtered.length} of ${devices.length} returned devices. API limits may exclude records.`:'Global reachability counters; detail panels use bounded loaded inventory.'} Point-in-time status uses a 15-minute freshness window. Event window applies only to the event timeline.</p>
+ <div className="noc-stat-grid">
+ <Metric title="Recently checked up" value={freshUp??'—'} note={enabled===null?'Evidence unavailable':`of ${enabled} enabled devices`} icon={<Server/>} tone="good" open={()=>go('devices')}/>
+ <Metric title="Recently checked down" value={freshDown??'—'} note="Confirm service impact" icon={<ShieldAlert/>} tone="danger" open={()=>go('downDetector')}/>
+ <Metric title="Unverified / stale" value={unverified??'—'} note="Never assumed healthy" icon={<Clock3/>} tone="warning" open={()=>go('devices')}/>
+ <Metric title="Active incidents" value={active.length} note="Human-reviewed lifecycle" icon={<Bell/>} tone="warning" open={()=>go('incidents')}/>
+ <Metric title="Potential service impact" value={affected} note="Summed estimates; may overlap" icon={<Users/>} open={()=>go('customers')}/>
+ <Metric title="Towers / POPs" value={scopedSites.length} note={`${degraded} loaded inventory devices reported degraded`} icon={<RadioTower/>} open={()=>go('towerHealth')}/>
+ </div>
+ <div className="noc-command-grid">
+ <Panel className="noc-health-panel" title="Network health" note="Recent reachability; not a service SLA" action={open('Devices','devices')}>
+ <div className="noc-health-body"><div className="noc-health-donut" role="img" aria-label={rate===null?'Recent reachability unavailable':`${freshUp} up, ${freshDown} down, ${unverified} unverified of ${enabled} enabled devices`} style={{'--up-angle':`${enabled?(freshUp??0)/enabled*360:0}deg`,'--down-angle':`${enabled?((freshUp??0)+(freshDown??0))/enabled*360:0}deg`} as CSSProperties}><div><b>{rate===null?'—':rate+'%'}</b><small>recently checked up</small></div></div><div className="noc-health-legend"><div><i className="noc-legend-dot good"/>Up<b>{freshUp??'—'}</b></div><div><i className="noc-legend-dot danger"/>Down<b>{freshDown??'—'}</b></div><div><i className="noc-legend-dot"/>Unverified<b>{unverified??'—'}</b></div></div></div>
+ <div className="noc-poll-stamp"><Clock3 size={13}/><span>Latest recorded check<b>{formatAt(latest)}</b></span></div><div className="noc-poll-stamp"><Activity size={13}/><span>Latest recorded up check (loaded)<b>{formatAt(latestUp)}</b></span></div><p className="noc-evidence-note">Latest check is not proof of successful service. Per-device results and stale states remain authoritative.</p>
+ </Panel>
+ <Panel className="noc-topology-panel" title="Network topology" note="Interactive site relationships · no network discovery" action={open('Open topology','topology')}><NetworkCanvas sites={sites} links={scopedLinks} devices={devices} focus={id=>setSite(String(id))}/></Panel>
+ <Panel className="noc-incidents-panel" title="Incident queue" note={`${active.length} active in selected scope`} action={open('All incidents','incidents')}>
+ {active.slice(0,4).map(i=><button key={i.id} className="noc-incident-summary" onClick={()=>go('incidents')}><span className="noc-incident-top"><Tag tone={i.severity==='critical'?'danger':'warning'}>{i.severity||'Unknown severity'}</Tag><small>#{i.id} · {elapsed(i.started_at)}</small></span><b>{i.title}</b><small>{i.site_name||'Scope not assigned'} · {i.status}</small><span>{i.customer_impact??'Unknown'} estimated customers <ArrowUpRight size={12}/></span></button>)}
+ {!active.length&&<div className="noc-panel-empty">No active incidents in the returned scope. This does not establish healthy monitoring.</div>}
+ </Panel>
+ <Panel className="noc-geography-panel" title="Geographic network overview" note="Recorded site coordinates · private infrastructure" action={open('Open GIS','map')}><NetworkCanvas sites={scopedSites} links={scopedLinks} devices={devices} geographic focus={id=>setSite(String(id))}/></Panel>
+ <Panel className="noc-attention-panel" title="Monitoring attention" note="Loaded device evidence; oldest unknowns need review" action={open('Review','devices')}>
+ {attention.slice(0,5).map(d=><button className="noc-attention-row" key={d.id} onClick={()=>go('devices')}><span className={'noc-attention-symbol '+(d.condition==='down'?'danger':'')}><ShieldAlert size={13}/></span><span><b>{d.name}</b><small>{d.site_name||'Unassigned'} · {formatAt(d.monitor_last_checked_at)}</small></span><Tag tone={d.condition==='down'?'danger':'warning'}>{d.condition==='down'?'Down':'Stale / unknown'}</Tag></button>)}
+ {!attention.length&&<div className="noc-panel-empty">{enabledDevices.length?'No attention conditions in loaded devices.':'No enabled devices in this loaded scope.'}</div>}<div className="noc-panel-bottom">{attention.length} conditions · {enabledDevices.length} monitored records</div>
+ </Panel>
+ <Panel className="noc-telemetry-panel" title="Traffic & capacity" note="Documented capacity ≠ measured throughput" action={open('Analytics','networkAnalytics')}>
+ <div className="noc-telemetry-readings"><div><span>Core bandwidth utilization</span><b>Unavailable</b><small>No measured bandwidth feed in this response</small></div><div><span>Packet loss</span><b>Unavailable</b><small>No verified loss measurement</small></div><div><span>Reported latency</span><b>{scoped?'Unavailable':monitoring?.average_latency_ms==null?'Unavailable':`${monitoring.average_latency_ms} ms`}</b><small>{scoped?'Global average is not a filtered measurement':'API average may include older samples'}</small></div></div>
+ <div className="noc-backhaul-list">{scopedLinks.slice(0,2).map(l=><button key={l.id} onClick={()=>go('links')}><Cable size={13}/><span><b>{l.name}</b><small>{l.capacity_mbps==null?'Capacity unavailable':`${l.capacity_mbps} Mbps documented`}</small></span><Tag>{l.status||'Unknown'}</Tag></button>)}</div>
+ </Panel>
+ <Panel className="noc-sites-panel" title="Tower & POP availability" note="Loaded monitored devices grouped by existing site ID" action={open('Tower health','towerHealth')}><div className="noc-dashboard-table" tabIndex={0} role="region" aria-label="Tower availability table"><table><thead><tr><th>Site / POP</th><th>Recent up</th><th>Recent down</th><th>Unverified</th><th>Latest recorded poll</th></tr></thead><tbody>{scopedSites.slice(0,6).map(s=>{const ds=filtered.filter(d=>siteId(d)===s.id&&d.monitor_enabled),up=ds.filter(d=>checkedState(d,now)==='up').length,down=ds.filter(d=>checkedState(d,now)==='down').length;return <tr key={s.id}><th><button onClick={()=>setSite(String(s.id))}>{s.name}</button></th><td>{up}</td><td className={down?'noc-danger-text':''}>{down}</td><td>{ds.length-up-down}</td><td>{formatAt(ds.map(d=>d.monitor_last_checked_at).filter(t=>Number.isFinite(Date.parse(t))).sort((a,b)=>Date.parse(b)-Date.parse(a))[0])}</td></tr>})}</tbody></table></div><div className="noc-panel-bottom">First {Math.min(6,scopedSites.length)} of {scopedSites.length} sites · loaded subset, not certified availability</div></Panel>
+ <Panel className="noc-events-panel" title="Recent operational events" note="Loaded unacknowledged events and active alerts" action={<label className="noc-event-window">Event window<select aria-label="Event window" value={windowHours} onChange={e=>setWindowHours(e.target.value)}><option value="1">Last hour</option><option value="24">Last 24 hours</option><option value="168">Last 7 days</option></select></label>}>
+ {recent.slice(0,4).map(e=><article className="noc-event-row" key={e.key}><Activity size={13}/><div><p>{e.title}</p><small>{formatAt(e.at)}</small></div></article>)}{!recent.length&&<div className="noc-panel-empty">No timestamped events in this returned window. Historical completeness is not established.</div>}{open('Open alert center','alerts')}
+ </Panel>
+ <Panel className="noc-advice-panel" title="AI recommendations" note="Supporting evidence required · advisory only" action={<Sparkles size={15}/>}><div className="noc-advisory"><Tag>Unavailable in overview contract</Tag><h3>Investigate from source evidence</h3><p>No AI-generated recommendation is supplied by this response. Do not interpret an empty recommendation list as healthy service.</p><p>{unverified??'Unknown'} unverified devices; {active.length} active recorded incidents. These counts are evidence, not a diagnosis.</p>{open('RF investigation','rf')}{open('Customer impact','customers')}</div></Panel>
+ </div>
+ <div className="noc-status-strip"><ShieldAlert size={15}/><span><b>Private monitoring workspace</b><span className="noc-muted">No automatic remediation, publication or customer notification. Imported inventory is separate from observed telemetry.</span></span>{open('Readiness','settings')}</div>
+ <div className="noc-dashboard-source"><OperationalReadiness compact/><RFOverview openDiagnostics={()=>go('rf')}/></div>
+ </div>
 }

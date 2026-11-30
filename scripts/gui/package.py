@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 
-def build(parts: Path, output: Path, stage_one=False):
+def build(parts: Path, output: Path, stage_one=False, enterprise_dashboard=False):
     output.mkdir(parents=True, exist_ok=False)
     images = output / 'screenshots'
     images.mkdir()
@@ -42,6 +42,12 @@ def build(parts: Path, output: Path, stage_one=False):
             item.setdefault('sha256', {})[name] = hashlib.sha256(data).hexdigest()
         captures.append(item)
     expected = ({(i, v) for i in range(51, 55) for v in ['desktop', 'mobile']} | {(55, 'tablet')}) if stage_one else {(i, v) for i in range(1, 43) for v in ['desktop', 'mobile']}
+    if enterprise_dashboard:
+        if stage_one:
+            raise ValueError('Choose one explicit gallery contract')
+        expected = ({(i,v) for i in [61,62,63] for v in ['desktop','qhd','tablet','mobile']}
+                    | {(i,v) for i in [64,65] for v in ['desktop','qhd']}
+                    | {(66,v) for v in ['tablet','mobile']} | {(i,'desktop') for i in [71,72]})
     if keys != expected:
         raise ValueError('Missing/unexpected actual GUI captures: ' + str(sorted(expected - keys)))
     runtimes = []
@@ -61,14 +67,18 @@ def build(parts: Path, output: Path, stage_one=False):
     page='''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NWO NOC — actual GUI review</title><style>body{font:16px system-ui;margin:0;background:#eef2f7;color:#182b45}header{padding:24px;background:#132740;color:white}main{padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px}article{background:white;padding:18px;border-radius:10px;min-width:0}h2{font-size:19px}img{width:100%;height:auto;border:1px solid #cbd5e1}a{color:#1660a6}input,select{padding:10px;margin:8px}header a{color:#b9dcff}[hidden]{display:none}</style><header><h1>Northwest Ohio Broadband — actual GUI screenshot gallery</h1><p>Disposable synthetic WISP environment. No mockup, production connection, customer message or live website change. Native integrations disabled.</p><p><strong>OPERATOR VISUAL APPROVAL REQUIRED before actual installation.</strong> Screenshots are evidence for review, not approval.</p><p>1920×1080 desktop and390×844 mobile; original viewport and full-page PNGs. No UI elements hidden or replaced for captures. Offline map basemap may be unavailable; markers and map controls remain real.</p><a href="manifest.json">Capture manifest, checksums and layout findings</a><label> Search <input id="search" type="search"></label><label> Viewport <select id="viewport"><option value="">Both</option><option>desktop</option><option>mobile</option></select></label></header><main>'''+''.join(cards)+'''</main><script>function filter(){document.querySelectorAll('article').forEach(x=>x.hidden=!x.dataset.title.includes(document.querySelector('#search').value.toLowerCase())||!!document.querySelector('#viewport').value&&x.dataset.viewport!==document.querySelector('#viewport').value)}document.querySelector('#search').addEventListener('input',filter);document.querySelector('#viewport').addEventListener('change',filter)</script></html>'''
     if stage_one:
         page = page.replace('Northwest Ohio Broadband — actual GUI screenshot gallery', 'NOC-137 — stage-one design review').replace('1920×1080 desktop and390×844 mobile;', '1920×1080 desktop, 390×844 mobile and 1024×768 tablet;').replace('Both</option><option>desktop</option><option>mobile</option>', 'All</option><option>desktop</option><option>mobile</option><option>tablet</option>')
+    if enterprise_dashboard:
+        page = page.replace('Northwest Ohio Broadband — actual GUI screenshot gallery','NOC-137A — enterprise shell and dashboard review').replace('1920×1080 desktop and390×844 mobile;','1920×1080 and 2560×1440 desktop, 1024×768 tablet, 390×844 mobile;').replace('Both</option><option>desktop</option><option>mobile</option>','All</option><option>desktop</option><option>qhd</option><option>tablet</option><option>mobile</option>')
+        page = page.replace('Native integrations disabled.','Native integrations disabled. Before: exact PR139 frontend (46604e1), same synthetic backend. After: current shell/dashboard only. Remaining screens await explicit visual approval.')
     (output / 'index.html').write_text(page)
     (output / 'VISUAL-REVIEW.md').write_text('# Actual GUI visual review\n\nOperator approval: REQUIRED, pending.\n\nReview typography/colors, sidebar grouping, chart labels, map controls, empty space, overlap, navigation, mobile forms and task flow. The manifest retains all detected document overflows and runtime/API errors; successful capture does not establish a polished or approved interface. Existing integration configuration uses technical JSON controls, some modules open in separate layouts, and offline maps cannot fetch external tiles. Review these actual limitations in original PNGs. No mock responses or substitute graphics were used.\n\nAutomated horizontal-overflow findings: '+str(len(findings))+'\n')
     archive=output / 'nwo-noc-gui-preview.zip'
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
         for f in sorted(output.rglob('*')):
             if f.is_file() and f!=archive:z.write(f,f.relative_to(output))
+    archive.with_suffix('.zip.sha256').write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+'  '+archive.name+'\n')
     print(json.dumps({'captures':len(captures),'png_files':len(captures)*2,'layout_findings':len(findings),'zip_sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'operator_approval':'PENDING'}))
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('parts',type=Path);p.add_argument('output',type=Path);p.add_argument('--stage-one',action='store_true');a=p.parse_args();build(a.parts,a.output,a.stage_one)
+    p=argparse.ArgumentParser();p.add_argument('parts',type=Path);p.add_argument('output',type=Path);p.add_argument('--stage-one',action='store_true');p.add_argument('--enterprise-dashboard',action='store_true');a=p.parse_args();build(a.parts,a.output,a.stage_one,a.enterprise_dashboard)

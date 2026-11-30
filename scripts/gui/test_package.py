@@ -37,6 +37,26 @@ class PackageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Missing/unexpected'):
                 build(parts,root/'complete')
 
+    def test_enterprise_review_requires_every_mode_and_preserves_full_contract(self):
+        expected = ({(i,v,w,h) for i in [61,62,63] for v,w,h in [('desktop',1920,1080),('qhd',2560,1440),('tablet',1024,768),('mobile',390,844)]}
+                    | {(i,v,w,h) for i in [64,65] for v,w,h in [('desktop',1920,1080),('qhd',2560,1440)]}
+                    | {(66,v,w,h) for v,w,h in [('tablet',1024,768),('mobile',390,844)]}
+                    | {(i,'desktop',1920,1080) for i in [71,72]})
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);parts=root/'parts';parts.mkdir()
+            for identity,viewport,width,height in expected:
+                stem=str(identity)+'-'+viewport
+                name=stem+'-viewport.png'
+                (parts/name).write_bytes(b'\x89PNG\r\n\x1a\n'+b'\0'*8+struct.pack('>II',width,height))
+                (parts/(stem+'.json')).write_text(json.dumps({'id':identity,'title':'Packager fixture only, not rendered GUI','viewport':{'name':viewport,'width':width,'height':height},'files':[name],'layout':{'scrollWidth':width}}))
+            build(parts,root/'enterprise',enterprise_dashboard=True)
+            self.assertEqual(json.loads((root/'enterprise/manifest.json').read_text())['captures'],20)
+            with self.assertRaisesRegex(ValueError,'Missing/unexpected'):
+                build(parts,root/'full')
+            (parts/'65-qhd.json').unlink()
+            with self.assertRaisesRegex(ValueError,'Missing/unexpected'):
+                build(parts,root/'missing',enterprise_dashboard=True)
+
     def test_wrong_resolution_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);(root/'parts').mkdir();self.fixture(root/'parts')
