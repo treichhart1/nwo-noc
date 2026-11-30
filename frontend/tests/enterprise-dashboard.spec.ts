@@ -39,7 +39,10 @@ test('enterprise dashboard actual source evidence, filters, display modes and ke
    await page.getByRole('button',{name:'Enter full-screen NOC mode'}).click();await expect(workspace).toHaveClass(/noc-display-mode/)
    await expect(page.locator('.noc-sidebar')).toBeHidden();await expect(page.getByRole('button',{name:'Exit full-screen NOC mode'})).toBeVisible()
    await capture(page,65,'NOC-137A · full-screen NOC display',viewport)
+   await page.locator('.noc-metric').first().click();await expect(page.locator('h1')).toHaveText('Devices')
+   await expect(page.getByRole('button',{name:'Exit full-screen NOC mode'})).toBeVisible()
    await page.getByRole('button',{name:'Exit full-screen NOC mode'}).click();await expect(workspace).not.toHaveClass(/noc-display-mode/)
+   await page.getByRole('button',{name:'Dashboard',exact:true}).click();await expect(page.locator('h1')).toHaveText('Dashboard')
   }else{
    if(viewport.name==='mobile')await page.getByRole('button',{name:'Open navigation',exact:true}).click()
    else await page.getByRole('button',{name:'Collapse sidebar'}).click()
