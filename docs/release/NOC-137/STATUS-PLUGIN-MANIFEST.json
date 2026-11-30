@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "version": "128.1.0",
+  "sha256": "3789af071793d4e08cf9cc53a0823eb79d8d637943f4225746cc605bb1849933",
+  "members": [
+    {
+      "path": "assets/editor.js",
+      "sha256": "92fc2349683e7d1413b14edb917fa93e9093bec51864dea196baa39449b12ddd"
+    },
+    {
+      "path": "assets/status.css",
+      "sha256": "f84bd0a8a7136a90ea90d2b643dae9d74179a92bc40be8e4309c75b6f795b0b3"
+    },
+    {
+      "path": "assets/status.js",
+      "sha256": "f3e926a2ec5c653738c90dfe373e9ce130f6d04b8290726cd5f86159fe9a76e6"
+    },
+    {
+      "path": "block.json",
+      "sha256": "4da8f76376e9fcf78bc0e674ee75385f3c67620ae7440d4d4f2485e75b28ec80"
+    },
+    {
+      "path": "nwo-network-status.php",
+      "sha256": "fb0d09d9c5e58ac70b667fc32c4f32c9d57625c34544944fdd71e3ce60ca3f50"
+    },
+    {
+      "path": "readme.txt",
+      "sha256": "ab45ded905f4228f7135f2d80bed4af6a99f613295f2814d53d6efcde62ea866"
+    },
+    {
+      "path": "transport.php",
+      "sha256": "1eb5d5d0ec1f1ded3af989450882d6e1d2e5b4329bc08a91d56bb1f8c9319b1a"
+    },
+    {
+      "path": "uninstall.php",
+      "sha256": "fb99a6648b580e89779467b4d44331e1ae506c57079dde8eb909af4b31bb8ea6"
+    },
+    {
+      "path": "validation.php",
+      "sha256": "171e66315f8c617d3e1d480777205bb2d6bd6f9808a480facc948fc56a31d3d9"
+    }
+  ]
+}

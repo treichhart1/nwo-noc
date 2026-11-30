@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "version": "131.1.0",
+  "sha256": "e9ab9201c540c62949fc99d1cbe4136da75b9ccbc17312194043200db502cf8c",
+  "members": [
+    {
+      "path": "assets/cancellation.css",
+      "sha256": "2f58a00d15ccde6fe41d3e756a312d46b227bea21395497ae56dbef2029b19ea"
+    },
+    {
+      "path": "assets/editor.js",
+      "sha256": "a0089ef8fa02ee06be5fcd0935e45163b096b68ca6ae2a1ee8fe5fbc5bad98b4"
+    },
+    {
+      "path": "block.json",
+      "sha256": "f7aefdf22ab1202b63628b982b772352ee91e411329aea33ddd9c175de632f90"
+    },
+    {
+      "path": "nwo-customer-cancellation.php",
+      "sha256": "2de2a8c535d37f78cae9a042ff99b491d4d2e5c74b324407ce88cb7dd6a316f2"
+    },
+    {
+      "path": "readme.txt",
+      "sha256": "73c5c64d34cce217dd07e1d47ecad7437daa13004270b1a7920920f5ec456c7c"
+    },
+    {
+      "path": "transport.php",
+      "sha256": "dec759af3e744655294ef54312ed0d5f2955ac019978ec6a97caf9225337db62"
+    },
+    {
+      "path": "uninstall.php",
+      "sha256": "8481e4ac37c57144216d59cfd4dfd226dac13b9b61b15fabe92ac773d55e28c2"
+    }
+  ]
+}
