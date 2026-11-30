@@ -335,7 +335,7 @@ export default function NetworkFinance() {
         </p>
       ) : (
         <>
-          <section className="field-card" aria-label="Financial filters">
+          <section className="field-card noc-filter-grid" aria-label="Financial filters">
             {select("Reporting period", pid, PID, [
               ["", "Select period"],
               ...periods.map((p) => [

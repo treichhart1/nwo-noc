@@ -8,7 +8,7 @@ export async function capture(page:Page,id:number,title:string,viewport:typeof v
  const root=process.env.NOC_GUI_OUTPUT;if(!root)throw new Error('Explicit screenshot output required');
  fs.mkdirSync(root,{recursive:true});await page.evaluate(()=>document.fonts.ready);
  await expect(page.locator('body')).not.toBeEmpty();
- if(focus){const target=page.locator(focus).first();await expect(target).toBeVisible();await target.scrollIntoViewIfNeeded();}
+ if(focus){const target=page.locator(focus).first();await expect(target).toBeVisible();await target.evaluate(el=>window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-80)));}
  else await page.evaluate(()=>scrollTo(0,0));
  await page.waitForTimeout(350); // allow the actual map/charts to finish layout
  const stem=String(id).padStart(2,'0')+'-'+viewport.name;
