@@ -42,7 +42,7 @@ def build(root: Path, output: Path) -> dict:
     )
     evidence = {
         "schema_version": 1,
-        "version": "128.0.0",
+        "version": "128.1.0",
         "sha256": digest,
         "members": entries,
     }

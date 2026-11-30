@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Northwest Ohio Broadband Customer Signup
  * Description: Approved HTTPS signup application, shortcode and dynamic block. Applicant data stays on the dedicated signup gateway.
- * Version: 129.0.0
+ * Version: 129.1.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * License: GPL-2.0-or-later
@@ -38,7 +38,7 @@ final class NWO_Customer_Signup {
     public static function render(): string {
         $s=self::settings();if(!$s['enabled']){return '<p class="nwo-signup-unavailable">Online service applications are not configured. Please contact our office.</p>';}
         try{$endpoint=NWO_Signup_Transport::endpoint($s['gateway_url']);$origin='https://'.$endpoint['host'];}catch(Throwable $error){return '<p>Online service applications are unavailable. Please contact our office.</p>';}
-        wp_enqueue_style('nwo-customer-signup',plugins_url('assets/signup.css',__FILE__),[],'129.0.0');
+        wp_enqueue_style('nwo-customer-signup',plugins_url('assets/signup.css',__FILE__),[],'129.1.0');
         return '<section class="nwo-signup-embed" aria-label="'.esc_attr($s['brand'].' service application').'"><h2>'.esc_html($s['brand']).' — Request service</h2><p>Availability, pricing and installation require review. This form does not activate service or collect payments.</p><iframe class="nwo-signup-frame" title="Secure service application" src="'.esc_url($origin.'/signup.html').'" height="'.esc_attr((string)$s['height']).'" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin"></iframe><p><a href="'.esc_url($origin.'/signup.html').'" target="_blank" rel="noopener noreferrer">Open secure signup page</a> if your browser blocks embedded forms. Applicant information is submitted to the dedicated signup service, not stored in WordPress.</p></section>';
     }
     public static function admin(): void {
@@ -51,4 +51,4 @@ add_action('admin_menu',static function(){add_options_page('NWO customer signup'
 add_action('admin_post_nwo_signup_save',[NWO_Customer_Signup::class,'save']);
 add_action('admin_post_nwo_signup_check',[NWO_Customer_Signup::class,'check']);
 add_shortcode('nwo_customer_signup',[NWO_Customer_Signup::class,'render']);
-add_action('init',static function(){wp_register_script('nwo-signup-editor',plugins_url('assets/editor.js',__FILE__),['wp-blocks','wp-element'],'129.0.0',true);register_block_type(__DIR__,['render_callback'=>[NWO_Customer_Signup::class,'render']]);});
+add_action('init',static function(){wp_register_script('nwo-signup-editor',plugins_url('assets/editor.js',__FILE__),['wp-blocks','wp-element'],'129.1.0',true);register_block_type(__DIR__,['render_callback'=>[NWO_Customer_Signup::class,'render']]);});

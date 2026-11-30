@@ -2,7 +2,7 @@
 /**
  * Plugin Name: NWO Network Status
  * Description: Approved public network updates, accessible banners and read-only NOC gateway integration.
- * Version: 128.0.0
+ * Version: 128.1.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * License: GPL-2.0-or-later
@@ -54,7 +54,7 @@ final class NWO_Network_Status {
         $offset=$q['history_offset']??0;if(!is_scalar($offset)||!ctype_digit((string)$offset)||(int)$offset>180||(int)$offset%20!==0){return new WP_REST_Response(['available'=>false,'overall_status'=>'unknown'],400,['Cache-Control'=>'no-store']);}
         $data=self::data((int)$offset);return new WP_REST_Response($data,$data['available']?200:503,['Cache-Control'=>'no-store, max-age=0','X-Content-Type-Options'=>'nosniff']);
     }
-    public static function assets(): void { wp_enqueue_style('nwo-network-status',plugins_url('assets/status.css',__FILE__),[],'128.0.0');wp_enqueue_script('nwo-network-status',plugins_url('assets/status.js',__FILE__),[],'128.0.0',true); }
+    public static function assets(): void { wp_enqueue_style('nwo-network-status',plugins_url('assets/status.css',__FILE__),[],'128.1.0');wp_enqueue_script('nwo-network-status',plugins_url('assets/status.js',__FILE__),[],'128.1.0',true); }
     public static function render($attributes=[]): string {
         $attributes=is_array($attributes)?$attributes:[];
         self::assets();$s=self::settings();$view=($attributes['view']??'full')==='banner'?'banner':'full';
@@ -63,7 +63,7 @@ final class NWO_Network_Status {
     }
     public static function register(): void { register_rest_route('nwo-status/v1','/feed',['methods'=>'GET','callback'=>[self::class,'rest'],'permission_callback'=>'__return_true']); }
     public static function blocks(): void {
-        wp_register_script('nwo-status-editor',plugins_url('assets/editor.js',__FILE__),['wp-blocks','wp-element','wp-components','wp-block-editor'],'128.0.0',true);
+        wp_register_script('nwo-status-editor',plugins_url('assets/editor.js',__FILE__),['wp-blocks','wp-element','wp-components','wp-block-editor'],'128.1.0',true);
         register_block_type(__DIR__.'/block.json',['editor_script'=>'nwo-status-editor','render_callback'=>[self::class,'render']]);
     }
     public static function banner(string $position): void { if(self::settings()['placement']===$position){echo self::render(['view'=>'banner']);} }

@@ -1,0 +1,1533 @@
+{
+  "finding": "A111-12 / NOC-137 durable performance inconsistency",
+  "status": "BLOCKED",
+  "source_commit": "78e860da8595611999ba449e3b24329873ab5967",
+  "scope": "Synthetic 2ms monitoring transport; 1000 devices across 40 POPs; original limits and durable named volumes",
+  "application_backend_changed_from_base": false,
+  "limits": {
+    "backend_cpus": 2,
+    "backend_memory_mib": 768,
+    "database_cpus": 2,
+    "database_memory_mib": 1024,
+    "polling_threads": 8,
+    "pool_size": 10
+  },
+  "postgres_settings": [
+    "fsync=on",
+    "full_page_writes=on",
+    "max_connections=100",
+    "shared_buffers=16384",
+    "synchronous_commit=on"
+  ],
+  "backend_correction": "None established; no fsync, transaction or security weakening; no retry to erase failing evidence",
+  "runs": [
+    {
+      "run": 941,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/46338687723",
+      "target_status": "FAIL",
+      "min_seconds": 9.392,
+      "median_seconds": 11.6945,
+      "max_seconds": 15.305,
+      "samples_and_unique_receipts_per_repeat": [
+        6000,
+        6000,
+        6000
+      ],
+      "rounds": [
+        {
+          "repeat": 1,
+          "round": 1,
+          "seconds": 9.392,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 4084.331,
+            "max_ms": 79.653
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 2963.309,
+            "max_ms": 78.723
+          },
+          "pressure": {
+            "cpu": {
+              "some": 845985,
+              "full": 0
+            },
+            "io": {
+              "some": 586507,
+              "full": 483350
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 112.96
+        },
+        {
+          "repeat": 1,
+          "round": 2,
+          "seconds": 9.515,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 4287.104,
+            "max_ms": 101.209
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3271.795,
+            "max_ms": 61.945
+          },
+          "pressure": {
+            "cpu": {
+              "some": 788449,
+              "full": 0
+            },
+            "io": {
+              "some": 659733,
+              "full": 537296
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 112.71
+        },
+        {
+          "repeat": 1,
+          "round": 3,
+          "seconds": 11.228,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 4432,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 4569.335,
+            "max_ms": 132.182
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 5847.935,
+            "max_ms": 148.55
+          },
+          "pressure": {
+            "cpu": {
+              "some": 968745,
+              "full": 0
+            },
+            "io": {
+              "some": 773803,
+              "full": 662924
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 109.77
+        },
+        {
+          "repeat": 1,
+          "round": 4,
+          "seconds": 11.101,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 5496.61,
+            "max_ms": 178.175
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 8556.657,
+            "max_ms": 176.496
+          },
+          "pressure": {
+            "cpu": {
+              "some": 903310,
+              "full": 0
+            },
+            "io": {
+              "some": 1235662,
+              "full": 1108637
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 105.67
+        },
+        {
+          "repeat": 1,
+          "round": 5,
+          "seconds": 12.382,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 7610.02,
+            "max_ms": 260.749
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 9805.656,
+            "max_ms": 279.255
+          },
+          "pressure": {
+            "cpu": {
+              "some": 883808,
+              "full": 0
+            },
+            "io": {
+              "some": 2103692,
+              "full": 1952039
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 95.72
+        },
+        {
+          "repeat": 1,
+          "round": 6,
+          "seconds": 15.305,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2832,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 13733.409,
+            "max_ms": 409.415
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 17242.667,
+            "max_ms": 401.59
+          },
+          "pressure": {
+            "cpu": {
+              "some": 947881,
+              "full": 0
+            },
+            "io": {
+              "some": 3895354,
+              "full": 3724731
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 1,
+          "oom": 0,
+          "cpu": 81.85
+        },
+        {
+          "repeat": 2,
+          "round": 1,
+          "seconds": 12.888,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 11214.851,
+            "max_ms": 579.177
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 10834.314,
+            "max_ms": 555.511
+          },
+          "pressure": {
+            "cpu": {
+              "some": 836976,
+              "full": 0
+            },
+            "io": {
+              "some": 3268350,
+              "full": 3094367
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 81.4
+        },
+        {
+          "repeat": 2,
+          "round": 2,
+          "seconds": 10.245,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 5775.674,
+            "max_ms": 385.712
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 6195.895,
+            "max_ms": 386.017
+          },
+          "pressure": {
+            "cpu": {
+              "some": 787426,
+              "full": 0
+            },
+            "io": {
+              "some": 1150533,
+              "full": 1029963
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 1,
+          "oom": 0,
+          "cpu": 103.57
+        },
+        {
+          "repeat": 2,
+          "round": 3,
+          "seconds": 10.661,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 4432,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 4238.467,
+            "max_ms": 100.38
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3171.328,
+            "max_ms": 80.608
+          },
+          "pressure": {
+            "cpu": {
+              "some": 895471,
+              "full": 0
+            },
+            "io": {
+              "some": 637841,
+              "full": 545734
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 112.73
+        },
+        {
+          "repeat": 2,
+          "round": 4,
+          "seconds": 11.069,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 5481.105,
+            "max_ms": 380.1
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 6512.523,
+            "max_ms": 378.069
+          },
+          "pressure": {
+            "cpu": {
+              "some": 874748,
+              "full": 0
+            },
+            "io": {
+              "some": 1368128,
+              "full": 1261164
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 103.32
+        },
+        {
+          "repeat": 2,
+          "round": 5,
+          "seconds": 11.443,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 6487.737,
+            "max_ms": 413.88
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 7839.633,
+            "max_ms": 412.982
+          },
+          "pressure": {
+            "cpu": {
+              "some": 868045,
+              "full": 0
+            },
+            "io": {
+              "some": 1476976,
+              "full": 1339744
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 100.64
+        },
+        {
+          "repeat": 2,
+          "round": 6,
+          "seconds": 12.382,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2832,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 6475.902,
+            "max_ms": 231.563
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 11856.078,
+            "max_ms": 234.244
+          },
+          "pressure": {
+            "cpu": {
+              "some": 938392,
+              "full": 0
+            },
+            "io": {
+              "some": 1806719,
+              "full": 1646439
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 98.35
+        },
+        {
+          "repeat": 3,
+          "round": 1,
+          "seconds": 10.322,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 5246.116,
+            "max_ms": 217.939
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 5391.925,
+            "max_ms": 210.54
+          },
+          "pressure": {
+            "cpu": {
+              "some": 868155,
+              "full": 0
+            },
+            "io": {
+              "some": 1228658,
+              "full": 1116753
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 103.55
+        },
+        {
+          "repeat": 3,
+          "round": 2,
+          "seconds": 12.064,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 7381.069,
+            "max_ms": 279.357
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 9126.334,
+            "max_ms": 126.736
+          },
+          "pressure": {
+            "cpu": {
+              "some": 809602,
+              "full": 0
+            },
+            "io": {
+              "some": 2181930,
+              "full": 2018360
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 90.67
+        },
+        {
+          "repeat": 3,
+          "round": 3,
+          "seconds": 14.104,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 4432,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 10725.727,
+            "max_ms": 389.853
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 13929.736,
+            "max_ms": 246.31
+          },
+          "pressure": {
+            "cpu": {
+              "some": 923653,
+              "full": 0
+            },
+            "io": {
+              "some": 3067809,
+              "full": 2824301
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 86.42
+        },
+        {
+          "repeat": 3,
+          "round": 4,
+          "seconds": 13.336,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 9363.429,
+            "max_ms": 329.327
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 13825.605,
+            "max_ms": 413.429
+          },
+          "pressure": {
+            "cpu": {
+              "some": 925234,
+              "full": 0
+            },
+            "io": {
+              "some": 2897964,
+              "full": 2722879
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 87.42
+        },
+        {
+          "repeat": 3,
+          "round": 5,
+          "seconds": 11.946,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 7246.619,
+            "max_ms": 209.415
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 10515.847,
+            "max_ms": 199.064
+          },
+          "pressure": {
+            "cpu": {
+              "some": 882336,
+              "full": 0
+            },
+            "io": {
+              "some": 1983821,
+              "full": 1823774
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 96.45
+        },
+        {
+          "repeat": 3,
+          "round": 6,
+          "seconds": 13.918,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2832,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 9944.556,
+            "max_ms": 369.08
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 13119.497,
+            "max_ms": 330.332
+          },
+          "pressure": {
+            "cpu": {
+              "some": 953331,
+              "full": 0
+            },
+            "io": {
+              "some": 3015632,
+              "full": 2854982
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 87.94
+        }
+      ]
+    },
+    {
+      "run": 942,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/46338693354",
+      "target_status": "PASS",
+      "min_seconds": 10.876,
+      "median_seconds": 12.2135,
+      "max_seconds": 13.294,
+      "samples_and_unique_receipts_per_repeat": [
+        6000,
+        6000,
+        6000
+      ],
+      "rounds": [
+        {
+          "repeat": 1,
+          "round": 1,
+          "seconds": 11.537,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3719.052,
+            "max_ms": 95.365
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3318.673,
+            "max_ms": 11.917
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1105638,
+              "full": 0
+            },
+            "io": {
+              "some": 148906,
+              "full": 108553
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 1,
+          "oom": 0,
+          "cpu": 119.74
+        },
+        {
+          "repeat": 1,
+          "round": 2,
+          "seconds": 11.457,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3950.06,
+            "max_ms": 91.73
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3411.464,
+            "max_ms": 11.186
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1049921,
+              "full": 0
+            },
+            "io": {
+              "some": 152073,
+              "full": 110448
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 119.59
+        },
+        {
+          "repeat": 1,
+          "round": 3,
+          "seconds": 12.962,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 4432,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3919.832,
+            "max_ms": 7.742
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3259.405,
+            "max_ms": 11.595
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1194902,
+              "full": 0
+            },
+            "io": {
+              "some": 161278,
+              "full": 117975
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 119.78
+        },
+        {
+          "repeat": 1,
+          "round": 4,
+          "seconds": 12.019,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3739.057,
+            "max_ms": 10.769
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3218.01,
+            "max_ms": 20.403
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1121602,
+              "full": 0
+            },
+            "io": {
+              "some": 156831,
+              "full": 112692
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 1,
+          "oom": 0,
+          "cpu": 120.39
+        },
+        {
+          "repeat": 1,
+          "round": 5,
+          "seconds": 12.211,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3815.998,
+            "max_ms": 26.761
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3228.127,
+            "max_ms": 36.209
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1086943,
+              "full": 0
+            },
+            "io": {
+              "some": 187937,
+              "full": 137639
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 120.04
+        },
+        {
+          "repeat": 1,
+          "round": 6,
+          "seconds": 12.914,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2832,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3770.068,
+            "max_ms": 8.077
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3255.572,
+            "max_ms": 12.845
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1167296,
+              "full": 0
+            },
+            "io": {
+              "some": 163864,
+              "full": 119765
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 1,
+          "oom": 0,
+          "cpu": 119.93
+        },
+        {
+          "repeat": 2,
+          "round": 1,
+          "seconds": 11.864,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3831.22,
+            "max_ms": 9.045
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3351.003,
+            "max_ms": 11.44
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1135130,
+              "full": 0
+            },
+            "io": {
+              "some": 158594,
+              "full": 115945
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 1,
+          "oom": 0,
+          "cpu": 118.94
+        },
+        {
+          "repeat": 2,
+          "round": 2,
+          "seconds": 11.727,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3725.207,
+            "max_ms": 8.073
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3430.495,
+            "max_ms": 14.428
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1041285,
+              "full": 0
+            },
+            "io": {
+              "some": 151134,
+              "full": 111574
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 119.67
+        },
+        {
+          "repeat": 2,
+          "round": 3,
+          "seconds": 13.294,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 4432,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3899.762,
+            "max_ms": 9.117
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3420.35,
+            "max_ms": 15.387
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1200701,
+              "full": 0
+            },
+            "io": {
+              "some": 159805,
+              "full": 119421
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 119.42
+        },
+        {
+          "repeat": 2,
+          "round": 4,
+          "seconds": 12.373,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3801.804,
+            "max_ms": 6.671
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3222.614,
+            "max_ms": 13.663
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1137334,
+              "full": 0
+            },
+            "io": {
+              "some": 165219,
+              "full": 119727
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 1,
+          "oom": 0,
+          "cpu": 120.11
+        },
+        {
+          "repeat": 2,
+          "round": 5,
+          "seconds": 12.405,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3796.115,
+            "max_ms": 9.485
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3157.223,
+            "max_ms": 14.486
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1135786,
+              "full": 0
+            },
+            "io": {
+              "some": 160036,
+              "full": 115740
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 120.01
+        },
+        {
+          "repeat": 2,
+          "round": 6,
+          "seconds": 12.866,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2832,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3850.921,
+            "max_ms": 7.721
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3213.064,
+            "max_ms": 15.922
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1189658,
+              "full": 0
+            },
+            "io": {
+              "some": 169769,
+              "full": 121670
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 119.89
+        },
+        {
+          "repeat": 3,
+          "round": 1,
+          "seconds": 10.876,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3533.12,
+            "max_ms": 6.685
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3126.644,
+            "max_ms": 13.432
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1064707,
+              "full": 0
+            },
+            "io": {
+              "some": 151492,
+              "full": 109466
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 120.7
+        },
+        {
+          "repeat": 3,
+          "round": 2,
+          "seconds": 10.908,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3427.999,
+            "max_ms": 6.456
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3120.261,
+            "max_ms": 76.271
+          },
+          "pressure": {
+            "cpu": {
+              "some": 958317,
+              "full": 0
+            },
+            "io": {
+              "some": 151669,
+              "full": 111690
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 120.96
+        },
+        {
+          "repeat": 3,
+          "round": 3,
+          "seconds": 12.343,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 4432,
+            "UPDATE": 2032,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3731.111,
+            "max_ms": 72.184
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3164.588,
+            "max_ms": 12.478
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1138944,
+              "full": 0
+            },
+            "io": {
+              "some": 146821,
+              "full": 106179
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 120.59
+        },
+        {
+          "repeat": 3,
+          "round": 4,
+          "seconds": 11.87,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3656.605,
+            "max_ms": 7.708
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3071.683,
+            "max_ms": 15.04
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1118606,
+              "full": 0
+            },
+            "io": {
+              "some": 155773,
+              "full": 111896
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 120.7
+        },
+        {
+          "repeat": 3,
+          "round": 5,
+          "seconds": 12.216,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2032,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3772.689,
+            "max_ms": 8.429
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3187.201,
+            "max_ms": 14.103
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1119618,
+              "full": 0
+            },
+            "io": {
+              "some": 158139,
+              "full": 114640
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 120.43
+        },
+        {
+          "repeat": 3,
+          "round": 6,
+          "seconds": 12.877,
+          "samples": 1000,
+          "sql": {
+            "SELECT": 7834,
+            "OTHER": 0,
+            "INSERT": 2832,
+            "UPDATE": 2832,
+            "SAVEPOINT": 1000,
+            "RELEASE": 1000
+          },
+          "fsync": {
+            "calls": 3000,
+            "total_ms": 3766.413,
+            "max_ms": 6.945
+          },
+          "commit": {
+            "calls": 1033,
+            "total_ms": 3212.656,
+            "max_ms": 11.426
+          },
+          "pressure": {
+            "cpu": {
+              "some": 1173459,
+              "full": 0
+            },
+            "io": {
+              "some": 150206,
+              "full": 107805
+            },
+            "memory": {
+              "some": 0,
+              "full": 0
+            }
+          },
+          "throttle": 0,
+          "oom": 0,
+          "cpu": 119.96
+        }
+      ]
+    }
+  ],
+  "interpretation": "Matched SQL counts; higher fsync and commit stalls and I/O pressure in failed round; correlation does not establish the full causal root. All telemetry and receipts preserved. A paired pass does not clear inconsistency.",
+  "next_action": "Review retained full CI benchmark evidence and execute unchanged acceptance on separately authorized controlled persistent hardware; profile storage/commit stalls before any supported optimization. No live deployment authorized."
+}
