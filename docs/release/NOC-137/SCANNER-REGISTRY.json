@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "reason": "NOC-137 run943 host scan failed closed before scanning because Docker Hub returned a registry rate limit; historical result remains NOT TESTED",
+  "old_reference": "aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c",
+  "new_reference": "ghcr.io/aquasecurity/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c",
+  "verified_at_utc": "2026-11-30T02:38:02.029338+00:00",
+  "https_manifest_status": 200,
+  "manifest_sha256": "sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c",
+  "response_digest": "sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c",
+  "same_immutable_digest": true,
+  "official_sources": [
+    "https://github.com/aquasecurity/trivy/blob/v0.69.3/goreleaser.yml",
+    "https://github.com/aquasecurity/trivy/blob/v0.69.3/.github/workflows/reusable-release.yaml"
+  ],
+  "verification_scope": "Official registry manifest bytes only; no local Docker engine. Actual execution and vulnerability reports require final-source CI. No production credentials or signing keys.",
+  "security_controls": "Identical version and index digest; no mutable fallback, no scan option/severity/identity changes; all failures remain fail-closed"
+}
