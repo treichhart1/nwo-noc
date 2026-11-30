@@ -716,27 +716,33 @@ jobs:
             echo "**Release status:** not approved for production."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: ${{ always() && needs.clean-install-acceptance.result == 'success' && needs.wordpress-status.result == 'success' && needs.signup-acceptance.result == 'success' && needs.cancellation-acceptance.result == 'success' && needs.dependency-security.result == 'success' }}
       - name: Collect actual browser captures from this exact workflow
+        if: ${{ always() && needs.clean-install-acceptance.result == 'success' && needs.wordpress-status.result == 'success' && needs.signup-acceptance.result == 'success' && needs.cancellation-acceptance.result == 'success' && needs.dependency-security.result == 'success' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: gui-*-part
           path: ${{ runner.temp }}/gui-parts
       - name: Validate all requested views and build HTML gallery and ZIP
+        if: ${{ always() && needs.clean-install-acceptance.result == 'success' && needs.wordpress-status.result == 'success' && needs.signup-acceptance.result == 'success' && needs.cancellation-acceptance.result == 'success' && needs.dependency-security.result == 'success' }}
         run: |
           python3 scripts/gui/test_package.py
           python3 scripts/gui/package.py "$RUNNER_TEMP/gui-parts" "$RUNNER_TEMP/nwo-noc-gui-preview"
       - name: Collect light-theme private captures
+        if: ${{ always() && needs.clean-install-acceptance.result == 'success' && needs.wordpress-status.result == 'success' && needs.signup-acceptance.result == 'success' && needs.cancellation-acceptance.result == 'success' && needs.dependency-security.result == 'success' }}
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: nwo-noc-light-private
           path: ${{ runner.temp }}/gui-light-parts/private
       - name: Include independently captured public WordPress views and package light gallery
+        if: ${{ always() && needs.clean-install-acceptance.result == 'success' && needs.wordpress-status.result == 'success' && needs.signup-acceptance.result == 'success' && needs.cancellation-acceptance.result == 'success' && needs.dependency-security.result == 'success' }}
         run: |
           for part in gui-status-part gui-signup-part gui-cancellation-part; do
             cp -R "$RUNNER_TEMP/gui-parts/$part" "$RUNNER_TEMP/gui-light-parts/$part"
           done
           python3 scripts/gui/package.py "$RUNNER_TEMP/gui-light-parts" "$RUNNER_TEMP/nwo-noc-gui-preview-light"
       - name: Publish complete light-theme GUI evidence
+        if: ${{ always() && needs.clean-install-acceptance.result == 'success' && needs.wordpress-status.result == 'success' && needs.signup-acceptance.result == 'success' && needs.cancellation-acceptance.result == 'success' && needs.dependency-security.result == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nwo-noc-gui-preview-light
@@ -744,6 +750,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish complete actual GUI evidence for operator approval
+        if: ${{ always() && needs.clean-install-acceptance.result == 'success' && needs.wordpress-status.result == 'success' && needs.signup-acceptance.result == 'success' && needs.cancellation-acceptance.result == 'success' && needs.dependency-security.result == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nwo-noc-gui-preview
