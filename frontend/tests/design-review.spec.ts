@@ -13,7 +13,7 @@ test('stage-one design review: real login, shell and dashboard in both themes',a
   const context=await browser.newContext({viewport,deviceScaleFactor:1})
   const page=await context.newPage(),errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await context.addInitScript(t=>localStorage.setItem('noc.ui.theme',JSON.stringify(t)),theme)
+  await context.addInitScript(t=>{if(localStorage.getItem('noc.ui.theme')===null)localStorage.setItem('noc.ui.theme',JSON.stringify(t))},theme)
   await page.route('**/*',async r=>{if(new URL(r.request().url()).origin==='http://127.0.0.1:18090')await r.continue();else await r.abort()})
   await page.goto('/');await expect(page.getByLabel('Password',{exact:true})).toHaveAttribute('autocomplete','current-password')
   await capture(page,theme==='dark'?51:53,'Administrator login · '+theme,viewport)
