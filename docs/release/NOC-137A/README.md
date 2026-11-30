@@ -36,7 +36,7 @@ The disposable full-stack CI job logs into the actual running application, using
 | Responsive navigation | Tablet/mobile |
 | Before login and dashboard | 1920×1080, exact PR139 frontend |
 
-Before screenshots compile the immutable baseline frontend with the identical lockfile, served only on loopback with `/api` proxied to the same disposable backend. This is original application source, not replacement HTML. The signed installation images are not overwritten or relabeled. The before server is stopped after capture. The baseline/current backend contracts are identical.
+Before screenshots compile the immutable baseline frontend with the identical lockfile, served only on loopback with `/api` proxied to the same disposable backend. This is original application source, not replacement HTML. The signed installation images are not overwritten or relabeled. A dedicated free loopback port18371, live-process check, exact source-identity response and login-screen assertion prevent confusing this service with another gateway. The before server is stopped after capture. The baseline/current backend contracts are identical.
 
 The existing first-stage nine-capture and complete 42-view regression galleries remain separate. Console thumbnails are supplementary and bounded for retrievable logs; originals remain full resolution. Packager fixture PNG headers test contracts only and are never release screenshot evidence. Capture success is not owner visual approval or comprehensive WCAG certification.
 
@@ -57,3 +57,8 @@ Prior final NOC-137 runs #949/#950 disagreed on strict durable performance (9.57
 Remaining screens retain baseline appearance and known visual findings, including technical JSON workflows. No model, API, migration, notification transport, native collector, billing or FCC engineering changes. No production or operator-server installation, provider messages, public publication, live equipment/Powercode/FCC access, other repository changes or merges.
 
 **Decision: visual review checkpoint only; production and FCC NO-GO remain.** Vendor-native security review, Redis/dependency licensing, production signing, real VPN/MFA, current scanner definitions, physical off-site recovery, equipment/provider/Powercode contracts, Fabric licensing, engineering evidence and certification remain operator requirements. A passing CI run does not waive any of them.
+
+
+### Preserved harness failure
+
+Initial run #951 completed all18 after-design captures and interaction profiles but failed at baseline login: port18091 already served the existing public signup gateway, while the asynchronous preview process had exited. A successful HTTP readiness response was insufficient service identity. The failed baseline capture is not accepted login evidence. The harness now uses independently checked free port18371, checks its own process, verifies an exact-source metadata response and asserts the actual baseline login before capturing. No timeout, credential, rate-limit, healthcheck or production approval is relaxed. Subsequent final-source CI remains mandatory.

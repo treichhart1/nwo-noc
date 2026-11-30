@@ -1070,10 +1070,14 @@ jobs:
           cmp frontend/package-lock.json "$NOC137A_BEFORE_ROOT/package-lock.json"
           ln -s "$GITHUB_WORKSPACE/frontend/node_modules" "$NOC137A_BEFORE_ROOT/node_modules"
           (cd "$NOC137A_BEFORE_ROOT" && npm run build)
+          test -z "$(ss -ltnH 'sport = :18371')" || { echo 'Baseline review port already in use; preserve existing listeners'; exit 1; }
+          python3 -c 'import json,os,subprocess; from pathlib import Path; root=Path(os.environ["NOC137A_BEFORE_ROOT"]); commit=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip(); assert commit=="46604e1d4ed4fb71009d2baeb4ec3376dd294683"; (root/"dist/noc137a-source.json").write_text(json.dumps({"source_commit":commit,"scope":"Unmodified baseline frontend build, same isolated backend"}))'
           node frontend/node_modules/vite/bin/vite.js preview --config scripts/gui/baseline.config.mjs > "$RUNNER_TEMP/noc137a-before.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/noc137a-before.pid"
+          preview_pid=$!
+          echo "$preview_pid" > "$RUNNER_TEMP/noc137a-before.pid"
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:18091/ > /dev/null; then exit 0; fi
+            kill -0 "$preview_pid" || { cat "$RUNNER_TEMP/noc137a-before.log"; exit 1; }
+            if curl --fail --silent http://127.0.0.1:18371/noc137a-source.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["source_commit"]=="46604e1d4ed4fb71009d2baeb4ec3376dd294683"' 2>/dev/null; then exit 0; fi
             sleep 1
           done
           cat "$RUNNER_TEMP/noc137a-before.log"
@@ -1083,7 +1087,7 @@ jobs:
           NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
           NOC_GUI_PREVIEW: "true"
           NOC_GUI_OUTPUT: ${{ runner.temp }}/gui-enterprise-review
-          NOC137A_BEFORE_URL: http://127.0.0.1:18091
+          NOC137A_BEFORE_URL: http://127.0.0.1:18371
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/noc137a-browser-results.json
         run: |
           (cd frontend && npx playwright test enterprise-dashboard.spec.ts --reporter=list,json)
