@@ -1080,9 +1080,17 @@ jobs:
           NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
           NOC_GUI_PREVIEW: "true"
           NOC_GUI_OUTPUT: ${{ runner.temp }}/gui-design-review
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/noc137-focused-browser-results.json
         run: |
-          (cd frontend && npx playwright test design-review.spec.ts rollout.spec.ts)
+          (cd frontend && npx playwright test design-review.spec.ts rollout.spec.ts --reporter=list,json)
           python3 scripts/gui/package.py "$RUNNER_TEMP/gui-design-review" "$RUNNER_TEMP/nwo-noc-137-design-review" --stage-one
+      - name: Preserve focused browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: noc137-focused-browser-results
+          path: ${{ runner.temp }}/noc137-focused-browser-results.json
+          if-no-files-found: error
       - name: Preserve stage-one design review gallery
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
