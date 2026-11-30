@@ -23,7 +23,7 @@ export default function Overview({dash,monitoring,events,alerts,sites,links,devi
   return <div className="noc-overview">
     <div className="noc-status-strip"><ShieldAlert size={17}/><span><b>Evidence before action</b><span className="noc-muted">Imported inventory and recent monitoring are separate. Unknown or stale readings do not establish healthy service.</span></span>{open('View readiness','settings')}</div>
     <div className="noc-stat-grid">
-      <Metric title="Recently checked up" value={freshUp??'—'} note={enabled===null?'Monitoring unavailable':`of ${enabled} enabled devices`} icon={<Server/>} tone="good" tag={freshUp===null?'Unavailable':'Within 15m'}/>
+      <Metric title="Recently checked up" value={freshUp??'—'} note={enabled===null?'Monitoring unavailable':`of ${enabled} enabled devices`} icon={<Server/>} tone={freshUp===null?"neutral":"good"} tag={freshUp===null?'Unavailable':'Within 15m'}/>
       <Metric title="Recently checked down" value={freshDown??'—'} note="Verify impact before escalation" icon={<Activity/>} tone={freshDown?'danger':'neutral'} tag={freshDown===null?'Unavailable':'Within 15m'}/>
       <Metric title="Active incidents" value={active.length} note={`${alerts.length} loaded alert conditions`} icon={<Bell/>} tone={active.length?'warning':'neutral'} tag={active.length?'Needs review':'Recorded'}/>
       <Metric title="Documented subscribers" value={dash.subscribers??'—'} note="Inventory count; not live service proof" icon={<Users/>} tag={`${dash.sites??'—'} towers / POPs`}/>

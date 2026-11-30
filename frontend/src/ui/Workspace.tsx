@@ -55,7 +55,7 @@ export default function Workspace({children, nav, page, title, role, username, g
       <div className="noc-brand"><span className="noc-brand-mark"><RadioTower size={21}/></span><div><strong>Northwest Ohio</strong><span>Broadband · AI NOC</span></div><button className="noc-mobile-close noc-icon" aria-label="Close navigation" onClick={()=>{setMobile(false);menuRef.current?.focus()}}><X size={18}/></button></div>
       <button className="noc-workspace-switch" onClick={()=>go('dashboard')} title="Open network overview"><span className="noc-avatar">NW</span><span><b>Network operations</b><small>Private workspace</small></span><ChevronDown size={15}/></button>
       <nav aria-label="Main navigation">{groups.map(([name,ids])=>{
-        const items=nav.filter(([id])=>(ids as readonly string[]).includes(id));if(!items.length)return null
+        const items=ids.flatMap(id=>nav.filter(([key])=>key===id));if(!items.length)return null
         const isClosed=closed.includes(name)
         return <section className="noc-nav-group" key={name}><button className="noc-group-toggle" aria-expanded={!isClosed} aria-controls={'noc-group-'+name} onClick={()=>setClosed(isClosed?closed.filter(x=>x!==name):[...closed,name])}><span>{name}</span><ChevronDown size={13}/></button><div id={'noc-group-'+name} hidden={isClosed}>{items.map(([id,label,icon])=><button key={id} title={label} aria-current={page===id?'page':undefined} className={page===id?'is-active':''} onClick={()=>{go(id);setMobile(false)}}>{icon}<span>{label}</span>{page===id&&<span className="noc-nav-active"/>}</button>)}</div></section>
       })}</nav>
