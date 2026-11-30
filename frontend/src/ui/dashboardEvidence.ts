@@ -9,3 +9,11 @@ export function siteId(device:any) { return device.wisp_site_id??null }
 export function formatAt(value?:string|null) { const at=Date.parse(value||'');return Number.isFinite(at)?new Date(at).toLocaleString():'Unavailable' }
 export function finite(value:unknown) { return typeof value==='number'&&Number.isFinite(value)?value:null }
 export function elapsed(value?:string|null) { const at=Date.parse(value||'');if(!Number.isFinite(at)||at>Date.now())return 'Unknown duration';const minutes=Math.floor((Date.now()-at)/60_000);return minutes<60?`${minutes}m`:`${Math.floor(minutes/60)}h ${minutes%60}m` }
+export function siteEvidenceState(site:any, devices:any[], now=Date.now()) {
+  const inventory=devices.filter(d=>siteId(d)===site.id)
+  if(inventory.some(d=>checkedState(d,now)==='down')) return 'down'
+  // A bounded device response cannot establish complete site health. Unknown
+  // expected inventory or any unmonitored/stale record must remain unverified.
+  const expected=finite(site.device_count)
+  return expected!==null&&expected>0&&inventory.length===expected&&inventory.every(d=>checkedState(d,now)==='up')?'up':'unknown'
+}
