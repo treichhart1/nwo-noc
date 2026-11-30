@@ -28,6 +28,8 @@ test('stage-one design review: real login, shell and dashboard in both themes',a
   expect(monitoring.ok()).toBe(true)
   const data=await monitoring.json()
   await expect(page.locator('.noc-metric').first().locator('.noc-metric-value')).toHaveText(String(data.fresh_up_devices))
+  // Truncate to a tenth: a partially down network must never round up to 100%.
+  await expect(page.locator('.noc-health-donut b')).toHaveText(data.enabled_devices?String(Math.floor(data.fresh_up_devices/data.enabled_devices*1000)/10)+'%':'—')
   // Full-resolution originals: actual API/database, no response replacement or DOM styling injection.
   await capture(page,theme==='dark'?52:54,'NOC dashboard · '+theme,viewport)
   const size=await page.evaluate(()=>({width:innerWidth,documentWidth:document.documentElement.scrollWidth}))

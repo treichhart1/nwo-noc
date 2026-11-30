@@ -10,7 +10,7 @@ export default function Overview({dash,monitoring,events,alerts,sites,links,devi
   const cutoff=Date.now()-15*60*1000
   const freshUp=monitoring?.fresh_up_devices??null, freshDown=monitoring?.fresh_down_devices??null, enabled=monitoring?.enabled_devices??null
   const unverified=enabled===null?null:Math.max(0,enabled-(freshUp??0)-(freshDown??0))
-  const rate=enabled&&freshUp!==null?Math.round(freshUp/enabled*100):null
+  const rate=enabled&&freshUp!==null?Math.floor(freshUp/enabled*1000)/10:null
   const active=incidents.filter(i=>!['resolved','closed','cancelled'].includes(i.status))
   const affected=active.reduce((n,i)=>n+(Number(i.customer_impact)||0),0)
   const attention=devices.filter(d=>d.monitor_enabled).map(d=>{
