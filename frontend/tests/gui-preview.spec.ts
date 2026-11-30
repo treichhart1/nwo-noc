@@ -12,6 +12,7 @@ test('actual seeded WISP application desktop and mobile visual evidence',async({
  const gui=fixture('gui');
  for(const viewport of viewports){
   const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},deviceScaleFactor:1});
+  if(process.env.NOC_GUI_THEME==='light')await context.addInitScript(()=>localStorage.setItem('noc.ui.theme',JSON.stringify('light')));
   const page=await context.newPage();const errors:string[]=[];const external:string[]=[];const apiFailures:{path:string,status:number}[]=[];
   page.on('pageerror',e=>errors.push(e.name+': '+e.message.slice(0,200)));
   page.on('response',r=>{if(r.url().includes('/api/')&&r.status()>=400)apiFailures.push({path:new URL(r.url()).pathname,status:r.status()});});
@@ -21,7 +22,7 @@ test('actual seeded WISP application desktop and mobile visual evidence',async({
   await login('acceptance');
   async function nav(label:string){await page.goto('/');await expect(page.locator('nav')).toBeAttached();if(viewport.name==='mobile')await page.locator('button.menu').click();await page.locator('nav').getByRole('button',{name:label,exact:true}).click();await expect(page.locator('h1')).toContainText(label);await page.waitForTimeout(600);}
   async function direct(query:string,heading:string){await page.goto('/?'+query+'=home');await expect(page.getByRole('heading',{name:new RegExp(heading,'i')}).first()).toBeVisible();await page.waitForTimeout(700);}
-  async function shot(id:number,title:string,focus?:string){await capture(page,id,title,viewport,focus);}
+  async function shot(id:number,title:string,focus?:string){await capture(page,id,title,viewport,focus);expect(await page.evaluate(()=>document.documentElement.scrollWidth),title+' must fit the actual viewport without hidden overflow').toBeLessThanOrEqual(viewport.width);if(id===8){const boxes=await page.getByRole('region',{name:'Microwave backhaul telemetry',exact:true}).locator('.cards article').evaluateAll(rows=>rows.map(row=>{const label=row.querySelector('b')!.getBoundingClientRect();const value=row.querySelector('div')!.getBoundingClientRect();return {labelBottom:label.bottom,valueTop:value.top}}));for(const box of boxes)expect(box.labelBottom).toBeLessThanOrEqual(box.valueTop+1)}}
   await shot(2,'Main NOC dashboard');
   await nav('Topology');await shot(3,'Network topology');
   await nav('Network Map');await shot(4,'Tower location map (offline basemap unavailable; real markers retained)');
@@ -36,7 +37,7 @@ test('actual seeded WISP application desktop and mobile visual evidence',async({
   await page.evaluate(()=>localStorage.removeItem('nwo_token'));await login('acceptance');
   await direct('maintenance','Maintenance');await shot(13,'Maintenance management');
   await direct('unified','Unified wireless');await shot(14,'Fiber infrastructure');
-  await direct('planning','RF');await shot(15,'LiDAR and wireless coverage');
+  await direct('planning','RF');await page.getByRole('button',{name:'Inspect planning job #'+fixture('planning').coverage_job_id,exact:true}).click();await expect(page.getByRole('region',{name:'Predicted coverage results'})).toBeVisible();await shot(15,'LiDAR and wireless coverage — recorded synthetic prediction');
   await direct('network-roi','Network profitability');await page.getByRole('combobox',{name:'Financial scope',exact:true}).selectOption(String(fixture('finance').tower_scope_id));await page.waitForTimeout(700);await shot(16,'Tower profitability');
   await nav('Customer Impact');await shot(17,'Customer management and impact');
   await direct('applications','Customer');await shot(18,'Customer signup dashboard');

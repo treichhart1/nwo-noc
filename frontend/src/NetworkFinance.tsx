@@ -1,3 +1,7 @@
+import StructuredConfiguration from './ui/StructuredConfiguration'
+import {financeFields} from './ui/financeFields'
+import Evidence from './ui/Evidence'
+import Table from './ui/Table'
 import React, { useEffect, useState, useRef } from "react";
 import { request } from "./lib/api";
 import "./field.css";
@@ -471,11 +475,11 @@ export default function NetworkFinance() {
                 <article key={i}>
                   <b>{a.action}</b>
                   <p>{a.uncertainty}</p>
-                  <pre>{pretty(a.evidence)}</pre>
+                  <Evidence value={a.evidence}/>
                 </article>
               ))}
               {report.capacity_context && (
-                <pre>{pretty(report.capacity_context)}</pre>
+                <Evidence value={report.capacity_context}/>
               )}
               <button onClick={() => window.print()}>
                 Print financial report
@@ -512,7 +516,7 @@ export default function NetworkFinance() {
                   )
                 </summary>
                 <div style={{ overflowX: "auto" }}>
-                  <table>
+                  <Table>
                     <thead>
                       <tr>
                         {[
@@ -541,7 +545,7 @@ export default function NetworkFinance() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </Table>
                 </div>
               </details>
             </section>
@@ -553,7 +557,7 @@ export default function NetworkFinance() {
               unclassified.
             </p>
             <div style={{ overflowX: "auto" }}>
-              <table>
+              <Table>
                 <thead>
                   <tr>
                     <th>Scope</th>
@@ -578,7 +582,7 @@ export default function NetworkFinance() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
             {trends.length > 0 && (
               <div aria-label="Revenue history">
@@ -623,29 +627,21 @@ export default function NetworkFinance() {
                 "close",
               ].map((x) => [x, x]),
             ])}
-            <label>
-              Financial workflow JSON
-              <textarea
-                aria-label="Financial workflow JSON"
-                rows={12}
-                value={json}
-                onChange={(e) => J(e.target.value)}
-                spellCheck={false}
-              />
-            </label>
+            <StructuredConfiguration key={action} label="Financial workflow JSON" value={json} onChange={J} fields={financeFields[action]||[]}/>
+            {!financeFields[action]&&<p>Complex allocation, import and scenario contracts remain in the advanced editor. Review the source schema and all evidence before submitting.</p>}
             <button disabled={busy || !action} onClick={submit}>
               Submit reviewed workflow
             </button>
             {output && (
               <details open>
                 <summary>Workflow result</summary>
-                <pre>{pretty(output)}</pre>
+                <Evidence value={output}/>
               </details>
             )}
             {batch && (
               <section aria-label="Financial import preview">
                 <h3>Import preview #{batch.id}</h3>
-                <pre>{pretty(batch.report)}</pre>
+                <Evidence value={batch.report}/>
                 <label>
                   <input
                     type="checkbox"
@@ -679,7 +675,7 @@ export default function NetworkFinance() {
                 <summary>
                   {h.name} · #{h.id}
                 </summary>
-                <pre>{pretty(h.result)}</pre>
+                <Evidence value={h.result}/>
               </details>
             ))}
           </section>

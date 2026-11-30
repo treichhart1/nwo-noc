@@ -1,3 +1,4 @@
+import Evidence from './ui/Evidence'
 import React, { useEffect, useRef, useState } from "react";
 import { request } from "./lib/api";
 import "./field.css";
@@ -298,7 +299,7 @@ export default function CustomerCommunications() {
             </label>
             <details>
               <summary>Available internal sources (not public)</summary>
-              <pre>{pretty(sources)}</pre>
+              <Evidence value={sources}/>
             </details>
             {sourceType === "maintenance" && (
               <>
@@ -390,10 +391,10 @@ export default function CustomerCommunications() {
                     documented dependency evidence, not an end-user connectivity
                     test.
                   </p>
-                  <pre>{pretty(impact.classification_counts)}</pre>
+                  <Evidence value={impact.classification_counts}/>
                   <details>
                     <summary>Mapping evidence and excluded recipients</summary>
-                    <pre>{pretty(impact)}</pre>
+                    <Evidence value={impact}/>
                   </details>
                 </div>
               )}
@@ -435,7 +436,7 @@ export default function CustomerCommunications() {
               </label>
               <details>
                 <summary>Recorded recovery assessments</summary>
-                <pre>{pretty(detail.recoveries)}</pre>
+                <Evidence value={detail.recoveries}/>
               </details>
               <h3>Public announcement draft</h3>
               <p>
@@ -791,7 +792,7 @@ export default function CustomerCommunications() {
               ))}
               <details>
                 <summary>Audited communication history</summary>
-                <pre>{pretty(detail.history)}</pre>
+                <Evidence value={detail.history}/>
               </details>
             </section>
           )}

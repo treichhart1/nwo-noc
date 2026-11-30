@@ -1,7 +1,7 @@
 === NWO Network Status ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 128.0.0
+Stable tag: 128.1.0
 License: GPL-2.0-or-later
 
 Displays approved public NOC status only. Requires PHP cURL/TLS and mbstring.

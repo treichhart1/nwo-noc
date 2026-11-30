@@ -1,8 +1,8 @@
-# NOC-137 — staged professional UI redesign
+# NOC-137 — professional UI redesign
 
-## Mandatory owner checkpoint
+## Historical first-stage owner checkpoint
 
-The uploaded assignment supersedes the earlier minor-correction scope. It explicitly requires: **“First implement the design system, application shell and redesigned main dashboard. Generate actual browser screenshots for owner review before applying the design across every remaining page.”** This candidate implements that first stage. Owner visual approval has not been granted. The remaining 42-view redesign must not be represented as completed or approved.
+The uploaded assignment supersedes the earlier minor-correction scope. It explicitly requires: **“First implement the design system, application shell and redesigned main dashboard. Generate actual browser screenshots for owner review before applying the design across every remaining page.”** The first-stage candidate implemented that checkpoint. The owner subsequently approved the direction (“looks good to me”); the owner-approved rollout is documented below. Historical first-stage evidence is retained; full-rollout acceptance depends on the final executed CI results.
 
 Base: NOC-136 draft PR #139, commit `46604e1d4ed4fb71009d2baeb4ec3376dd294683`, tree `d93d4237019f5f21baa67170a02b664f78cb24f7`. Its Actions #925 and #926 passed all 13 jobs. Existing recovered checkout and historical work are preserved in a separate worktree; no migration, backend API or provider implementation is changed.
 
@@ -33,3 +33,21 @@ No new dependencies, database migrations, public endpoints, customer data, live 
 After explicit owner approval, apply the accepted system to the remaining modules, replace supported raw JSON editors with validated forms, resolve documented layout findings and repeat full actual-browser and release acceptance. That work is intentionally pending the requested checkpoint, not another milestone proposal.
 
 Actual full-stack visual inspection caught 400/402 checked-up devices rounding to 100%. The percentage now truncates to one decimal (99.5% for that evidence), while exact counts remain visible and in the accessible description. A real-API browser assertion protects the displayed percentage. The original failed WISP readiness assertion was restored without changing its tests. A separate intermittent core WordPress login failure before plugin installation is retained in the PR ledger; a paired independent run passed, which does not establish its root cause or remediation.
+
+## Owner-approved rollout
+
+The owner approved the first-stage direction in this conversation: **“looks good to me.”** That approves continuing the UI rollout in this same PR, not production installation or live integrations. The original review checkpoint and its evidence remain historical; the following rollout supersedes its pending-design statements.
+
+The shared shell now wraps standalone FCC, GIS, finance, analytics, applications, maintenance, customer-communications and technician modules. Existing main landmarks, module permissions, backend APIs, authentication and workflow approvals remain authoritative. Query navigation returns to canonical modules; technicians retain the field-specific sign-out/draft handling. Theme preferences apply across private routes.
+
+The approved tokens extend to cards, form controls, native scrollable tables, status labels, evidence panels and drawers. Device inventory has search/status/site filters and 25/50/100-row pages; site and topology directories have 12-record pages and search. Native table regions retain all columns and existing server pagination. Microwave metric cards stack labels/values instead of the old icon-row grid. No document overflow is hidden to simulate a fix.
+
+Twilio, Telnyx, Slack, SendGrid/SMTP and common financial workflows use structured fields generated from reviewed existing contracts. Stored credentials are never fetched. Secret fields are write-only/password controls, provider changes clear unsaved credentials, and live activation still requires independent existing authorization. Expert JSON editing remains available for complex geometry, engineering/import/allocation contracts and source investigation. No monetary decimal strings are coerced through floating point in the financial editor.
+
+Read-only technical payloads have bounded, lazily expanded evidence summaries with original source JSON retained. They do not infer values, change units or create recommendations. Cellular maps render first, filters/layers are expandable, and recorded RF planning results appear before configuration controls. All eleven FCC views use the shared shell/tokens and a review-sequence indicator that never claims certification or completed engineering. Geometry, modeling, licensing and approval logic is unchanged.
+
+Public status, signup and cancellation retain their isolated gateways, consent and approval workflows. Styles are scoped to each plugin/iframe; no host-theme overrides, live website changes or new public private-API routes. Plugin minor versions 128.1.0/129.1.0/131.1.0 invalidate asset caches; settings/database contracts remain unchanged. ZIPs continue through the existing reproducible builds.
+
+The actual 42-view gallery now runs in dark and light private themes at desktop/mobile resolutions. Public WordPress captures are reused from their independent isolated website jobs and are explicitly public-theme evidence. Each full gallery requires 84 captures/168 originals. New assertions reject horizontal document overflow on every private capture and label/value overlap in microwave cards. Focused rollout tests verify bounded inventory, credential clearing, disabled native activation, shared themes and one main landmark on standalone routes. Existing financial browser tests open the retained advanced editor explicitly; credential tests now assert all new write-only fields are blank/password inputs rather than an obsolete single JSON field. No backend/security assertions are removed.
+
+Final rollout test/CI results, plugin checksums, gallery links, unresolved findings and exact source are recorded from the executed final commit in PR #140. Planned or in-progress checks are not passes. Existing FCC, vendor-native security, licensing, production signing, server/VPN/MFA, malware definitions, off-site recovery and live-device/provider acceptance blockers remain. The intermittent historical WordPress core-login failure is not claimed resolved by styling changes.

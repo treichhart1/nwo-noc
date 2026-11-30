@@ -1,3 +1,4 @@
+import Table from './ui/Table'
 import React, { useEffect, useRef, useState } from "react";
 import { request, getToken } from "./lib/api";
 import "./field.css";
@@ -328,7 +329,7 @@ export default function NetworkAnalytics() {
                   </p>
                 )}
                 <div style={{ overflowX: "auto" }}>
-                  <table>
+                  <Table>
                     <thead>
                       <tr>
                         {[
@@ -357,7 +358,7 @@ export default function NetworkAnalytics() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </Table>
                 </div>
                 <p>
                   Display limited to the latest 240 report points. Export

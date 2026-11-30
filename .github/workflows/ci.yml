@@ -725,6 +725,24 @@ jobs:
         run: |
           python3 scripts/gui/test_package.py
           python3 scripts/gui/package.py "$RUNNER_TEMP/gui-parts" "$RUNNER_TEMP/nwo-noc-gui-preview"
+      - name: Collect light-theme private captures
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: nwo-noc-light-private
+          path: ${{ runner.temp }}/gui-light-parts/private
+      - name: Include independently captured public WordPress views and package light gallery
+        run: |
+          for part in gui-status-part gui-signup-part gui-cancellation-part; do
+            cp -R "$RUNNER_TEMP/gui-parts/$part" "$RUNNER_TEMP/gui-light-parts/$part"
+          done
+          python3 scripts/gui/package.py "$RUNNER_TEMP/gui-light-parts" "$RUNNER_TEMP/nwo-noc-gui-preview-light"
+      - name: Publish complete light-theme GUI evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-gui-preview-light
+          path: ${{ runner.temp }}/nwo-noc-gui-preview-light
+          if-no-files-found: error
+          retention-days: 30
       - name: Publish complete actual GUI evidence for operator approval
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -1043,13 +1061,27 @@ jobs:
           scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" exec -T backend python < scripts/gui/seed.py > "$NOC_ACCEPTANCE_STATE/gui-fixture.json"
           scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" exec -T backend python -m app.bdc.rehearsal > "$NOC_ACCEPTANCE_STATE/bdc-fixture.json"
           (cd frontend && npx playwright test gui-preview.spec.ts)
+      - name: Capture all approved-design modules in light theme
+        env:
+          NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
+          NOC_GUI_PREVIEW: "true"
+          NOC_GUI_THEME: light
+          NOC_GUI_OUTPUT: ${{ runner.temp }}/gui-light-private
+        run: (cd frontend && npx playwright test gui-preview.spec.ts)
+      - name: Preserve complete light-theme private captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-light-private
+          path: ${{ runner.temp }}/gui-light-private
+          if-no-files-found: error
       - name: Capture stage-one redesign for owner approval
         env:
           NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
           NOC_GUI_PREVIEW: "true"
           NOC_GUI_OUTPUT: ${{ runner.temp }}/gui-design-review
         run: |
-          (cd frontend && npx playwright test design-review.spec.ts)
+          (cd frontend && npx playwright test design-review.spec.ts rollout.spec.ts)
           python3 scripts/gui/package.py "$RUNNER_TEMP/gui-design-review" "$RUNNER_TEMP/nwo-noc-137-design-review" --stage-one
       - name: Preserve stage-one design review gallery
         if: always()
