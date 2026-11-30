@@ -1033,6 +1033,10 @@ jobs:
         env:
           NOC111_AUDIT_BROWSER: "true"
         run: (cd frontend && npx playwright test audit.spec.ts)
+      - name: Validate dashboard evidence projections and review package contracts
+        run: |
+          node --experimental-strip-types --test scripts/gui/test_dashboard_evidence.mjs
+          python3 scripts/gui/test_package.py
       - name: Capture actual desktop and mobile application GUI with synthetic WISP records
         env:
           NOC_PROJECT: noc84-wisp-test
@@ -1043,6 +1047,65 @@ jobs:
           scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" exec -T backend python < scripts/gui/seed.py > "$NOC_ACCEPTANCE_STATE/gui-fixture.json"
           scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" exec -T backend python -m app.bdc.rehearsal > "$NOC_ACCEPTANCE_STATE/bdc-fixture.json"
           (cd frontend && npx playwright test gui-preview.spec.ts)
+      - name: Capture stage-one redesign for owner approval
+        env:
+          NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
+          NOC_GUI_PREVIEW: "true"
+          NOC_GUI_OUTPUT: ${{ runner.temp }}/gui-design-review
+        run: |
+          (cd frontend && npx playwright test design-review.spec.ts)
+          python3 scripts/gui/package.py "$RUNNER_TEMP/gui-design-review" "$RUNNER_TEMP/nwo-noc-137-design-review" --stage-one
+      - name: Preserve stage-one design review gallery
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-137-design-review
+          path: ${{ runner.temp }}/nwo-noc-137-design-review
+          if-no-files-found: error
+      - name: Build exact PR139 frontend for actual before/after review
+        env:
+          NOC137A_BEFORE_ROOT: ${{ runner.temp }}/noc137a-before/frontend
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/noc137a-before" 46604e1d4ed4fb71009d2baeb4ec3376dd294683
+          cmp frontend/package-lock.json "$NOC137A_BEFORE_ROOT/package-lock.json"
+          ln -s "$GITHUB_WORKSPACE/frontend/node_modules" "$NOC137A_BEFORE_ROOT/node_modules"
+          (cd "$NOC137A_BEFORE_ROOT" && npm run build)
+          test -z "$(ss -ltnH 'sport = :18371')" || { echo 'Baseline review port already in use; preserve existing listeners'; exit 1; }
+          python3 -c 'import json,os,subprocess; from pathlib import Path; root=Path(os.environ["NOC137A_BEFORE_ROOT"]); commit=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip(); assert commit=="46604e1d4ed4fb71009d2baeb4ec3376dd294683"; (root/"dist/noc137a-source.json").write_text(json.dumps({"source_commit":commit,"scope":"Unmodified baseline frontend build, same isolated backend"}))'
+          node frontend/node_modules/vite/bin/vite.js preview --config scripts/gui/baseline.config.mjs > "$RUNNER_TEMP/noc137a-before.log" 2>&1 &
+          preview_pid=$!
+          echo "$preview_pid" > "$RUNNER_TEMP/noc137a-before.pid"
+          for attempt in $(seq 1 30); do
+            kill -0 "$preview_pid" || { cat "$RUNNER_TEMP/noc137a-before.log"; exit 1; }
+            if curl --fail --silent http://127.0.0.1:18371/noc137a-source.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["source_commit"]=="46604e1d4ed4fb71009d2baeb4ec3376dd294683"' 2>/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/noc137a-before.log"
+          exit 1
+      - name: Validate and capture NOC137A shell and dashboard in all requested modes
+        env:
+          NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
+          NOC_GUI_PREVIEW: "true"
+          NOC_GUI_OUTPUT: ${{ runner.temp }}/gui-enterprise-review
+          NOC137A_BEFORE_URL: http://127.0.0.1:18371
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/noc137a-browser-results.json
+        run: |
+          (cd frontend && npx playwright test enterprise-dashboard.spec.ts --reporter=list,json)
+          python3 scripts/gui/package.py "$RUNNER_TEMP/gui-enterprise-review" "$RUNNER_TEMP/nwo-noc-137a-dashboard-review" --enterprise-dashboard
+      - name: Preserve enterprise dashboard review and test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-137a-dashboard-review
+          path: |
+            ${{ runner.temp }}/nwo-noc-137a-dashboard-review
+            ${{ runner.temp }}/noc137a-browser-results.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Stop baseline-only preview
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/noc137a-before.pid"; then kill "$(cat "$RUNNER_TEMP/noc137a-before.pid")" || true; fi
       - name: Preserve actual private GUI captures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
