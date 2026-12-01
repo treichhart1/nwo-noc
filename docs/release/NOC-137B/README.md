@@ -12,7 +12,7 @@ Three WordPress plugins receive scoped responsive styles, native color-scheme su
 
 ## Acceptance contract
 
-Actual isolated application + installed WordPress plugins, synthetic data, no API substitution or screenshot CSS: 42 views × two themes × four resolutions = 336 captures, each viewport + full page (672 PNGs). Packaging rejects missing variants, incorrect dimensions, uncaught browser errors and any document overflow. Failure evidence is retained before rejection. Searchable gallery, original PNGs, manifest and ZIP checksum are uploaded as nwo-noc-gui-preview. Supplemental thumbnails in logs do not replace originals.
+Actual isolated application + installed WordPress plugins, synthetic data, no API substitution or screenshot CSS: 42 views × two themes × four resolutions = 336 captures, each viewport + full page (672 PNGs). Packaging rejects missing variants, incorrect dimensions, uncaught browser errors and any document overflow. Failure evidence is retained before rejection. Searchable gallery, original PNGs, manifest and ZIP checksum are uploaded as nwo-noc-gui-preview. Supplemental 240px desktop / 100px mobile thumbnails in logs do not replace originals. Tablet/QHD originals remain in the artifact; only their redundant console thumbnails are omitted to keep the remote log connector usable.
 
 Existing approved shell acceptance and before/after dashboard checks remain. Focused browser tests traverse all 31 canonical routes in both themes on mobile, enforce landmarks/theme/document width, pagination, secret isolation and disabled provider activation. Original route/permission/provider/browser tests remain. Extended screenshot-job wall time supports the expanded matrix only; polling, healthchecks, CPU/memory, durable benchmark and 15-second limit are unchanged.
 
@@ -29,3 +29,11 @@ Historical NOC-137/137A failures and all prior release/security reports are pres
 ## Remaining operational restrictions
 
 Production/FCC NO-GO remains. Native-vendor security dispositions, licensing, production signing, actual VPN/MFA, malware definition freshness, independent physical off-site recovery, live hardware compatibility, Wave official MIB evidence and Powercode official native API evidence require existing operator acceptance. No synthetic screenshot certifies those requirements. No application screen rollout authorizes provider activation or actual filings.
+
+## Execution ledger
+
+Final SHA-specific push/PR workflow conclusions, artifact URLs, checksums and per-module results are maintained in the final acceptance ledger in https://github.com/treichhart1/nwo-noc/pull/142 after workflows finish. This avoids changing the tested source solely to record its own future run result. Never infer acceptance from an in-progress source document.
+
+Historical initial rollout candidate `92ddb827ff89966189826c6a400b491746523674`: runs959/960 completed the full private matrix (312 captures, every theme/resolution variant; public captures run separately). Subsequent route audits failed; the original runs/artifacts remain intact. The first audit queried an intentionally hidden mobile navigation landmark; the revised audit opens it by keyboard, checks visibility, Escape and focus return. Full final audit success still requires the final workflows. Supplemental thumbnail size was reduced after the expanded logs exceeded the connector transport's retrieval capacity; original PNGs and failure gates were preserved.
+
+Initial durable benchmark, same unchanged engine: run959 min8.356/median9.049/max9.638 seconds; run960 min8.621/median9.4115/max10.341. Each recorded all18 1,000-device rounds and 6,000 samples/unique receipts per repeat, with40 POPs, persistent ext4 PostgreSQL/outbox volumes, fsync/full_page_writes/synchronous_commit enabled and original CPU/memory/thread limits. These earlier passes do not substitute for final-commit acceptance. All rounds remain in pilot-performance-evidence.

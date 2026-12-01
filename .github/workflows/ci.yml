@@ -1055,7 +1055,7 @@ jobs:
           NOC_GUI_PREVIEW: "true"
         run: |
           python3 scripts/gui/check_dashboard_baseline.py
-          (cd frontend && npx playwright test rollout.spec.ts)
+          (cd frontend && PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/gui-private/rollout.json" npx playwright test rollout.spec.ts --reporter=list,json)
       - name: Capture stage-one redesign for owner approval
         env:
           NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
