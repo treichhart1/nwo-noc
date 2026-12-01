@@ -23,6 +23,9 @@ test('all standalone modules retain one main landmark and shared light theme',as
   await page.goto('/?'+query+'=home');await expect(page.locator('.noc-workspace')).toHaveAttribute('data-ui-theme','light');await expect(page.locator('h1')).toHaveCount(1);await expect(page.getByRole('main')).toHaveCount(1);await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeAttached()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  }
+ await page.getByRole('button',{name:'Notification center',exact:true}).click()
+ await expect(page.getByRole('region',{name:'Notification summary'})).toContainText('Alert evidence is not loaded in this module')
+ await expect(page.getByRole('region',{name:'Notification summary'})).not.toContainText('No alerts in the loaded response')
 })
 
 for(const theme of ['dark','light'])test(`every canonical route retains landmarks and ${theme} theme`,async({browser})=>{
@@ -34,7 +37,9 @@ for(const theme of ['dark','light'])test(`every canonical route retains landmark
   await page.goto(routes[id]?'/?'+routes[id]+'=home':'/?workspace='+id)
   await expect(page.locator('.noc-workspace')).toHaveAttribute('data-ui-theme',theme)
   await expect(page.locator('h1')).toHaveCount(1);await expect(page.getByRole('main')).toHaveCount(1)
-  await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeAttached()
+  const menu=page.getByRole('button',{name:'Open navigation',exact:true});await menu.focus();await page.keyboard.press('Enter')
+  await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible()
+  await page.keyboard.press('Escape');await expect(menu).toBeFocused()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`document overflow on ${id}/${theme}`).toBe(true)
  }
  await context.close()

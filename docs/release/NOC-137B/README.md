@@ -6,7 +6,7 @@ Owner authorized the remaining screens to use NOC-137A's design. This does not a
 
 Authoritative baseline: PR141, `861cdde143bc77dbce66c5ec79e7e3b6a7600a69`. Alternative PR140 source: `1f042d988cf223df86f3911c1df4aa937c126df4`. REUSE-MANIFEST.json records selected presentation files; no merge of PR140. The six approved dashboard implementation/style files remain byte-identical, enforced by scripts/gui/check_dashboard_baseline.py. Shared shell retains the approved nine navigation groups, theme, search, notification center, profile and fullscreen behavior.
 
-Other modules use a shared authorized shell, compact semantic tables, bounded loaded-row pagination/filtering, accessible scroll containers, evidence disclosures, workflow guidance, coherent charts/forms/status styles, structured provider and financial common fields, and advanced configuration where needed. Search/pagination describes loaded records and does not claim server-wide coverage. Provider credentials remain write-only and switching provider clears unsaved credentials. No API or migration changes.
+Other modules use a shared authorized shell, compact semantic tables, bounded loaded-row pagination/filtering, accessible scroll containers, evidence disclosures, workflow guidance, coherent charts/forms/status styles, structured provider and financial common fields, and advanced configuration where needed. Search/pagination describes loaded records and does not claim server-wide coverage. Provider credentials remain write-only and switching provider clears unsaved credentials. Standalone notification summaries explicitly state when alert evidence is not loaded, rather than implying a healthy/empty network. No API or migration changes.
 
 Three WordPress plugins receive scoped responsive styles, native color-scheme support and patch releases. No live website changes. Reproducible ZIP/member checksums are in the three PLUGIN-MANIFEST.json files. Host WordPress theme chrome remains under the website owner's control.
 
@@ -16,7 +16,7 @@ Actual isolated application + installed WordPress plugins, synthetic data, no AP
 
 Existing approved shell acceptance and before/after dashboard checks remain. Focused browser tests traverse all 31 canonical routes in both themes on mobile, enforce landmarks/theme/document width, pagination, secret isolation and disabled provider activation. Original route/permission/provider/browser tests remain. Extended screenshot-job wall time supports the expanded matrix only; polling, healthchecks, CPU/memory, durable benchmark and 15-second limit are unchanged.
 
-Local verification: TypeScript/production build and eight gallery-contract tests (contract fixture PNGs are not visual evidence). Final actual browser, all thirteen jobs, performance, scanner and recovery results must be recorded in FINAL-ACCEPTANCE.json before acceptance is claimed.
+Local verification: TypeScript/production build and nine gallery-contract tests (contract fixture PNGs are not visual evidence). Final actual browser, all thirteen jobs, performance, scanner and recovery results must be recorded in FINAL-ACCEPTANCE.json before acceptance is claimed.
 
 ## Before/after review
 

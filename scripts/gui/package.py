@@ -19,6 +19,8 @@ def build(parts: Path, output: Path, stage_one=False, enterprise_dashboard=False
         item = json.loads(file.read_text())
         if not isinstance(item, dict) or not {'id', 'viewport', 'files', 'layout'} <= item.keys():
             continue
+        if enterprise_rollout and (len(item['files']) != 2 or not any(n.endswith('-viewport.png') for n in item['files']) or not any(n.endswith('-full.png') for n in item['files'])):
+            raise ValueError('Both original viewport and full-page PNGs required')
         key = (item['id'], item['viewport']['name'], item.get('theme')) if enterprise_rollout else (item['id'], item['viewport']['name'])
         if key in keys:
             raise ValueError('Duplicate screenshot identity')
@@ -80,6 +82,9 @@ def build(parts: Path, output: Path, stage_one=False, enterprise_dashboard=False
         page=page.replace('Existing integration configuration uses technical JSON controls, some modules open in separate layouts, and offline maps cannot fetch external tiles.','Shared private module shell and structured provider/financial fields; advanced technical JSON remains where required. Offline maps do not invent external basemaps.')
     (output / 'index.html').write_text(page)
     (output / 'VISUAL-REVIEW.md').write_text('# Actual GUI visual review\n\nOperator approval: REQUIRED, pending.\n\nReview typography/colors, sidebar grouping, chart labels, map controls, empty space, overlap, navigation, mobile forms and task flow. The manifest retains all detected document overflows and runtime/API errors; successful capture does not establish a polished or approved interface. Existing integration configuration uses technical JSON controls, some modules open in separate layouts, and offline maps cannot fetch external tiles. Review these actual limitations in original PNGs. No mock responses or substitute graphics were used.\n\nAutomated horizontal-overflow findings: '+str(len(findings))+'\n')
+    if enterprise_rollout:
+        review=output / 'VISUAL-REVIEW.md'
+        review.write_text(review.read_text().replace('Existing integration configuration uses technical JSON controls, some modules open in separate layouts, and offline maps cannot fetch external tiles.', 'Modules share the approved shell; structured provider/financial common fields retain advanced technical configuration. Offline maps cannot fetch external tiles.'))
     archive=output / 'nwo-noc-gui-preview.zip'
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
         for f in sorted(output.rglob('*')):

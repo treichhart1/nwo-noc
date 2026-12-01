@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "version": "128.2.0",
-  "sha256": "09f060df80f90dd83985a95fb6429c373600df6ad0a02f2cb2c429f181415f11",
+  "sha256": "a36a4eadf5d02166e3bc2b4643b54a1053dc06ed5817b97f6d0d149f5ece5203",
   "members": [
     {
       "path": "assets/editor.js",
@@ -9,7 +9,7 @@
     },
     {
       "path": "assets/status.css",
-      "sha256": "0d5ea6fcac611f50a42e023f224fc05b07beaead668ca7f7a0d54ff0492369dc"
+      "sha256": "38a4056adccd4016859a201d5d95e153e442d1f47aa7c275a5dfdcc4cfd78b62"
     },
     {
       "path": "assets/status.js",

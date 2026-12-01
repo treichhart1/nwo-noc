@@ -77,6 +77,12 @@ class PackageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Missing/unexpected'):
                 build(parts,root/'incomplete',enterprise_rollout=True)
 
+    def test_rollout_rejects_missing_full_page_original(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);parts=root/'parts';parts.mkdir();self.fixture(parts)
+            with self.assertRaisesRegex(ValueError,'Both original'):
+                build(parts,root/'output',enterprise_rollout=True)
+
     def test_wrong_resolution_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);(root/'parts').mkdir();self.fixture(root/'parts')
