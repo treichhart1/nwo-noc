@@ -175,7 +175,7 @@ def test_reproducible_plugin_zip(tmp_path):
     ).read_bytes()
     assert len(a["members"]) == 9
     documented = json.loads(
-        (root / "docs/release/NOC-128/PLUGIN-MANIFEST.json").read_text()
+        (root / "docs/release/NOC-137B/STATUS-PLUGIN-MANIFEST.json").read_text()
     )
     assert a["sha256"] == documented["sha256"] and a["members"] == documented["members"]
 

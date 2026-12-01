@@ -44,7 +44,7 @@ def build(root: Path, output: Path, *, plugin="nwo-customer-signup") -> dict:
     )
     evidence = {
         "schema_version": 1,
-        "version": "131.0.0" if cancellation else "129.0.0",
+        "version": "131.2.0" if cancellation else "129.2.0",
         "sha256": digest,
         "members": entries,
     }

@@ -22,7 +22,7 @@ for (const title of ['Notifications','Customer Impact','Dashboard','Towers & POP
     await page.locator('nav').getByRole('button',{name:new RegExp('^'+title)}).click()
     await expect(page.locator('h1')).toHaveText(title)
     await expect(page.locator('.error')).toHaveCount(0)
-    if(title==='Devices') await expect(page.getByText('NOC84 Synthetic Radio',{exact:true})).toBeVisible()
+    if(title==='Devices') {expect(await page.locator('tbody tr').count()).toBeLessThanOrEqual(25);await page.getByLabel('Search devices',{exact:true}).fill('NOC84 Synthetic Radio');await expect(page.getByText('NOC84 Synthetic Radio',{exact:true})).toBeVisible()}
     if(title==='Dashboard') {
       await expect(page.getByRole('heading',{name:'Monitoring attention'})).toBeVisible()
       await expect(page.getByRole('region',{name:'Operational readiness'})).toContainText('Last successful check:')
