@@ -40,6 +40,7 @@ async function workflow(page: any, kind: string, body: any) {
   await page
     .getByRole("combobox", { name: "Workflow", exact: true })
     .selectOption(kind);
+  await page.getByRole("button", {name:"Advanced JSON editor",exact:true}).click();
   await page
     .getByLabel("Financial workflow JSON", { exact: true })
     .fill(JSON.stringify(body));

@@ -334,7 +334,11 @@ def test_signup_plugin_zip_is_deterministic_and_does_not_embed_credentials(tmp_p
     spec.loader.exec_module(module)
     first = module.build(root, tmp_path / "a")
     second = module.build(root, tmp_path / "b")
-    assert first == second and first["version"] == "129.0.0"
+    assert first == second and first["version"] == "129.2.0"
+    documented = json.loads(
+        (root / "docs/release/NOC-137B/SIGNUP-PLUGIN-MANIFEST.json").read_text()
+    )
+    assert first == documented
     import zipfile
 
     with zipfile.ZipFile(tmp_path / "a/nwo-customer-signup.zip") as archive:

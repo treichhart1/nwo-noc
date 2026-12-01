@@ -1,3 +1,4 @@
+import Table from './ui/Table'
 import {useEffect,useState} from "react"
 import {request} from "./lib/api"
 
@@ -20,8 +21,8 @@ export default function RFSiteHealth(){
       <div>
         {data.truncated&&<p role="status">Partial results: first {data.max_devices} assigned UISP devices only.</p>}
         {data.sites.length===0?<p>No assigned UISP radio data.</p>:
-          <div className="tableWrap"><table><thead><tr><th>Site</th><th>Devices</th><th>Fresh</th><th>Stale</th><th>Missing</th><th>Future</th><th>Degraded</th></tr></thead>
-          <tbody>{data.sites.map(s=><tr key={s.site_id}><td>{s.site_name}</td><td>{s.devices}</td><td>{s.fresh}</td><td>{s.stale}</td><td>{s.missing}</td><td>{s.future}</td><td>{s.degraded}</td></tr>)}</tbody></table></div>}
+          <div className="tableWrap"><Table><thead><tr><th>Site</th><th>Devices</th><th>Fresh</th><th>Stale</th><th>Missing</th><th>Future</th><th>Degraded</th></tr></thead>
+          <tbody>{data.sites.map(s=><tr key={s.site_id}><td>{s.site_name}</td><td>{s.devices}</td><td>{s.fresh}</td><td>{s.stale}</td><td>{s.missing}</td><td>{s.future}</td><td>{s.degraded}</td></tr>)}</tbody></Table></div>}
       </div>}
   </section>
 }

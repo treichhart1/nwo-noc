@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Northwest Ohio Broadband Customer Cancellation
  * Description: Approved HTTPS cancellation request, shortcode and dynamic block. Request data stays on the dedicated signup gateway.
- * Version: 131.0.0
+ * Version: 131.2.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * License: GPL-2.0-or-later
@@ -38,7 +38,7 @@ final class NWO_Customer_Cancellation {
     public static function render(): string {
         $s=self::settings();if(!$s['enabled']){return '<p class="nwo-cancellation-unavailable">Online cancellation requests are not configured. Please contact our office.</p>';}
         try{$endpoint=NWO_Cancellation_Transport::endpoint($s['gateway_url']);$origin='https://'.$endpoint['host'];}catch(Throwable $error){return '<p>Online cancellation requests are unavailable. Please contact our office.</p>';}
-        wp_enqueue_style('nwo-customer-cancellation',plugins_url('assets/cancellation.css',__FILE__),[],'131.0.0');
+        wp_enqueue_style('nwo-customer-cancellation',plugins_url('assets/cancellation.css',__FILE__),[],'131.2.0');
         return '<section class="nwo-cancellation-embed" aria-label="'.esc_attr($s['brand'].' cancellation request').'"><h2>'.esc_html($s['brand']).' — Request cancellation</h2><p>Cancellation requests require identity verification and operator review. Submission does not disconnect service or change billing.</p><iframe class="nwo-cancellation-frame" title="Secure cancellation request" src="'.esc_url($origin.'/cancel.html').'" height="'.esc_attr((string)$s['height']).'" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin"></iframe><p><a href="'.esc_url($origin.'/cancel.html').'" target="_blank" rel="noopener noreferrer">Open secure cancellation page</a> if your browser blocks embedded forms. Customer information is submitted to the dedicated signup service, not stored in WordPress.</p></section>';
     }
     public static function admin(): void {
@@ -51,4 +51,4 @@ add_action('admin_menu',static function(){add_options_page('NWO customer cancell
 add_action('admin_post_nwo_cancellation_save',[NWO_Customer_Cancellation::class,'save']);
 add_action('admin_post_nwo_cancellation_check',[NWO_Customer_Cancellation::class,'check']);
 add_shortcode('nwo_customer_cancellation',[NWO_Customer_Cancellation::class,'render']);
-add_action('init',static function(){wp_register_script('nwo-cancellation-editor',plugins_url('assets/editor.js',__FILE__),['wp-blocks','wp-element'],'131.0.0',true);register_block_type(__DIR__,['render_callback'=>[NWO_Customer_Cancellation::class,'render']]);});
+add_action('init',static function(){wp_register_script('nwo-cancellation-editor',plugins_url('assets/editor.js',__FILE__),['wp-blocks','wp-element'],'131.2.0',true);register_block_type(__DIR__,['render_callback'=>[NWO_Customer_Cancellation::class,'render']]);});

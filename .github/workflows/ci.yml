@@ -724,7 +724,7 @@ jobs:
       - name: Validate all requested views and build HTML gallery and ZIP
         run: |
           python3 scripts/gui/test_package.py
-          python3 scripts/gui/package.py "$RUNNER_TEMP/gui-parts" "$RUNNER_TEMP/nwo-noc-gui-preview"
+          python3 scripts/gui/package.py "$RUNNER_TEMP/gui-parts" "$RUNNER_TEMP/nwo-noc-gui-preview" --enterprise-rollout
       - name: Publish complete actual GUI evidence for operator approval
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -736,7 +736,7 @@ jobs:
   clean-install-acceptance:
     name: Ubuntu 24.04 isolated installation and recovery
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -1046,7 +1046,16 @@ jobs:
         run: |
           scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" exec -T backend python < scripts/gui/seed.py > "$NOC_ACCEPTANCE_STATE/gui-fixture.json"
           scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" exec -T backend python -m app.bdc.rehearsal > "$NOC_ACCEPTANCE_STATE/bdc-fixture.json"
-          (cd frontend && npx playwright test gui-preview.spec.ts)
+          for theme in dark light; do
+            NOC_GUI_MATRIX=true NOC_GUI_THEME="$theme" PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/gui-private/browser-$theme.json" bash -c '(cd frontend && npx playwright test gui-preview.spec.ts --reporter=list,json)'
+          done
+      - name: Validate rollout routing, structured fields and permission boundaries
+        env:
+          NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
+          NOC_GUI_PREVIEW: "true"
+        run: |
+          python3 scripts/gui/check_dashboard_baseline.py
+          (cd frontend && npx playwright test rollout.spec.ts)
       - name: Capture stage-one redesign for owner approval
         env:
           NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
@@ -1151,6 +1160,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Execute actual disposable WordPress installation and TLS retrieval
         env:
+          NOC_GUI_MATRIX: "true"
           NOC_GUI_OUTPUT: ${{ runner.temp }}/gui-status
         run: python3 scripts/wordpress/acceptance.py "$RUNNER_TEMP/wordpress-evidence"
       - name: Preserve actual public GUI captures
@@ -1199,6 +1209,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libnss3-tools
       - name: Execute actual WordPress ZIP and restricted PostgreSQL signup acceptance
         env:
+          NOC_GUI_MATRIX: "true"
           NOC_GUI_OUTPUT: ${{ runner.temp }}/gui-signup
         run: python3 scripts/wordpress/acceptance.py "$RUNNER_TEMP/signup-evidence" --signup
       - name: Preserve actual public GUI captures
@@ -1245,6 +1256,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libnss3-tools
       - name: Execute actual WordPress ZIP and restricted PostgreSQL cancellation acceptance
         env:
+          NOC_GUI_MATRIX: "true"
           NOC_GUI_OUTPUT: ${{ runner.temp }}/gui-cancellation
         run: python3 scripts/wordpress/acceptance.py "$RUNNER_TEMP/cancellation-evidence" --cancellation
       - name: Preserve actual public GUI captures

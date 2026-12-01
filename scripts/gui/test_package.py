@@ -57,6 +57,26 @@ class PackageTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Missing/unexpected'):
                 build(parts,root/'missing',enterprise_dashboard=True)
 
+    def test_rollout_requires_both_themes_every_resolution_and_zero_overflow(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);parts=root/'parts';parts.mkdir()
+            for identity in range(1,43):
+                for theme in ['dark','light']:
+                    for viewport,width,height in [('desktop',1920,1080),('qhd',2560,1440),('tablet',1024,768),('mobile',390,844)]:
+                        stem=f'{identity}-{theme}-{viewport}';names=[stem+'-viewport.png',stem+'-full.png']
+                        for name in names:
+                            (parts/name).write_bytes(b'\x89PNG\r\n\x1a\n'+b'\0'*8+struct.pack('>II',width,height))
+                        (parts/(stem+'.json')).write_text(json.dumps({'id':identity,'theme':theme,'title':'Contract fixture only, NOT browser evidence','viewport':{'name':viewport,'width':width,'height':height},'files':names,'layout':{'scrollWidth':width}}))
+            build(parts,root/'complete',enterprise_rollout=True)
+            self.assertEqual(json.loads((root/'complete/manifest.json').read_text())['png_files'],672)
+            f=parts/'42-light-mobile.json';item=json.loads(f.read_text());item['layout']['scrollWidth']=391;f.write_text(json.dumps(item))
+            with self.assertRaisesRegex(ValueError,'overflow'):
+                build(parts,root/'overflow',enterprise_rollout=True)
+            self.assertTrue((root/'overflow/nwo-noc-gui-preview.zip').is_file())
+            f.unlink()
+            with self.assertRaisesRegex(ValueError,'Missing/unexpected'):
+                build(parts,root/'incomplete',enterprise_rollout=True)
+
     def test_wrong_resolution_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);(root/'parts').mkdir();self.fixture(root/'parts')
