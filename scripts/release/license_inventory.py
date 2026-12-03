@@ -28,4 +28,6 @@ def inventory(paths):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('paths',nargs='+');p.add_argument('--output',type=Path,required=True);a=p.parse_args()
-    a.output.write_text(json.dumps(inventory(a.paths),indent=2)+'\n')
+    result=inventory(a.paths)
+    a.output.write_text(json.dumps(result,indent=2)+'\n')
+    print(json.dumps({'inventory_rows':len(result['rows']),'unknown_declarations':sum(r['declared']=='NOASSERTION' for r in result['rows']),'status':result['status']}))

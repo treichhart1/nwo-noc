@@ -58,4 +58,6 @@ def compare(before,after):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--before',required=True);p.add_argument('--after',required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
-    a.output.write_text(json.dumps(compare(read_reports(a.before),read_reports(a.after)),indent=2)+'\n')
+    result=compare(read_reports(a.before),read_reports(a.after))
+    a.output.write_text(json.dumps(result,indent=2)+'\n')
+    print(json.dumps({'before_images':[(r['image_id'],r['count']) for r in result['before']], 'after_images':[(r['image_id'],r['count']) for r in result['after']], 'removed_rows':result['removed_rows'],'new_rows':result['new_rows'],'warning':result['warning']}))

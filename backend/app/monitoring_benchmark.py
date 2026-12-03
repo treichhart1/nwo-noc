@@ -185,19 +185,21 @@ def measure(size, *, sustained=False):
                     accepted += r.get("success", 0)
                     if not r["claimed"]:
                         break
-                    assert r["success"] == r["claimed"], r
+                    if r["success"] != r["claimed"]:
+                        raise ValueError("Incomplete monitoring batch")
                 elapsed = time.perf_counter() - started
-                assert accepted == size
+                if accepted != size:
+                    raise ValueError("Missing accepted monitoring samples")
                 with factory() as db:
                     active = db.scalar(
                         select(func.count(MonitoringAlert.id)).where(
                             MonitoringAlert.state == "active"
                         )
                     )
-                if cycle == 2:
-                    assert active > 0
-                if cycle == 5:
-                    assert active == 0
+                if cycle == 2 and active <= 0:
+                    raise ValueError("Degradation evidence failed to raise alert")
+                if cycle == 5 and active != 0:
+                    raise ValueError("Verified recovery failed to clear alert")
                 rounds.append(
                     {
                         "round": n + 1,
@@ -227,9 +229,12 @@ def measure(size, *, sustained=False):
             started = time.perf_counter()
             snapshot = health(db, now=base + timedelta(seconds=(round_count - 1) * 30))
             health_ms = (time.perf_counter() - started) * 1000
-            assert db.scalar(select(func.count(MonitoringReceipt.id))) == size * round_count
-            assert db.scalar(select(func.count(TelemetrySample.id))) == size * round_count
-            assert snapshot["failures_24h"] == 0
+            if db.scalar(select(func.count(MonitoringReceipt.id))) != size * round_count:
+                raise ValueError("Missing or duplicate durable monitoring receipts")
+            if db.scalar(select(func.count(TelemetrySample.id))) != size * round_count:
+                raise ValueError("Monitoring sample count mismatch")
+            if snapshot["failures_24h"] != 0:
+                raise ValueError("Monitoring failures during acceptance")
             latency = db.execute(
                 text(
                     f'SELECT avg(duration_ms),max(duration_ms) FROM "{schema}".monitoring_attempts'
