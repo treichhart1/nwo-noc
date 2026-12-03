@@ -9,8 +9,8 @@ import uuid
 import math
 
 
-def command(args, *, check=True):
-    result = subprocess.run(args, capture_output=True, text=True, timeout=1200)
+def command(args, *, check=True, timeout=1200):
+    result = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
     if check and result.returncode:
         raise RuntimeError('Isolated benchmark command failed: ' + args[0])
     return result
@@ -37,7 +37,7 @@ def database_evidence(database):
     return value
 
 
-def measure(backend, postgres, output):
+def measure(backend, postgres, output, *, soak=False):
     backend = command(['docker','image','inspect','--format','{{.Id}}',backend]).stdout.strip()
     postgres = command(['docker','image','inspect','--format','{{.Id}}',postgres]).stdout.strip()
     prefix = 'noc119-bench-' + uuid.uuid4().hex[:10]
@@ -90,28 +90,38 @@ def measure(backend, postgres, output):
             time.sleep(1)
         else: raise RuntimeError('Disposable PostgreSQL unavailable')
         report['postgres_settings']=command(['docker','exec',database,'psql','-U','synthetic','-d','nwo_noc','-A','-t','-c',"SELECT name||'='||setting FROM pg_settings WHERE name IN('fsync','synchronous_commit','shared_buffers','max_connections','full_page_writes') ORDER BY name"]).stdout.splitlines()
-        for repeat in range(1,4):
+        for repeat in (range(1,2) if soak else range(1,4)):
             observation = {'repeat':repeat,'before':database_evidence(database)}
             report['database_observations'].append(observation)
-            result=command(['docker','run','--rm','--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
+            result=command(['docker','run','--rm',*(['--name',prefix+'-poller'] if soak else []),'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
                 '--cpus','2','--memory','768m','--tmpfs','/tmp:rw,noexec,nosuid,size=128m',
                 '--mount',f'type=volume,src={spool_volume},dst=/var/lib/nwo-noc/monitoring',
                 '-e','NOC_BENCHMARK_SPOOL_ROOT=/var/lib/nwo-noc/monitoring',
                 '-e','SECRET_KEY=noc119-synthetic-secret-key-noc119-synthetic', '-e','ADMIN_PASSWORD=synthetic-ci-only',
                 '-e','DATABASE_URL=postgresql+psycopg://synthetic:synthetic-ci-only@db:5432/nwo_noc',
                 '-e','APP_ENV=staging','-e','OFFLINE_MODE=true','-e','SYNTHETIC_MONITORING_ENABLED=true','-e','RF_SCHEDULER_ENABLED=true',
-                '--entrypoint','python',backend,'-m','app.monitoring_benchmark'])
+                '--entrypoint','python',backend,'-m','app.monitoring_soak' if soak else 'app.monitoring_benchmark'],timeout=2400 if soak else 1200)
             observation['after'] = database_evidence(database)
             rows=[json.loads(l) for l in result.stdout.splitlines() if l.startswith('{')]
-            if [r.get('devices') for r in rows] != [250,500,1000]:raise ValueError('Incomplete benchmark evidence')
+            if [r.get('devices') for r in rows] != ([1000] if soak else [250,500,1000]):raise ValueError('Incomplete benchmark evidence')
             for row in rows:
-                if row['samples_and_unique_receipts'] != row['devices']*6 or len(row['rounds']) != 6:raise ValueError('Lost sample/receipt evidence')
+                if row['samples_and_unique_receipts'] != row['devices']*(60 if soak else 6) or len(row['rounds']) != (60 if soak else 6):raise ValueError('Lost sample/receipt evidence')
                 if row.get('spool_parent') != 'explicit_private_volume':raise ValueError('Durable outbox profile was not used')
                 records.append({'repeat':repeat,**row})
         samples=[round['elapsed_seconds'] for record in records if record['devices']==1000 for round in record['rounds']]
+        report['sustained'] = soak
         report.update(min_seconds=min(samples),median_seconds=statistics.median(samples),max_seconds=max(samples),
                       target_status='PASS' if max(samples)<=15 else 'FAIL', measured_rounds=len(samples))
     finally:
+        if soak and owned_network:
+            command(['docker','rm','-f',prefix+'-poller'],check=False)
+        if soak and owned_spool:
+            journal=command(['docker','run','--rm','--network','none','--read-only','--cap-drop','ALL',
+                '--security-opt','no-new-privileges','--mount',f'type=volume,src={spool_volume},dst=/volume,readonly',
+                '--entrypoint','python',backend,'-c',
+                "from pathlib import Path; p=Path('/volume/soak-progress.jsonl'); print(p.read_text() if p.exists() else '',end='')"],check=False)
+            output.parent.mkdir(parents=True,exist_ok=True)
+            output.with_suffix('.rounds.jsonl').write_text(journal.stdout)
         if owned_database:command(['docker','rm','-f',database],check=False)
         if owned_volume:command(['docker','volume','rm',volume],check=False)
         if owned_spool:command(['docker','volume','rm',spool_volume],check=False)
@@ -123,8 +133,7 @@ def measure(backend, postgres, output):
     return report
 
 
-def require_acceptance(report):
-    """Release gate: recompute the complete original profile, never trust a label."""
+def require_durable_profile(report):
     limits = {'backend_cpus':2,'backend_memory_mib':768,'database_cpus':2,
               'database_memory_mib':1024,'polling_threads':8,'pool_size':10}
     if report.get('limits') != limits:
@@ -137,6 +146,11 @@ def require_acceptance(report):
     settings = set(report.get('postgres_settings', []))
     if not {'fsync=on','full_page_writes=on','synchronous_commit=on'} <= settings:
         raise ValueError('PostgreSQL durability evidence is incomplete')
+
+
+def require_acceptance(report):
+    """Release gate: recompute the complete original profile, never trust a label."""
+    require_durable_profile(report)
     records = report.get('records', [])
     expected = {(repeat, size) for repeat in (1,2,3) for size in (250,500,1000)}
     identities = [(row.get('repeat'), row.get('devices')) for row in records]
@@ -166,6 +180,33 @@ def require_acceptance(report):
         raise ValueError('Full durable 1000-device 15-second target failed; complete evidence retained')
 
 
+def require_soak(report):
+    """Fail closed on weakened or incomplete sustained evidence; standard gate is unchanged."""
+    rows=report.get('records',[])
+    if len(rows)!=1 or not report.get('sustained'):
+        raise ValueError('Complete sustained record required')
+    row=rows[0]
+    if (row.get('devices')!=1000 or row.get('sites')!=40 or row.get('concurrency')!=8
+        or not row.get('sustained') or isinstance(row.get('wall_seconds'),bool)
+        or not isinstance(row.get('wall_seconds'),(float,int))
+        or not math.isfinite(row['wall_seconds']) or row['wall_seconds']<1770
+        or row.get('scheduled_interval_seconds')!=30 or row.get('samples_and_unique_receipts')!=60000
+        or row.get('spool_parent')!='explicit_private_volume'):
+        raise ValueError('Sustained workload or wall clock changed')
+    rounds=row.get('rounds',[])
+    if len(rounds)!=60 or [r.get('round') for r in rounds]!=list(range(1,61)):
+        raise ValueError('All sustained rounds required')
+    require_durable_profile(report)
+    for result in rounds:
+        seconds=result.get('elapsed_seconds')
+        if (isinstance(seconds,bool) or not isinstance(seconds,(float,int))
+            or not math.isfinite(seconds) or not 0 < seconds <= 15 or result.get('samples')!=1000
+            or result.get('phase_profile_inclusive',{}).get('durability.fsync',{}).get('calls',0)<3000):
+            raise ValueError('Sustained timing, samples or fsync requirement failed')
+    if report.get('measured_rounds')!=60 or report.get('target_seconds')!=15 or report.get('target_status')!='PASS':
+        raise ValueError('Sustained summary incomplete')
+
+
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--backend',required=True)
@@ -173,10 +214,11 @@ def main(argv=None):
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--require-target',action='store_true',
                    help='Fail after retaining evidence unless every full-durable round meets the unchanged target')
+    p.add_argument('--soak',action='store_true',help='Additional 60-round real-clock durable soak; does not replace original benchmark')
     a=p.parse_args(argv)
-    report=measure(a.backend,a.postgres,a.output)
+    report=measure(a.backend,a.postgres,a.output,soak=True) if a.soak else measure(a.backend,a.postgres,a.output)
     if a.require_target:
-        require_acceptance(report)
+        require_soak(report) if a.soak else require_acceptance(report)
 
 
 if __name__=='__main__':

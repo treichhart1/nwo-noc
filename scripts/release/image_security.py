@@ -52,7 +52,13 @@ def main():
     parser.add_argument('images',nargs='+')
     parser.add_argument('--output',required=True)
     parser.add_argument('--require-no-high',action='store_true',help='Fail release gate after retaining evidence if HIGH/CRITICAL findings exist')
+    parser.add_argument('--ca-bundle',type=Path,help='Optional trusted CA bundle, mounted read-only; never disables TLS')
     args=parser.parse_args()
+    trust=[]
+    if args.ca_bundle:
+        ca=args.ca_bundle.resolve(strict=True)
+        if not ca.is_file():raise ValueError('CA bundle must be a regular file')
+        trust=['--mount',f'type=bind,src={ca},dst=/run/noc-scan-ca.pem,readonly','-e','SSL_CERT_FILE=/run/noc-scan-ca.pem']
     root=Path(args.output);root.mkdir(parents=True,exist_ok=False)
     summary=[]
     seen=set()
@@ -63,7 +69,7 @@ def main():
         if immutable in seen:continue
         seen.add(immutable)
         try:
-            result=subprocess.run(['docker','run','--rm','-v','/var/run/docker.sock:/var/run/docker.sock','-v','noc116-trivy-cache:/root/.cache/',SCANNER,
+            result=subprocess.run(['docker','run','--rm','-v','/var/run/docker.sock:/var/run/docker.sock','-v','noc116-trivy-cache:/root/.cache/',*trust,SCANNER,
                 'image','--image-src','docker','--scanners','vuln,license','--license-full','--format','json','--timeout','10m',immutable],capture_output=True,timeout=660,check=False)
         except subprocess.TimeoutExpired as error:
             retain_unverified_scan(root,i,error.output or b'')
