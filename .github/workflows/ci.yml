@@ -591,14 +591,14 @@ jobs:
           PY
       - name: Export NOC138 complete source and container license inventory
         run: |
-          python3 scripts/release/sbom.py > host-runtime-image-security-evidence/source-locks.spdx.json
-          python3 scripts/release/license_inventory.py host-runtime-image-security-evidence --output host-runtime-image-security-evidence/license-inventory.json
+          python3 scripts/release/sbom.py | sudo tee host-runtime-image-security-evidence/source-locks.spdx.json > /dev/null
+          sudo python3 scripts/release/license_inventory.py host-runtime-image-security-evidence --output host-runtime-image-security-evidence/license-inventory.json
       - name: Compare original NOC137B raw findings without losing historical risk
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api repos/treichhart1/nwo-noc/actions/artifacts/15450265206/zip > "$RUNNER_TEMP/noc137b-runtime.zip"
-          python3 scripts/release/security_inventory.py --before "$RUNNER_TEMP/noc137b-runtime.zip" --after host-runtime-image-security-evidence --output host-runtime-image-security-evidence/noc138-before-after.json
+          sudo python3 scripts/release/security_inventory.py --before "$RUNNER_TEMP/noc137b-runtime.zip" --after host-runtime-image-security-evidence --output host-runtime-image-security-evidence/noc138-before-after.json
       - name: Preserve exact installation-image scan evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
