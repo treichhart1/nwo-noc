@@ -8,7 +8,7 @@ case "$(redis-server --version)" in
 esac
 test "$(id -u redis)" = "999"
 test "$(id -g redis)" = "1000"
-for requirement in libcrypto3:3.5.9-r1 libssl3:3.5.9-r1 zlib:1.4-r0; do
+for requirement in libcrypto3:3.5.10-r0 libssl3:3.5.10-r0 busybox:1.37.0-r21 busybox-binsh:1.37.0-r21 ssl_client:1.37.0-r21 zlib:1.4-r0; do
   package=${requirement%%:*}
   minimum=${requirement#*:}
   installed=$(apk info -v | sed -n "s/^$package-//p")

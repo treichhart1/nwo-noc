@@ -555,8 +555,11 @@ jobs:
 
   host-package-acceptance:
     name: Ubuntu 24.04 approved host package
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -584,8 +587,19 @@ jobs:
           assert images, 'No tested immutable image identities'
           subprocess.run(['python3', 'scripts/release/image_security.py', '--require-no-high', '--output', 'host-runtime-image-security-evidence', *images], check=True)
           subprocess.run(['python3', 'scripts/release/image_sbom.py', 'host-runtime-image-security-evidence'], check=True)
-          subprocess.run(['python3', 'scripts/release/build_provenance.py', 'host-runtime-image-security-evidence'], check=True)
           PY
+      - name: Export NOC138 complete source and container license inventory
+        run: |
+          python3 scripts/release/sbom.py | sudo tee host-runtime-image-security-evidence/source-locks.spdx.json > /dev/null
+          sudo python3 scripts/release/license_inventory.py host-runtime-image-security-evidence --output host-runtime-image-security-evidence/license-inventory.json
+      - name: Compare original NOC137B raw findings without losing historical risk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/treichhart1/nwo-noc/actions/artifacts/15450265206/zip > "$RUNNER_TEMP/noc137b-runtime.zip"
+          sudo python3 scripts/release/security_inventory.py --before "$RUNNER_TEMP/noc137b-runtime.zip" --after host-runtime-image-security-evidence --output host-runtime-image-security-evidence/noc138-before-after.json
+      - name: Bind complete NOC138 security and licensing reports to source provenance
+        run: sudo python3 scripts/release/build_provenance.py host-runtime-image-security-evidence
       - name: Preserve exact installation-image scan evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -622,6 +636,23 @@ jobs:
 
       - name: Repeat polling with explicit CPU and memory limits on an internal-only network
         run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/benchmark.json --require-target
+      - name: Sustained thirty-minute durable monitoring acceptance
+        run: |
+          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/soak.json --soak --require-target
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          source=Path('docs/release/NOC-138/PRODUCTION-BLOCKERS.json')
+          evidence=Path('pilot-performance-evidence/soak.json')
+          matrix=json.loads(source.read_text())
+          matrix['template_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()
+          for row in matrix['rows']:
+              if row['id']=='Monitoring soak':
+                  row['status']='PASS'
+                  row['evidence']='Strict real-clock gate passed; soak.json SHA256 '+hashlib.sha256(evidence.read_bytes()).hexdigest()
+          matrix['decision']='NO-GO'
+          Path('pilot-performance-evidence/readiness.json').write_text(json.dumps(matrix,indent=2)+'\n')
+          PY
       - name: Retain bounded benchmark records including target failures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

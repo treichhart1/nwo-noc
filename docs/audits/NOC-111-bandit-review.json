@@ -399,69 +399,6 @@
       "justification": "Synthetic benchmark actor has unusable credentials; no account or password is usable against production."
     },
     {
-      "fingerprint": "c4e6741b939c167c551896a847ba946ddbf337e00a8598c6402128d0b3b4cd4a",
-      "file": "backend/app/monitoring_benchmark.py",
-      "line": 117,
-      "rule": "B101",
-      "severity": "LOW",
-      "source_context": "116                         break\n117                     assert r[\"success\"] == r[\"claimed\"], r\n118                 elapsed = time.perf_counter() - started\n",
-      "justification": "Assertion is synthetic benchmark/rehearsal acceptance, not runtime authorization. Explicit configuration guards and disabled live transports remain separate; never run acceptance with python -O."
-    },
-    {
-      "fingerprint": "170e8f65fb6824f998bad0b23f631f471e21e6627d91d091667b41c840d76372",
-      "file": "backend/app/monitoring_benchmark.py",
-      "line": 119,
-      "rule": "B101",
-      "severity": "LOW",
-      "source_context": "118                 elapsed = time.perf_counter() - started\n119                 assert accepted == size\n120                 with factory() as db:\n",
-      "justification": "Assertion is synthetic benchmark/rehearsal acceptance, not runtime authorization. Explicit configuration guards and disabled live transports remain separate; never run acceptance with python -O."
-    },
-    {
-      "fingerprint": "460f15ae29c5b050c1471d07a147e74f7f8205302fa851a9377300359564dcac",
-      "file": "backend/app/monitoring_benchmark.py",
-      "line": 127,
-      "rule": "B101",
-      "severity": "LOW",
-      "source_context": "126                 if n == 2:\n127                     assert active > 0\n128                 if n == 5:\n",
-      "justification": "Assertion is synthetic benchmark/rehearsal acceptance, not runtime authorization. Explicit configuration guards and disabled live transports remain separate; never run acceptance with python -O."
-    },
-    {
-      "fingerprint": "b4eed686e08a63b0efc6d8a30ed73950d8f8081b8e1106420ea0c7d99842e680",
-      "file": "backend/app/monitoring_benchmark.py",
-      "line": 129,
-      "rule": "B101",
-      "severity": "LOW",
-      "source_context": "128                 if n == 5:\n129                     assert active == 0\n130                 rounds.append(\n",
-      "justification": "Assertion is synthetic benchmark/rehearsal acceptance, not runtime authorization. Explicit configuration guards and disabled live transports remain separate; never run acceptance with python -O."
-    },
-    {
-      "fingerprint": "afbb58f8d9330f9a8e4c68b47eb7825877e5482bb303e49699933ae88cf2dabb",
-      "file": "backend/app/monitoring_benchmark.py",
-      "line": 144,
-      "rule": "B101",
-      "severity": "LOW",
-      "source_context": "143             health_ms = (time.perf_counter() - started) * 1000\n144             assert db.scalar(select(func.count(MonitoringReceipt.id))) == size * 6\n145             assert db.scalar(select(func.count(TelemetrySample.id))) == size * 6\n",
-      "justification": "Assertion is synthetic benchmark/rehearsal acceptance, not runtime authorization. Explicit configuration guards and disabled live transports remain separate; never run acceptance with python -O."
-    },
-    {
-      "fingerprint": "1324ab8ec6a5ccf063cd8a1ec19926d34f6929700596902c8fd8dab477b02fb8",
-      "file": "backend/app/monitoring_benchmark.py",
-      "line": 145,
-      "rule": "B101",
-      "severity": "LOW",
-      "source_context": "144             assert db.scalar(select(func.count(MonitoringReceipt.id))) == size * 6\n145             assert db.scalar(select(func.count(TelemetrySample.id))) == size * 6\n146             assert snapshot[\"failures_24h\"] == 0\n",
-      "justification": "Assertion is synthetic benchmark/rehearsal acceptance, not runtime authorization. Explicit configuration guards and disabled live transports remain separate; never run acceptance with python -O."
-    },
-    {
-      "fingerprint": "0785cf93de9da1851d87b5c6318132d3de30749c37ca35d793137b4ed4610f21",
-      "file": "backend/app/monitoring_benchmark.py",
-      "line": 146,
-      "rule": "B101",
-      "severity": "LOW",
-      "source_context": "145             assert db.scalar(select(func.count(TelemetrySample.id))) == size * 6\n146             assert snapshot[\"failures_24h\"] == 0\n147             latency = db.execute(\n",
-      "justification": "Assertion is synthetic benchmark/rehearsal acceptance, not runtime authorization. Explicit configuration guards and disabled live transports remain separate; never run acceptance with python -O."
-    },
-    {
       "fingerprint": "f982555f72ec9dccd9101f6fc96b6aaf276264353cdc9043eb13973c37876de3",
       "file": "backend/app/monitoring_benchmark.py",
       "line": 149,

@@ -30,7 +30,7 @@ from app.services.process_resources import (
 )
 
 
-def measure(size):
+def measure(size, *, sustained=False):
     if not (
         settings.offline_mode
         and settings.app_env == "staging"
@@ -40,6 +40,9 @@ def measure(size):
         raise ValueError("Explicit isolated synthetic scheduler required")
     if size not in (250, 500, 1000):
         raise ValueError("Unsupported benchmark size")
+    round_count = 60 if sustained else 6
+    if sustained and size != 1000:
+        raise ValueError("Sustained acceptance requires 1,000 devices")
     engine = create_engine(settings.database_url, pool_size=10, max_overflow=0)
     with engine.connect() as c:
         if c.scalar(text("SELECT current_database()")) != "nwo_noc":
@@ -89,6 +92,7 @@ def measure(size):
         (scheduler, 'process', 'alerts.process'),
         (scheduler, 'vectors', 'alerts.current_vector'),
         (monitoring_alerts, 'vectors', 'alerts.history_vector'),
+        (monitoring_alerts, 'rules', 'alerts.rules'),
         (monitoring_spool, 'pending', 'outbox.read'),
         (monitoring_spool, 'put', 'outbox.put'),
         (monitoring_spool, 'acknowledge', 'outbox.acknowledge'),
@@ -147,16 +151,22 @@ def measure(size):
                 )
             db.commit()
         spool_parent = os.environ.get("NOC_BENCHMARK_SPOOL_ROOT")
+        if sustained and not spool_parent:
+            raise ValueError("Sustained acceptance requires explicit persistent spool")
         if spool_parent:
             private_spool_directory(spool_parent)
         with tempfile.TemporaryDirectory(prefix="noc92-spool-", dir=spool_parent) as root:
-            for n in range(6):
+            soak_started = time.monotonic()
+            for n in range(round_count):
+                if sustained:
+                    time.sleep(max(0, soak_started + n * 30 - time.monotonic()))
+                cycle = n % 6
                 at = base + timedelta(seconds=n * 30)
-                if n == 3:
+                if n == 3 or (sustained and cycle in (0, 3)):
                     with factory() as db:
                         db.execute(
                             update(MonitoringJob).values(
-                                fixture={"mode": "normal", "latency_ms": 2}
+                                fixture={"mode": "normal" if cycle == 3 else "weak", "latency_ms": 2}
                             )
                         )
                         db.commit()
@@ -176,19 +186,21 @@ def measure(size):
                     accepted += r.get("success", 0)
                     if not r["claimed"]:
                         break
-                    assert r["success"] == r["claimed"], r
+                    if r["success"] != r["claimed"]:
+                        raise ValueError("Incomplete monitoring batch")
                 elapsed = time.perf_counter() - started
-                assert accepted == size
+                if accepted != size:
+                    raise ValueError("Missing accepted monitoring samples")
                 with factory() as db:
                     active = db.scalar(
                         select(func.count(MonitoringAlert.id)).where(
                             MonitoringAlert.state == "active"
                         )
                     )
-                if n == 2:
-                    assert active > 0
-                if n == 5:
-                    assert active == 0
+                if cycle == 2 and active <= 0:
+                    raise ValueError("Degradation evidence failed to raise alert")
+                if cycle == 5 and active != 0:
+                    raise ValueError("Verified recovery failed to clear alert")
                 rounds.append(
                     {
                         "round": n + 1,
@@ -201,13 +213,29 @@ def measure(size):
                         "resources": resource_elapsed(resources_start, elapsed),
                     }
                 )
+                if sustained:
+                    # Outside the timed round; retain every measurement even if later rounds fail.
+                    journal = os.path.join(spool_parent, "soak-progress.jsonl")
+                    with open(journal, "a", encoding="utf8") as stream:
+                        stream.write(json.dumps(rounds[-1]) + "\n")
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    fd = os.open(spool_parent, os.O_RDONLY | os.O_DIRECTORY)
+                    try:
+                        os.fsync(fd)
+                    finally:
+                        os.close(fd)
+            wall_seconds = time.monotonic() - soak_started
         with factory() as db:
             started = time.perf_counter()
-            snapshot = health(db, now=base + timedelta(seconds=150))
+            snapshot = health(db, now=base + timedelta(seconds=(round_count - 1) * 30))
             health_ms = (time.perf_counter() - started) * 1000
-            assert db.scalar(select(func.count(MonitoringReceipt.id))) == size * 6
-            assert db.scalar(select(func.count(TelemetrySample.id))) == size * 6
-            assert snapshot["failures_24h"] == 0
+            if db.scalar(select(func.count(MonitoringReceipt.id))) != size * round_count:
+                raise ValueError("Missing or duplicate durable monitoring receipts")
+            if db.scalar(select(func.count(TelemetrySample.id))) != size * round_count:
+                raise ValueError("Monitoring sample count mismatch")
+            if snapshot["failures_24h"] != 0:
+                raise ValueError("Monitoring failures during acceptance")
             latency = db.execute(
                 text(
                     f'SELECT avg(duration_ms),max(duration_ms) FROM "{schema}".monitoring_attempts'
@@ -219,7 +247,10 @@ def measure(size):
                 "sites": 40,
                 "concurrency": settings.rf_scheduler_concurrency,
                 "rounds": rounds,
-                "samples_and_unique_receipts": size * 6,
+                "samples_and_unique_receipts": size * round_count,
+                "sustained": sustained,
+                "wall_seconds": round(wall_seconds, 3),
+                "scheduled_interval_seconds": 30 if sustained else None,
                 "health_query_ms": round(health_ms, 2),
                 "source_history_bytes": int(
                     db.scalar(
