@@ -92,6 +92,7 @@ def measure(size, *, sustained=False):
         (scheduler, 'process', 'alerts.process'),
         (scheduler, 'vectors', 'alerts.current_vector'),
         (monitoring_alerts, 'vectors', 'alerts.history_vector'),
+        (monitoring_alerts, 'rules', 'alerts.rules'),
         (monitoring_spool, 'pending', 'outbox.read'),
         (monitoring_spool, 'put', 'outbox.put'),
         (monitoring_spool, 'acknowledge', 'outbox.acknowledge'),

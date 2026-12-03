@@ -222,7 +222,7 @@ def rules(points, now, policy):
     result = {}
     previous = None
     reference = []
-    for point in points:
+    for index, point in enumerate(points):
         reset = previous and (
             point["context"] != previous["context"]
             or (point["at"] - previous["at"]).total_seconds() > policy.max_gap_seconds
@@ -234,6 +234,15 @@ def rules(points, now, policy):
             result = {}
             reference = []
         fresh = 0 <= (now - point["at"]).total_seconds() <= policy.stale_seconds
+        # Interior stale points reset every rule's counters to unknown. Keep
+        # their context, uptime and reference measurements, but avoid evaluating
+        # nine rules whose result the next point necessarily replaces. Evaluate
+        # the final point even when stale, preserving its reported values.
+        if not fresh and index + 1 < len(points):
+            result = {}
+            reference.append(point)
+            previous = point
+            continue
         for name, (field, enter, clear, category, severity) in specifications.items():
             item = result.setdefault(
                 name,
@@ -364,8 +373,8 @@ def update_alert(
 
 def process(db, device_id, *, now, policy):
     rows = list(
-        db.scalars(
-            select(TelemetrySample)
+        db.execute(
+            select(TelemetrySample.id, TelemetrySample.sampled_at, TelemetrySample.raw_data)
             .where(
                 TelemetrySample.device_id == device_id,
                 TelemetrySample.sampled_at >= now - timedelta(days=1),

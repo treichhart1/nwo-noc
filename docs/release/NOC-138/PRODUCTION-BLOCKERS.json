@@ -180,9 +180,9 @@
     },
     {
       "id": "Monitoring soak",
-      "status": "NOT TESTED",
+      "status": "FAIL",
       "category": "software_acceptance",
-      "evidence": "Added60-round real-clock durable test; execution results in final PR ledger",
+      "evidence": "Runs971/972 at7f02294:60 rounds each, maximum21.912/21.229seconds,40/14 slow rounds,60,000 samples/receipts preserved. Targeted history optimization requires new acceptance; final SHA-specific ledger/readiness artifact supplies current status.",
       "operator_action": "Require all60 rounds\u226415s,60,000 samples/receipts, durable volumes/fsync and complete journals; any failed round remains FAIL and blocks acceptance."
     }
   ]
