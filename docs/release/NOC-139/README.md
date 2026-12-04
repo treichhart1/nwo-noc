@@ -38,7 +38,9 @@ All hardware/provider evidence remains NOT TESTED. Native Powercode remains BLOC
 
 ## Local executed checks
 
-- Backend full suite:1793 passed,1215 skipped (database-only tests intentionally not enabled in this run); subsequent focused readiness suite10 passed, including its disposable PostgreSQL case.
+- Backend full suite:1793 passed,1215 skipped (database-only tests intentionally not enabled in this run); subsequent focused readiness suite11 passed, including its disposable PostgreSQL case.
 - Collector/readiness PostgreSQL regression selection:163 passed (RouterOS, Wave evidence, radio and microwave); no live transports.
 - TypeScript/production build:PASS; npm audit including development dependencies:0 vulnerabilities. Local Node24 toolchain; unchanged CI Node22 is the supported release check.
 - Ruff undefined-name checks:PASS. Actual browser, exact-image scans, Ubuntu/recovery and durable ext4 benchmarks await final workflow evidence; local overlay storage is not substituted for ext4 acceptance.
+
+Preliminary commit ff7f390 workflows981/982 were superseded while still running, after inspection found an incomplete microwave readiness field inventory. The correction enumerates the actual existing mapping fields (including adaptive modulation, per-alarm keys and link identity fields); a differential inventory test prevents drift. No collector/scheduler behavior changes. Preliminary results and artifacts remain historical, not final acceptance.

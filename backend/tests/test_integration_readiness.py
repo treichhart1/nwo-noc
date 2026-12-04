@@ -12,6 +12,7 @@ from app.core.database import get_db
 from app.main import app
 from app.services.integration_readiness import catalog, readiness
 from app.integrations.radio_snmp import CAPABILITIES
+from app.services.microwave_model import CarrierMetrics, LinkMetrics, ENUMS
 from app.notifications.models import NotificationCredential
 from app.notifications.sms_models import SMSProviderConfig
 from test_rf_postgres_integration import postgres_db
@@ -89,3 +90,11 @@ def test_admin_route_uses_sanitized_metadata():
         assert all(r['configuration_status'] in {'not_configured','declared_unverified'} for r in response.json()['integrations'])
         db.commit.assert_not_called()
     finally:app.dependency_overrides.clear()
+
+
+def test_microwave_inventory_matches_mapping_fields():
+    rows={r['id']:r for r in catalog()['integrations']}
+    expected=sorted(['carrier.'+k for k in set(CarrierMetrics.model_fields)|{'radio_status','modulation','adaptive_modulation','errors'}|{k for k in ENUMS if k.startswith('alarm_')}]
+        + ['link.'+k for k in set(LinkMetrics.model_fields)|{'ethernet_status','firmware_version','hardware_id'}])
+    assert rows['racom']['supported_metrics']==expected
+    assert rows['aviat']['supported_metrics']==expected

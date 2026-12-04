@@ -523,7 +523,12 @@
       "protocol": "Typed export/SNMPv3 mapping foundation; documented legacy SNMP conflicts with required security",
       "required_version": "Official RAy3 SNMP guide listsv1/v2c; require vendor proof of a secure path",
       "supported_metrics": [
-        "carrier.alarms",
+        "carrier.adaptive_modulation",
+        "carrier.alarm_ethernet_fault",
+        "carrier.alarm_hardware_warning",
+        "carrier.alarm_link_loss",
+        "carrier.alarm_signal_low",
+        "carrier.alarm_temperature_high",
         "carrier.availability_percent",
         "carrier.bandwidth_mhz",
         "carrier.capacity_mbps",
@@ -541,6 +546,8 @@
         "carrier.tx_throughput_mbps",
         "carrier.utilization_percent",
         "link.ethernet_status",
+        "link.firmware_version",
+        "link.hardware_id",
         "link.reported_capacity_mbps",
         "link.rx_throughput_mbps",
         "link.tx_throughput_mbps",
@@ -593,7 +600,12 @@
       "protocol": "Explicit mapped SNMPv3 authPriv GET",
       "required_version": "Exact model/build,feature license and official MIB required",
       "supported_metrics": [
-        "carrier.alarms",
+        "carrier.adaptive_modulation",
+        "carrier.alarm_ethernet_fault",
+        "carrier.alarm_hardware_warning",
+        "carrier.alarm_link_loss",
+        "carrier.alarm_signal_low",
+        "carrier.alarm_temperature_high",
         "carrier.availability_percent",
         "carrier.bandwidth_mhz",
         "carrier.capacity_mbps",
@@ -611,6 +623,8 @@
         "carrier.tx_throughput_mbps",
         "carrier.utilization_percent",
         "link.ethernet_status",
+        "link.firmware_version",
+        "link.hardware_id",
         "link.reported_capacity_mbps",
         "link.rx_throughput_mbps",
         "link.tx_throughput_mbps",
@@ -778,10 +792,11 @@
         "https://www.twilio.com/docs/usage/security"
       ],
       "security_requirements": [
-        "Explicit device/provider authorization and endpoint allowlist",
-        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
-        "Read-only equipment credentials; no configuration writes",
-        "Private administration and encrypted credentials; no secrets in evidence"
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
       ],
       "operator_actions": [
         "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
@@ -826,10 +841,11 @@
         "https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks"
       ],
       "security_requirements": [
-        "Explicit device/provider authorization and endpoint allowlist",
-        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
-        "Read-only equipment credentials; no configuration writes",
-        "Private administration and encrypted credentials; no secrets in evidence"
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
       ],
       "operator_actions": [
         "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
@@ -875,10 +891,11 @@
         "https://api.slack.com/authentication/verifying-requests-from-slack"
       ],
       "security_requirements": [
-        "Explicit device/provider authorization and endpoint allowlist",
-        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
-        "Read-only equipment credentials; no configuration writes",
-        "Private administration and encrypted credentials; no secrets in evidence"
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
       ],
       "operator_actions": [
         "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
@@ -921,10 +938,11 @@
         "https://www.twilio.com/docs/sendgrid/for-developers/tracking-events/getting-started-event-webhook-security-features"
       ],
       "security_requirements": [
-        "Explicit device/provider authorization and endpoint allowlist",
-        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
-        "Read-only equipment credentials; no configuration writes",
-        "Private administration and encrypted credentials; no secrets in evidence"
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
       ],
       "operator_actions": [
         "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
@@ -969,10 +987,11 @@
         "https://www.rfc-editor.org/rfc/rfc8314"
       ],
       "security_requirements": [
-        "Explicit device/provider authorization and endpoint allowlist",
-        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
-        "Read-only equipment credentials; no configuration writes",
-        "Private administration and encrypted credentials; no secrets in evidence"
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
       ],
       "operator_actions": [
         "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",

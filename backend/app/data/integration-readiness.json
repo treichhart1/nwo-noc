@@ -572,10 +572,11 @@
         "https://www.twilio.com/docs/usage/security"
       ],
       "security_requirements": [
-        "Explicit device/provider authorization and endpoint allowlist",
-        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
-        "Read-only equipment credentials; no configuration writes",
-        "Private administration and encrypted credentials; no secrets in evidence"
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
       ],
       "operator_actions": [
         "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
@@ -611,10 +612,11 @@
         "https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks"
       ],
       "security_requirements": [
-        "Explicit device/provider authorization and endpoint allowlist",
-        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
-        "Read-only equipment credentials; no configuration writes",
-        "Private administration and encrypted credentials; no secrets in evidence"
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
       ],
       "operator_actions": [
         "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
@@ -651,10 +653,11 @@
         "https://api.slack.com/authentication/verifying-requests-from-slack"
       ],
       "security_requirements": [
-        "Explicit device/provider authorization and endpoint allowlist",
-        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
-        "Read-only equipment credentials; no configuration writes",
-        "Private administration and encrypted credentials; no secrets in evidence"
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
       ],
       "operator_actions": [
         "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
@@ -688,10 +691,11 @@
         "https://www.twilio.com/docs/sendgrid/for-developers/tracking-events/getting-started-event-webhook-security-features"
       ],
       "security_requirements": [
-        "Explicit device/provider authorization and endpoint allowlist",
-        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
-        "Read-only equipment credentials; no configuration writes",
-        "Private administration and encrypted credentials; no secrets in evidence"
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
       ],
       "operator_actions": [
         "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
@@ -727,10 +731,11 @@
         "https://www.rfc-editor.org/rfc/rfc8314"
       ],
       "security_requirements": [
-        "Explicit device/provider authorization and endpoint allowlist",
-        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
-        "Read-only equipment credentials; no configuration writes",
-        "Private administration and encrypted credentials; no secrets in evidence"
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
       ],
       "operator_actions": [
         "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",

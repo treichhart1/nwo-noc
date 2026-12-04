@@ -14,7 +14,7 @@ from app.notifications.slack_models import SlackIntegration
 from app.notifications.email_models import EmailProvider
 from app.customers.powercode_models import PowercodeConnection
 from app.integrations.radio_snmp import CAPABILITIES
-from app.services.microwave_model import CarrierMetrics, LinkMetrics
+from app.services.microwave_model import CarrierMetrics, LinkMetrics, ENUMS
 
 CATALOG = Path(__file__).parents[1] / 'data' / 'integration-readiness.json'
 
@@ -29,7 +29,8 @@ def catalog():
         elif profile == 'microwave':
             item['supported_metrics'] = sorted(['carrier.' + k for k in CarrierMetrics.model_fields]
                 + ['link.' + k for k in LinkMetrics.model_fields]
-                + ['carrier.modulation', 'carrier.errors', 'carrier.alarms', 'carrier.radio_status', 'link.ethernet_status'])
+                + ['carrier.' + k for k in {'modulation', 'adaptive_modulation', 'errors', 'radio_status'} | {k for k in ENUMS if k.startswith('alarm_')}]
+                + ['link.ethernet_status', 'link.firmware_version', 'link.hardware_id'])
             item['metric_scope'] = 'Typed microwave representation; exact model/MIB/secure transport not certified'
         else:
             item['metric_scope'] = 'Documented software contract only; verify every optional field on the exact build'
