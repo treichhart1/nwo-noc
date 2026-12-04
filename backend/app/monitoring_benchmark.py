@@ -1,6 +1,6 @@
 """Real PostgreSQL/concurrent polling benchmark; synthetic transport only."""
 
-import json, time, uuid, tempfile, os
+import json, time, uuid, tempfile, os, sys, traceback
 from contextlib import ExitStack
 from unittest.mock import patch
 from app.services.monitoring_spool import directory as private_spool_directory
@@ -9,6 +9,7 @@ from sqlalchemy import create_engine, text, select, func, update, event
 from threading import Lock
 from sqlalchemy.orm import sessionmaker, Session
 from app.services.monitoring_profile import PollProfile
+from app.services.monitoring_diagnostics import RuntimeDiagnostics, Explain
 from app.services import monitoring_scheduler as scheduler
 from app.services import monitoring_alerts, monitoring_spool
 from app.core.config import settings
@@ -51,9 +52,18 @@ def measure(size, *, sustained=False):
     with engine.begin() as c:
         c.execute(text(f'CREATE SCHEMA "{schema}"'))
     scoped = engine.execution_options(schema_translate_map={None: schema})
-    profile = PollProfile()
+    profile = PollProfile(stack_profile=os.environ.get('NOC_MONITORING_STACK_PROFILE') == '1')
+    diagnostics = RuntimeDiagnostics()
 
     class ProfiledSession(Session):
+        def rollback(self):
+            error = sys.exc_info()
+            if error[0] and len(diagnostics.failures) < 10:
+                diagnostics.failures.append({'type': error[0].__name__, 'frames': [
+                    {'file': os.path.basename(f.filename), 'line': f.lineno, 'function': f.name}
+                    for f in traceback.extract_tb(error[2])[-8:]]})
+            return super().rollback()
+
         def commit(self):
             with profile.measure('transaction.commit'):
                 return super().commit()
@@ -66,10 +76,15 @@ def measure(size, *, sustained=False):
     sql_counts = {}
     sql_lock = Lock()
 
-    def count_sql(conn, cursor, statement, params, context, executemany):
+    def statement_verb(statement, context):
         verb = statement.lstrip().split(None, 1)[0].upper()
-        if verb not in {"SELECT", "INSERT", "UPDATE", "DELETE", "SAVEPOINT", "RELEASE"}:
-            verb = "OTHER"
+        if verb == 'WITH' and getattr(getattr(context, 'compiled', None), 'statement', None) is not None:
+            if getattr(context.compiled.statement, 'is_select', False):
+                return 'SELECT'
+        return verb if verb in {'SELECT','INSERT','UPDATE','DELETE','SAVEPOINT','RELEASE'} else 'OTHER'
+
+    def count_sql(conn, cursor, statement, params, context, executemany):
+        verb = statement_verb(statement, context)
         with sql_lock:
             sql_counts[verb] = sql_counts.get(verb, 0) + 1
 
@@ -78,13 +93,26 @@ def measure(size, *, sustained=False):
         context._noc121_phase = profile.phase
 
     def sql_end(conn, cursor, statement, params, context, executemany):
-        verb = statement.lstrip().split(None, 1)[0].upper()
-        if verb not in {'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'SAVEPOINT', 'RELEASE'}:
-            verb = 'OTHER'
+        verb = statement_verb(statement, context)
         profile.record('sql.' + context._noc121_phase + '.' + verb,
                        time.perf_counter_ns() - context._noc121_started)
 
     instrumentation = ExitStack()
+    diagnostics.start()
+    profile.start_sampler()
+    instrumentation.callback(profile.close_sampler)
+    instrumentation.callback(diagnostics.close)
+    event.listen(ProfiledSession, 'loaded_as_persistent', diagnostics.loaded)
+    event.listen(ProfiledSession, 'transient_to_pending', diagnostics.created)
+    event.listen(engine.pool, 'checkout', diagnostics.checkout)
+    event.listen(engine.pool, 'checkin', diagnostics.checkin)
+    for target, event_name, callback in (
+        (ProfiledSession, 'loaded_as_persistent', diagnostics.loaded),
+        (ProfiledSession, 'transient_to_pending', diagnostics.created),
+        (engine.pool, 'checkout', diagnostics.checkout),
+        (engine.pool, 'checkin', diagnostics.checkin),
+    ):
+        instrumentation.callback(event.remove, target, event_name, callback)
     for module, name, label in (
         (scheduler, 'claim', 'scheduler.claim'),
         (scheduler, 'execute', 'scheduler.execute'),
@@ -171,6 +199,7 @@ def measure(size, *, sustained=False):
                         )
                         db.commit()
                 profile.reset()
+                diagnostics.reset()
                 sql_before = dict(sql_counts)
                 resources_start = resource_snapshot()
                 started = time.perf_counter()
@@ -187,7 +216,7 @@ def measure(size, *, sustained=False):
                     if not r["claimed"]:
                         break
                     if r["success"] != r["claimed"]:
-                        raise ValueError("Incomplete monitoring batch")
+                        raise ValueError("Incomplete monitoring batch: " + json.dumps(diagnostics.failures))
                 elapsed = time.perf_counter() - started
                 if accepted != size:
                     raise ValueError("Missing accepted monitoring samples")
@@ -211,8 +240,42 @@ def measure(size, *, sustained=False):
                         "polls_per_second": round(size / elapsed, 2),
                         "active_alerts": active,
                         "resources": resource_elapsed(resources_start, elapsed),
+                        "runtime_diagnostics": diagnostics.snapshot(),
+                        "stack_profile": profile.stack_snapshot(),
+                        "profile_aggregation_lock": profile.lock_snapshot(),
                     }
                 )
+                # Outside the unchanged timed workload. Never use these reads to
+                # skip collection, acknowledgments, validation or a slow round.
+                with factory() as db:
+                    state = {
+                        'samples': db.scalar(select(func.count(TelemetrySample.id))),
+                        'receipts': db.scalar(select(func.count(MonitoringReceipt.id))),
+                        'leased': db.scalar(select(func.count(MonitoringJob.key)).where(MonitoringJob.state == 'leased')),
+                        'due': db.scalar(select(func.count(MonitoringJob.key)).where(MonitoringJob.enabled, MonitoringJob.next_due_at <= at)),
+                        'outbox': monitoring_spool.count(root),
+                        'covered_devices': db.scalar(select(func.count(func.distinct(TelemetrySample.device_id)))),
+                        'incorrect_device_counts': db.scalar(select(func.count()).select_from(
+                            select(TelemetrySample.device_id).group_by(TelemetrySample.device_id)
+                            .having(func.count() != n+1).subquery())),
+                        'duplicate_sample_slots': db.scalar(select(func.count()).select_from(
+                            select(TelemetrySample.device_id,TelemetrySample.sampled_at)
+                            .group_by(TelemetrySample.device_id,TelemetrySample.sampled_at)
+                            .having(func.count() > 1).subquery())),
+                        'incorrect_receipt_devices': db.scalar(select(func.count()).select_from(MonitoringReceipt)
+                            .join(MonitoringJob,MonitoringJob.key == MonitoringReceipt.job_key)
+                            .join(TelemetrySample,TelemetrySample.id == MonitoringReceipt.sample_id)
+                            .where(MonitoringJob.device_id != TelemetrySample.device_id)),
+                    }
+                    checkpoint = db.execute(text("SELECT json_build_object('timed',checkpoints_timed,'requested',checkpoints_req,'write_ms',checkpoint_write_time,'sync_ms',checkpoint_sync_time,'buffers_checkpoint',buffers_checkpoint,'backend_fsync',buffers_backend_fsync) FROM pg_stat_bgwriter")).scalar_one()
+                rounds[-1]['stability'] = state
+                rounds[-1]['checkpoint_counters'] = checkpoint
+                if (state['samples'] != (n+1)*size or state['receipts'] != (n+1)*size
+                    or state['covered_devices'] != size
+                    or any(state[k] for k in ('leased','due','outbox','incorrect_device_counts','duplicate_sample_slots','incorrect_receipt_devices'))
+                    or rounds[-1]['runtime_diagnostics']['pool']['checked_out']
+                    or rounds[-1]['runtime_diagnostics']['pool']['checkouts'] != rounds[-1]['runtime_diagnostics']['pool']['checkins']):
+                    raise ValueError('Sustained sample/receipt/backlog/connection integrity failed')
                 if sustained:
                     # Outside the timed round; retain every measurement even if later rounds fail.
                     journal = os.path.join(spool_parent, "soak-progress.jsonl")
@@ -227,6 +290,25 @@ def measure(size, *, sustained=False):
                         os.close(fd)
             wall_seconds = time.monotonic() - soak_started
         with factory() as db:
+            first_id = db.scalar(select(Device.id).order_by(Device.id).limit(1))
+            history_since = base+timedelta(seconds=(round_count-1)*30)-timedelta(days=1)
+            plans = {
+                'history': db.execute(Explain(select(TelemetrySample.id, TelemetrySample.sampled_at, TelemetrySample.raw_data)
+                    .where(TelemetrySample.device_id == first_id, TelemetrySample.sampled_at >= history_since)
+                    .order_by(TelemetrySample.sampled_at.desc(), TelemetrySample.id.desc()).limit(100))).scalar_one(),
+                'receipt_duplicate': db.execute(Explain(select(MonitoringReceipt.id)
+                    .where(MonitoringReceipt.job_key == f'synthetic:{first_id}', MonitoringReceipt.sample_id == -1).limit(1))).scalar_one(),
+            }
+            if hasattr(monitoring_alerts, 'RECEIPT_HISTORY'):
+                plans['combined_receipt_history'] = db.execute(Explain(monitoring_alerts.RECEIPT_HISTORY), {
+                    'history_device': first_id, 'history_since': history_since,
+                    'receipt_job': f'synthetic:{first_id}', 'receipt_sample': -1,
+                }).scalar_one()
+            if hasattr(scheduler, 'POLL_SNAPSHOT'):
+                plans['materialized_job_lock'] = db.execute(Explain(scheduler.POLL_SNAPSHOT), {
+                    'poll_job_key': f'synthetic:{first_id}', 'poll_token': 'diagnostic-no-lease',
+                    'poll_now': base+timedelta(seconds=(round_count-1)*30),
+                }).scalar_one()
             started = time.perf_counter()
             snapshot = health(db, now=base + timedelta(seconds=(round_count - 1) * 30))
             health_ms = (time.perf_counter() - started) * 1000
@@ -243,6 +325,8 @@ def measure(size, *, sustained=False):
             ).one()
             return {
                 "devices": size,
+                "query_plans_after_all_measurements": plans,
+                "diagnostic_sampling_enabled": profile.stack_profile,
                 "spool_parent": "explicit_private_volume" if spool_parent else "temporary_storage_not_durable_acceptance",
                 "sites": 40,
                 "concurrency": settings.rf_scheduler_concurrency,

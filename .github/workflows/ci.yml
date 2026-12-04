@@ -311,6 +311,8 @@ jobs:
             tests/test_rf_troubleshooting_postgres.py \
             tests/test_rf_operations_postgres.py \
             tests/test_monitoring_reliability.py \
+            tests/test_monitoring_snapshot_equivalence.py \
+            tests/test_monitoring_diagnostics.py \
             tests/test_mikrotik_native.py \
             tests/test_release_combined_postgres.py \
             tests/test_final_release_security.py \
@@ -634,6 +636,11 @@ jobs:
           test "$result" -ne 0
           grep -F 'Ubuntu Server24.04LTS required; no host changes made' /tmp/noc114-unsupported.log
 
+      - name: Profile pinned monitoring control and candidate without certifying diagnostic timings
+        run: |
+          python3 scripts/release/monitoring_control.py --output pilot-performance-evidence/control-source.json --candidate-image noc113-backend:base
+          python3 scripts/release/pilot_benchmark.py --backend noc138a-monitoring-control --postgres noc117-postgres:rc --output pilot-performance-evidence/control-sampling.json --diagnostic-stacks
+          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/candidate-sampling.json --diagnostic-stacks
       - name: Repeat polling with explicit CPU and memory limits on an internal-only network
         run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/benchmark.json --require-target
       - name: Sustained thirty-minute durable monitoring acceptance
@@ -642,7 +649,7 @@ jobs:
           python3 - <<'PY'
           import hashlib,json
           from pathlib import Path
-          source=Path('docs/release/NOC-138/PRODUCTION-BLOCKERS.json')
+          source=Path('docs/release/NOC-138A/PRODUCTION-BLOCKERS.json')
           evidence=Path('pilot-performance-evidence/soak.json')
           matrix=json.loads(source.read_text())
           matrix['template_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()

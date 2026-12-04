@@ -8,7 +8,9 @@ import sys
 
 root = Path(sys.argv[1])
 summary = json.loads((root / 'summary.json').read_text())
-review_path=Path('docs/release/NOC-138/PRODUCTION-BLOCKERS.json')
+review_path=Path('docs/release/NOC-138A/PRODUCTION-BLOCKERS.json')
+if not review_path.exists():
+    review_path=Path('docs/release/NOC-138/PRODUCTION-BLOCKERS.json')
 if not review_path.exists():
     review_path=Path('docs/release/NOC-120/REMAINING-BLOCKERS.json')
 record = {
