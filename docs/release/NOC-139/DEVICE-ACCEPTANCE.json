@@ -1,0 +1,35 @@
+{
+  "scope": "Operator-controlled private evidence template; no credentials, subscriber identifiers or actual addresses in public artifacts",
+  "status": "NOT TESTED",
+  "model": null,
+  "hardware_revision": null,
+  "firmware_full_build": null,
+  "role": null,
+  "approved_asset_reference": null,
+  "tower_reference": null,
+  "authorization_reference": null,
+  "reviewer": null,
+  "reviewed_at": null,
+  "protocol": null,
+  "ports": [],
+  "permission_names": [],
+  "public_ca_fingerprint": null,
+  "official_contract_url": null,
+  "official_contract_sha256": null,
+  "mib_module_revisions": [],
+  "poll_interval_seconds": 300,
+  "timeout_seconds": null,
+  "metrics": [
+    {
+      "name": null,
+      "value": null,
+      "unit": null,
+      "observed_at": null,
+      "vendor_comparison": null,
+      "result": "NOT TESTED"
+    }
+  ],
+  "negative_tests": [],
+  "recovery_evidence": null,
+  "stop_and_revoke_procedure": null
+}

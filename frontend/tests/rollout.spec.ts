@@ -44,3 +44,21 @@ for(const theme of ['dark','light'])test(`every canonical route retains landmark
  }
  await context.close()
 })
+
+test('readiness remains private, read-only and distinct from live acceptance',async({page})=>{
+ await signIn(page)
+ const writes:string[]=[];page.on('request',r=>{if(r.url().includes('/integrations/readiness')&&r.method()!=='GET')writes.push(r.method())})
+ await page.goto('/?workspace=settings')
+ const panel=page.getByRole('region',{name:'Hardware and integration readiness',exact:true})
+ await expect(panel.getByRole('table')).toBeVisible()
+ await expect(panel).toContainText('Production NO-GO')
+ await panel.getByLabel('Search loaded rows',{exact:true}).fill('Wave')
+ await expect(panel.getByRole('row').filter({hasText:'Ubiquiti Wave'})).toContainText('BLOCKED')
+ await panel.locator('summary').first().click()
+ await expect(panel).toContainText('Not verified')
+ for(const width of [390,1024,1920]){
+  await page.setViewportSize({width,height:844})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+ }
+ expect(writes).toEqual([])
+})

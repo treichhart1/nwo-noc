@@ -1,0 +1,748 @@
+{
+  "schema_version": "noc139-readiness-v1",
+  "reviewed_on": "2026-12-04",
+  "production_decision": "NO-GO",
+  "scope": "Offline software contracts and configuration declarations only. No live certification or activation.",
+  "integrations": [
+    {
+      "id": "mikrotik-native",
+      "name": "MikroTik API-SSL",
+      "device_types": [
+        "CCR1036",
+        "CCR2116",
+        "RB5009",
+        "hEX/RB960",
+        "CHR",
+        "CRS running RouterOS"
+      ],
+      "protocol": "API-SSL TCP8729",
+      "required_version": "RouterOS6.43+ or7 protocol; exact supported secure build required",
+      "supported_metrics": [
+        "cpu_percent",
+        "ram_percent",
+        "uptime_seconds",
+        "interfaces.rx_bytes",
+        "interfaces.tx_bytes",
+        "interfaces.rx_errors",
+        "interfaces.tx_errors",
+        "interfaces.rx_drops",
+        "interfaces.tx_drops",
+        "ospf_neighbors",
+        "temperature_c (verified units only)"
+      ],
+      "missing_capabilities": [
+        "BGP peers not allowlisted",
+        "SwOS unsupported",
+        "CHR/hardware sensors not assumed present"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_mikrotik_native.py",
+        "test_mikrotik_advanced.py",
+        "test_monitoring_reliability.py"
+      ],
+      "implementation": "app/integrations/mikrotik_native.py",
+      "official_references": [
+        "https://manual.mikrotik.com/docs/developer-guides/api/",
+        "https://manual.mikrotik.com/docs/developer-guides/rest-api/"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ]
+    },
+    {
+      "id": "mikrotik-rest",
+      "name": "MikroTik REST",
+      "device_types": [
+        "RouterOS7 devices"
+      ],
+      "protocol": "HTTPS REST fixed GET paths",
+      "required_version": "RouterOS7 only;7.25/7.26 manual policy requires read,api,rest-api",
+      "supported_metrics": [
+        "cpu_percent",
+        "ram_percent",
+        "uptime_seconds",
+        "interfaces.rx_bytes",
+        "interfaces.tx_bytes",
+        "interfaces.rx_errors",
+        "interfaces.tx_errors",
+        "interfaces.rx_drops",
+        "interfaces.tx_drops",
+        "ospf_neighbors",
+        "temperature_c (verified units only)"
+      ],
+      "missing_capabilities": [
+        "RouterOS6 REST unsupported",
+        "BGP and advanced native-only resources not implied by base REST"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_read_only_integrations_postgres.py"
+      ],
+      "implementation": "app/integrations/mikrotik.py",
+      "official_references": [
+        "https://manual.mikrotik.com/docs/developer-guides/api/",
+        "https://manual.mikrotik.com/docs/developer-guides/rest-api/"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ]
+    },
+    {
+      "id": "mikrotik-advanced",
+      "name": "MikroTik optional hardware/IPAM",
+      "device_types": [
+        "CRS RouterOS",
+        "netPower",
+        "RB5009",
+        "RB960",
+        "supported RouterOS routers"
+      ],
+      "protocol": "Fixed native reads and explicit one-shot interface monitor",
+      "required_version": "Exact RouterOS build,interface IDs and sensor units required",
+      "supported_metrics": [
+        "optical TX/RX dBm",
+        "SFP temperature/voltage",
+        "PoE output V/mA/W",
+        "health name/value/type",
+        "WireGuard handshake age/rx/tx",
+        "OSPF state",
+        "route/IPAM observations"
+      ],
+      "missing_capabilities": [
+        "Handshake is not tunnel reachability",
+        "No total switch input power or full hardware-offload accounting",
+        "No private/preshared keys or PPP credentials"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_mikrotik_advanced.py",
+        "test_cellular_postgres.py"
+      ],
+      "implementation": "app/integrations/mikrotik_advanced.py",
+      "official_references": [
+        "https://manual.mikrotik.com/docs/developer-guides/api/",
+        "https://manual.mikrotik.com/docs/developer-guides/rest-api/"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ]
+    },
+    {
+      "id": "mikrotik-cellular",
+      "name": "MikroTik LTE/5G",
+      "device_types": [
+        "LtAP mini",
+        "Chateau LTE/5G",
+        "LHG LTE/5G",
+        "SXT LTE",
+        "ATL LTE/5G"
+      ],
+      "protocol": "Sanitized recorded evidence; native monitor deliberately denied",
+      "required_version": "Exact modem/build plus source-minimized contract needed",
+      "supported_metrics": [
+        "recorded LTE RSRP/RSRQ/RSSI/SINR",
+        "explicit recorded cell/carrier/uptime"
+      ],
+      "missing_capabilities": [
+        "Native LTE monitor risks IMSI/ICCID/IMEI",
+        "No inferred NR/gNodeB,NSA/SA or antenna location",
+        "No native cellular polling authorization"
+      ],
+      "classification": "BLOCKED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_mikrotik_advanced.py",
+        "test_cellular_postgres.py"
+      ],
+      "implementation": "app/integrations/mikrotik_advanced.py",
+      "official_references": [
+        "https://manual.mikrotik.com/docs/mobile-networking/lte-5g/"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ]
+    },
+    {
+      "id": "airmax",
+      "name": "Ubiquiti airMAX",
+      "device_types": [
+        "Rocket Prism Gen2 AC",
+        "airMAX AC subscriber"
+      ],
+      "protocol": "Explicit mapped SNMPv3 authPriv GET",
+      "required_version": "Official exact firmware MIB and confirmed authPriv support required",
+      "supported_metrics": [],
+      "missing_capabilities": [
+        "Station count not in airMAX profile",
+        "Missing GPS/throughput mapping remains unavailable",
+        "No inherited Wave/airFiber mappings",
+        "Modulation is not an airMAX AC profile field; do not infer it from rate"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_radio_snmp.py",
+        "test_radio_postgres.py"
+      ],
+      "implementation": "app/integrations/radio_snmp.py",
+      "official_references": [
+        "https://techspecs.ui.com/uisp/wireless"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "capability_profile": "airmax-ac-mib-v1"
+    },
+    {
+      "id": "airfiber5xhd",
+      "name": "Ubiquiti airFiber5XHD",
+      "device_types": [
+        "AF5XHD"
+      ],
+      "protocol": "No model-certified native profile",
+      "required_version": "Exact secure protocol and official firmware/MIB needed",
+      "supported_metrics": [],
+      "missing_capabilities": [
+        "No certified AF5XHD mapping",
+        "UISP explicit-unit projection is not native hardware certification"
+      ],
+      "classification": "BLOCKED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_uisp_rf.py"
+      ],
+      "implementation": "app/integrations/uisp_rf.py",
+      "official_references": [
+        "https://techspecs.ui.com/uisp/wireless"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ]
+    },
+    {
+      "id": "af11",
+      "name": "Ubiquiti AF11",
+      "device_types": [
+        "airFiber11GHz"
+      ],
+      "protocol": "No AF11 native profile in the current closed microwave model",
+      "required_version": "Exact model/build,secure protocol,MIB/carrier table required",
+      "supported_metrics": [],
+      "missing_capabilities": [
+        "Racom/Aviat normalization must not be represented as AF11 support"
+      ],
+      "classification": "BLOCKED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_microwave.py"
+      ],
+      "implementation": "app/services/microwave_model.py",
+      "official_references": [
+        "https://techspecs.ui.com/uisp/wireless"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ]
+    },
+    {
+      "id": "wave",
+      "name": "Ubiquiti Wave",
+      "device_types": [
+        "Wave LR",
+        "Wave Pro",
+        "Wave Nano/AP/AP Micro/AP Gen2/Pico",
+        "AF60/LR/XR"
+      ],
+      "protocol": "Recorded synthetic architecture only; no native verified contract",
+      "required_version": "Official firmware-specific UBNT/UI-AF60 MIB modules/imports and secure protocol required",
+      "supported_metrics": [],
+      "missing_capabilities": [
+        "Official archive403 history retained",
+        "No invented OIDs or undocumented UISP fields",
+        "No insecure SNMP community fallback"
+      ],
+      "classification": "BLOCKED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_wave_evidence.py",
+        "test_wave_postgres.py"
+      ],
+      "implementation": "app/services/wave_evidence.py",
+      "official_references": [
+        "https://techspecs.ui.com/uisp/60ghz-wireless/wave-pro"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ]
+    },
+    {
+      "id": "cambium",
+      "name": "Cambium ePMP",
+      "device_types": [
+        "Force4600C subscriber module",
+        "ePMP AP/SM models individually reviewed"
+      ],
+      "protocol": "Explicit mapped SNMPv3 authPriv GET",
+      "required_version": "Exact firmware/MIB,role and approved authPriv contract required",
+      "supported_metrics": [],
+      "missing_capabilities": [
+        "AFC status is not collected by current profile",
+        "Do not infer AP mode from Force4600C name",
+        "No AFC changes; review FSB9098 separately"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_radio_snmp.py",
+        "test_radio_postgres.py"
+      ],
+      "implementation": "app/integrations/radio_snmp.py",
+      "official_references": [
+        "https://www.cambiumnetworks.com/support/field-service-bulletins/fsb9098/"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "capability_profile": "epmp-4600-mib-v1"
+    },
+    {
+      "id": "racom",
+      "name": "RACOM RAy3",
+      "device_types": [
+        "RAy3 11GHz exact revision"
+      ],
+      "protocol": "Typed export/SNMPv3 mapping foundation; documented legacy SNMP conflicts with required security",
+      "required_version": "Official RAy3 SNMP guide listsv1/v2c; require vendor proof of a secure path",
+      "supported_metrics": [],
+      "missing_capabilities": [
+        "Current cited manual does not establish authPriv",
+        "No automatic SNMPv1/v2c downgrade",
+        "Exact MIB,units,carrier indexes and secure transport remain blocked"
+      ],
+      "classification": "BLOCKED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_microwave.py",
+        "test_microwave_postgres.py"
+      ],
+      "implementation": "app/integrations/microwave_snmp.py",
+      "official_references": [
+        "https://www.racom.eu/eng/products/m/ray/app/snmp-ray3/ray3.html"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "capability_profile": "microwave"
+    },
+    {
+      "id": "aviat",
+      "name": "Aviat microwave",
+      "device_types": [
+        "Exact Aviat11GHz model,not frequency alone"
+      ],
+      "protocol": "Explicit mapped SNMPv3 authPriv GET",
+      "required_version": "Exact model/build,feature license and official MIB required",
+      "supported_metrics": [],
+      "missing_capabilities": [
+        "WTM4000 datasheet describes SNMPv3 as option,not universal",
+        "Other Aviat models cannot inherit WTM compatibility"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_microwave.py",
+        "test_microwave_postgres.py"
+      ],
+      "implementation": "app/integrations/microwave_snmp.py",
+      "official_references": [
+        "https://aviat-store.aviatnetworks.com/amfile/file/download/file/299/product/21170/"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "capability_profile": "microwave"
+    },
+    {
+      "id": "uisp",
+      "name": "UISP Network",
+      "device_types": [
+        "Installed UISP Network console"
+      ],
+      "protocol": "HTTPS GET allowlist",
+      "required_version": "Verify installed console /api-docs/ schema against existing /nms/api/v2.1 contract",
+      "supported_metrics": [
+        "inventory/sites/links/sectors",
+        "explicit-unit RF fields only"
+      ],
+      "missing_capabilities": [
+        "No inferred units or Wave-specific undocumented fields",
+        "No native connection tested"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_uisp_rf.py",
+        "test_uisp_rf_collection.py",
+        "test_read_only_integrations_postgres.py"
+      ],
+      "implementation": "app/integrations/uisp.py",
+      "official_references": [
+        "https://help.uisp.com/hc/en-us/articles/22590956856087-UISP-CRM-API-Usage"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ]
+    },
+    {
+      "id": "powercode",
+      "name": "Powercode",
+      "device_types": [
+        "Installed platform/API version required"
+      ],
+      "protocol": "Provider-independent synthetic sync and provisioning contracts only",
+      "required_version": "Installed official API schema/auth/paging/idempotency required",
+      "supported_metrics": [
+        "synthetic customer/service/package sync",
+        "reviewed service/tower associations",
+        "approved provisioning previews/history"
+      ],
+      "missing_capabilities": [
+        "No verified native endpoint/authentication",
+        "No native account creation,activation,billing or cancellation executor"
+      ],
+      "classification": "BLOCKED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_powercode_integration.py",
+        "test_powercode_customers.py"
+      ],
+      "implementation": "app/customers/powercode_service.py",
+      "official_references": [
+        "https://powercode.com/"
+      ],
+      "security_requirements": [
+        "Explicit device/provider authorization and endpoint allowlist",
+        "Verified TLS or documented SNMPv3 authPriv; no insecure fallback",
+        "Read-only equipment credentials; no configuration writes",
+        "Private administration and encrypted credentials; no secrets in evidence"
+      ],
+      "operator_actions": [
+        "Supply official installed-version API/authentication/schema documentation and sanitized fixtures",
+        "Review paging, full/incremental completeness, stable identifiers and status meanings",
+        "Keep native connection and all external account/service/billing operations disabled",
+        "Review exact provisioning preview, duplicate evidence and separate activation authorization"
+      ]
+    },
+    {
+      "id": "twilio",
+      "name": "Twilio",
+      "device_types": [
+        "Twilio"
+      ],
+      "protocol": "Approved HTTPS API; native request-signature callbacks",
+      "required_version": "Installed provider/server contract and operator-owned sender/workspace required",
+      "supported_metrics": [
+        "submission",
+        "delivery events",
+        "STOP suppression",
+        "reconciliation"
+      ],
+      "missing_capabilities": [
+        "Sender registration and real callback acceptance required"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_sms_providers.py"
+      ],
+      "implementation": "app/notifications/sms_transport.py",
+      "official_references": [
+        "https://www.twilio.com/docs/usage/security"
+      ],
+      "security_requirements": [
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
+      ],
+      "operator_actions": [
+        "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
+        "Store credentials through existing encrypted administration; configure callback verification where supported",
+        "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
+        "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
+      ]
+    },
+    {
+      "id": "telnyx",
+      "name": "Telnyx",
+      "device_types": [
+        "Telnyx"
+      ],
+      "protocol": "Approved HTTPS API; Ed25519 timestamped callbacks",
+      "required_version": "Installed provider/server contract and operator-owned sender/workspace required",
+      "supported_metrics": [
+        "submission",
+        "delivery events",
+        "STOP suppression",
+        "reconciliation"
+      ],
+      "missing_capabilities": [
+        "Provider profile/sender approval and native callback acceptance required"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_sms_providers.py"
+      ],
+      "implementation": "app/notifications/sms_transport.py",
+      "official_references": [
+        "https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks"
+      ],
+      "security_requirements": [
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
+      ],
+      "operator_actions": [
+        "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
+        "Store credentials through existing encrypted administration; configure callback verification where supported",
+        "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
+        "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
+      ]
+    },
+    {
+      "id": "slack",
+      "name": "Slack",
+      "device_types": [
+        "Slack"
+      ],
+      "protocol": "Approved incoming webhook or chat.postMessage; signed interactions",
+      "required_version": "Installed provider/server contract and operator-owned sender/workspace required",
+      "supported_metrics": [
+        "submission",
+        "bot thread IDs",
+        "rate-limit scheduling",
+        "restricted interactions"
+      ],
+      "missing_capabilities": [
+        "Webhook does not provide bot thread capabilities",
+        "Workspace/channel/user mapping acceptance required"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_slack_native.py"
+      ],
+      "implementation": "app/notifications/slack_transport.py",
+      "official_references": [
+        "https://api.slack.com/authentication/verifying-requests-from-slack"
+      ],
+      "security_requirements": [
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
+      ],
+      "operator_actions": [
+        "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
+        "Store credentials through existing encrypted administration; configure callback verification where supported",
+        "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
+        "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
+      ]
+    },
+    {
+      "id": "sendgrid",
+      "name": "SendGrid",
+      "device_types": [
+        "SendGrid"
+      ],
+      "protocol": "Approved HTTPS Mail Send; authenticated Event Webhook",
+      "required_version": "Installed provider/server contract and operator-owned sender/workspace required",
+      "supported_metrics": [
+        "accepted",
+        "delivered/bounce/complaint/unsubscribe events"
+      ],
+      "missing_capabilities": [
+        "Domain identity/DKIM/SPF/DMARC and event key acceptance required"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_email_native.py"
+      ],
+      "implementation": "app/notifications/email_transport.py",
+      "official_references": [
+        "https://www.twilio.com/docs/sendgrid/for-developers/tracking-events/getting-started-event-webhook-security-features"
+      ],
+      "security_requirements": [
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
+      ],
+      "operator_actions": [
+        "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
+        "Store credentials through existing encrypted administration; configure callback verification where supported",
+        "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
+        "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
+      ]
+    },
+    {
+      "id": "smtp",
+      "name": "Authenticated SMTP",
+      "device_types": [
+        "Authenticated SMTP"
+      ],
+      "protocol": "Allowlisted implicit TLS or mandatory STARTTLS",
+      "required_version": "Installed provider/server contract and operator-owned sender/workspace required",
+      "supported_metrics": [
+        "SMTP acceptance",
+        "stable Message-ID",
+        "ambiguous acceptance quarantine"
+      ],
+      "missing_capabilities": [
+        "SMTP acceptance is not final delivery",
+        "No automatic bounce/complaint receipt fabrication"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_email_native.py"
+      ],
+      "implementation": "app/notifications/email_transport.py",
+      "official_references": [
+        "https://www.rfc-editor.org/rfc/rfc8314"
+      ],
+      "security_requirements": [
+        "Native delivery disabled until separate provider/channel authorization",
+        "Explicit approved TLS endpoint and certificate/hostname verification",
+        "Minimum necessary provider scopes, owned sender/channel and verified recipient eligibility",
+        "Native authenticated callbacks where supported; replay and ownership checks",
+        "Encrypted credentials, independent approvals, suppression, budget controls and ambiguous-acceptance quarantine"
+      ],
+      "operator_actions": [
+        "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
+        "Store credentials through existing encrypted administration; configure callback verification where supported",
+        "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
+        "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
+      ]
+    }
+  ]
+}
