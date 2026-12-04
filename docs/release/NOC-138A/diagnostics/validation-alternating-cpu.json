@@ -1,0 +1,78 @@
+{
+  "status": "NOT TESTED",
+  "scope": "Alternating same-interpreter/package fixture microdiagnostics, not capacity acceptance; no database or storage workload",
+  "records": [
+    {
+      "repeat": 1,
+      "version": "before",
+      "scope": "Single-thread diagnostic only, not scheduler or durable acceptance;300synthetic values repeatedly normalized",
+      "profiling": false,
+      "normalizations": 30000,
+      "cpu_seconds": 1.986470668,
+      "functions": []
+    },
+    {
+      "repeat": 1,
+      "version": "after",
+      "scope": "Single-thread diagnostic only, not scheduler or durable acceptance;300synthetic values repeatedly normalized",
+      "profiling": false,
+      "normalizations": 30000,
+      "cpu_seconds": 1.3885229089999997,
+      "functions": []
+    },
+    {
+      "repeat": 2,
+      "version": "before",
+      "scope": "Single-thread diagnostic only, not scheduler or durable acceptance;300synthetic values repeatedly normalized",
+      "profiling": false,
+      "normalizations": 30000,
+      "cpu_seconds": 1.9462182970000002,
+      "functions": []
+    },
+    {
+      "repeat": 2,
+      "version": "after",
+      "scope": "Single-thread diagnostic only, not scheduler or durable acceptance;300synthetic values repeatedly normalized",
+      "profiling": false,
+      "normalizations": 30000,
+      "cpu_seconds": 1.394805735,
+      "functions": []
+    },
+    {
+      "repeat": 3,
+      "version": "before",
+      "scope": "Single-thread diagnostic only, not scheduler or durable acceptance;300synthetic values repeatedly normalized",
+      "profiling": false,
+      "normalizations": 30000,
+      "cpu_seconds": 2.0070834939999997,
+      "functions": []
+    },
+    {
+      "repeat": 3,
+      "version": "after",
+      "scope": "Single-thread diagnostic only, not scheduler or durable acceptance;300synthetic values repeatedly normalized",
+      "profiling": false,
+      "normalizations": 30000,
+      "cpu_seconds": 1.3874594050000002,
+      "functions": []
+    },
+    {
+      "repeat": 4,
+      "version": "before",
+      "scope": "Single-thread diagnostic only, not scheduler or durable acceptance;300synthetic values repeatedly normalized",
+      "profiling": false,
+      "normalizations": 30000,
+      "cpu_seconds": 1.983546376,
+      "functions": []
+    },
+    {
+      "repeat": 4,
+      "version": "after",
+      "scope": "Single-thread diagnostic only, not scheduler or durable acceptance;300synthetic values repeatedly normalized",
+      "profiling": false,
+      "normalizations": 30000,
+      "cpu_seconds": 1.3766150050000001,
+      "functions": []
+    }
+  ]
+}

@@ -59,17 +59,23 @@ class RadioObservation(BaseModel):
     @model_validator(mode='after')
     def provenance(self):
         import math
+        # Snapshot schema metadata for this validation only. Re-entering the
+        # Pydantic descriptor for every value adds work proportional to history.
+        # No observation, decision or metadata is cached between validations.
+        metric_fields = RadioMetrics.model_fields
+        counter_fields = RadioCounters.model_fields
+        scales = {'hz': 1e-6, 'khz': .001, 'bits_per_second': 1e-6, 'kbps': .001, 'centiseconds': .01}
         if PROFILES[self.profile] != self.vendor:
             raise ValueError('Vendor/profile mismatch')
         if self.source_kind == 'snmpv3_read_only' and (self.timestamp_basis != 'collector_receipt' or self.observed_at != self.received_at):
             raise ValueError('SNMP observations require collector receipt time')
-        fields = set(RadioMetrics.model_fields) | set(RadioCounters.model_fields) | set(ENUMS)
+        fields = set(metric_fields) | set(counter_fields) | set(ENUMS)
         if set(self.original_units) != set(self.original_values):
             raise ValueError('Original telemetry units required')
         if set(self.unavailable) - fields or set(self.original_values) - fields:
             raise ValueError('Unknown telemetry field')
         for name in fields:
-            value = getattr(self.measurements, name) if name in RadioMetrics.model_fields else getattr(self.counters, name) if name in RadioCounters.model_fields else getattr(self, name)
+            value = getattr(self.measurements, name) if name in metric_fields else getattr(self.counters, name) if name in counter_fields else getattr(self, name)
             if value is None and name not in self.unavailable or value is not None and name in self.unavailable:
                 raise ValueError('Availability conflicts with telemetry')
             if name in self.original_values:
@@ -83,10 +89,9 @@ class RadioObservation(BaseModel):
                     try: finite = isinstance(original, (int, float)) and math.isfinite(original)
                     except OverflowError: finite = False
                     if not finite: raise ValueError('Original telemetry must be finite numeric')
-                    if name in RadioCounters.model_fields or name in {'subscriber_count', 'mcs_index'}:
+                    if name in counter_fields or name in {'subscriber_count', 'mcs_index'}:
                         if self.original_units[name] != 'count' or original != value:
                             raise ValueError('Original counter/count mismatch')
-                    scales = {'hz': 1e-6, 'khz': .001, 'bits_per_second': 1e-6, 'kbps': .001, 'centiseconds': .01}
                     if not math.isclose(original * scales.get(self.original_units[name], 1), value, rel_tol=1e-12):
                         raise ValueError('Original/normalized telemetry mismatch')
         return self

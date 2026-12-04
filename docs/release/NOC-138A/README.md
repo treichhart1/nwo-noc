@@ -42,6 +42,8 @@ Local Docker volumes are overlay, not qualified ext4; local sampled timing is di
 
 ## Results and remaining gates
 
+See [ROOT-CAUSE.md](ROOT-CAUSE.md) for the executed first-candidate failures977/978,the growing validator CPU cost,controlled metadata optimization,all repeat measurements and remaining storage uncertainty. Full failed CI artifacts are retained in attempts/. This candidate does not cache or omit historical telemetry. Final post-correction results must be reconciled in [PR144](https://github.com/treichhart1/nwo-noc/pull/144).
+
 Executed local regression evidence: backend unit suite1736passed/1209skipped (database-dependent cases require their separate PostgreSQL job); latest focused actual PostgreSQL differential/reliability/diagnostic suite103passed. Required static analysis passes; Bandit retains76reviewed results,zero unreviewed andzero HIGH. These functional checks do not establish performance acceptance. CI explicitly includes the new differential and diagnostic tests in its PostgreSQL regression job. No advisory suppression or static-analysis waiver was added.
 
 Initial candidatec048c91 push975/PR976 independently passed Python/npm vulnerability audits but their dependency jobs failed retrieving pinned historical NOC119 artifacts with HTTP503. The original archive remains available and its independently retrieved SHA256matches6db763a917fd36ac58cd467e425e9b6103b72e2fa2661e8ba4fd8082568f9a50. A bounded read-only download helper retries only429/5xx/timeouts, never403/404 or content/digest failures. Partial downloads cannot become evidence; existing files are not overwritten. All existing pinned archive hashes and historical failure assertions remain unchanged. Original workflow outcomes remain in the PR ledger.

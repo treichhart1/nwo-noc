@@ -313,6 +313,7 @@ jobs:
             tests/test_monitoring_reliability.py \
             tests/test_monitoring_snapshot_equivalence.py \
             tests/test_monitoring_diagnostics.py \
+            tests/test_rf_validation_equivalence.py \
             tests/test_mikrotik_native.py \
             tests/test_release_combined_postgres.py \
             tests/test_final_release_security.py \

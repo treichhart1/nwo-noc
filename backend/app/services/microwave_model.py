@@ -56,10 +56,11 @@ class CarrierObservation(Closed):
 
     @model_validator(mode='after')
     def availability(self):
-        fields = set(CarrierMetrics.model_fields) | {'radio_status','modulation','adaptive_modulation','errors'} | {f'alarm_{a}' for a in ALARMS}
+        metric_fields = CarrierMetrics.model_fields
+        fields = set(metric_fields) | {'radio_status','modulation','adaptive_modulation','errors'} | {f'alarm_{a}' for a in ALARMS}
         if set(self.alarms)-ALARMS or set(self.unavailable)-fields: raise ValueError('Unknown carrier field')
         for field in fields:
-            value = getattr(self.measurements,field) if field in CarrierMetrics.model_fields else self.alarms.get(field[6:]) if field.startswith('alarm_') else getattr(self,field)
+            value = getattr(self.measurements,field) if field in metric_fields else self.alarms.get(field[6:]) if field.startswith('alarm_') else getattr(self,field)
             if (value is None) != (field in self.unavailable): raise ValueError('Carrier availability mismatch')
         return self
 
@@ -97,21 +98,25 @@ class MicrowaveObservation(Closed):
     @model_validator(mode='after')
     def provenance(self):
         import re
+        # Per-validation metadata only; keep every provenance/availability check.
+        link_metric_fields = LinkMetrics.model_fields
+        carrier_metric_fields = CarrierMetrics.model_fields
+        carrier_fields = set(carrier_metric_fields)|{'radio_status','modulation','adaptive_modulation','errors'}|{f'alarm_{a}' for a in ALARMS}
         if PROFILES[self.profile]!=self.vendor: raise ValueError('Microwave vendor/profile mismatch')
         if self.profile=='racom-ray3-mib-v1' and len(self.carriers)>2: raise ValueError('Ray3 contract supports at most two explicit channels')
         if any(not re.fullmatch(r'c[1-8]',key) for key in self.carriers): raise ValueError('Invalid carrier identifier')
         if self.source_kind=='snmpv3_read_only' and (self.timestamp_basis!='collector_receipt' or self.observed_at!=self.received_at): raise ValueError('Invalid receipt timestamp')
         if self.source_kind=='synthetic_export' and self.timestamp_basis!='source_export': raise ValueError('Invalid source timestamp')
-        link_fields=set(LinkMetrics.model_fields)|{'ethernet_status','firmware_version','hardware_id'}
+        link_fields=set(link_metric_fields)|{'ethernet_status','firmware_version','hardware_id'}
         if set(self.unavailable)-link_fields: raise ValueError('Unknown link field')
         values={}
         for name in link_fields:
-            value=getattr(self.measurements,name) if name in LinkMetrics.model_fields else getattr(self,name)
+            value=getattr(self.measurements,name) if name in link_metric_fields else getattr(self,name)
             if (value is None)!=(name in self.unavailable): raise ValueError('Link availability mismatch')
             values[f'link.{name}']=value
         for key,carrier in self.carriers.items():
-            for name in set(CarrierMetrics.model_fields)|{'radio_status','modulation','adaptive_modulation','errors'}|{f'alarm_{a}' for a in ALARMS}:
-                value=getattr(carrier.measurements,name) if name in CarrierMetrics.model_fields else carrier.alarms.get(name[6:]) if name.startswith('alarm_') else getattr(carrier,name)
+            for name in carrier_fields:
+                value=getattr(carrier.measurements,name) if name in carrier_metric_fields else carrier.alarms.get(name[6:]) if name.startswith('alarm_') else getattr(carrier,name)
                 values[f'{key}.{name}']=value
         if set(self.original_values)!=set(self.original_units) or set(self.original_values)-set(values): raise ValueError('Unknown original fields or missing units')
         for key,original in self.original_values.items():

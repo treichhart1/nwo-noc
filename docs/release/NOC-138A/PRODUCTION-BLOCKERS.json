@@ -1,7 +1,7 @@
 {
   "baseline": "415125e94cba15d9d720229d99d4405f17f02c18",
   "decision": "NO-GO",
-  "execution_ledger": "Exact final SHA-specific draft PR ledger and per-workflow readiness artifacts reconcile candidate execution; historical failures are never erased.",
+  "execution_ledger": "https://github.com/treichhart1/nwo-noc/pull/144 \u2014 exact final source push AND PR conclusions; historical failures retained",
   "allowed_statuses": [
     "PASS",
     "FAIL",
@@ -182,7 +182,7 @@
       "id": "Monitoring soak",
       "status": "FAIL",
       "category": "software_acceptance",
-      "evidence": "Baseline973: strict18 max8.710s,soak60 max16.721s/1slow;974 strict18 max20.366s/3slow,soak not executed. All measurements retained. Candidate requires final exact-SHA push AND PR evidence.",
+      "evidence": "Baseline973/974 failures retained. Candidateea577010: run977 strict18 max11.822s PASS;soak60 max32.467s/25slow FAIL. Run978 strict18 max10.771s PASS;soak60 max16.411s/10slow FAIL. Both60000samples/receipts preserved;11jobs pass/2fail each. All profiles/journals retained. Validator metadata optimization requires fresh independent final qualification;NO-GO.",
       "operator_action": "Require both final independent workflows:18 standard and60 real-clock rounds each,all<=15s,60000soak samples/receipts,original resources/durability and zero backlogs/leaks. Keep FAIL/NO-GO for any missed round."
     }
   ]

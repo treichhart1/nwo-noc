@@ -66,7 +66,10 @@ def state(db):
 @pytest.mark.parametrize('vendor',['Ubiquiti','Cambium','Racom','Aviat','MikroTik'])
 @pytest.mark.parametrize('mode',['normal','weak','timeout','stale','missing','invalid'])
 def test_complete_poll_transaction_matches_accepted_baseline(postgres_db,isolated,tmp_path,legacy_execute,vendor,mode):
-    db=postgres_db
+    compare_transactions(postgres_db,tmp_path,legacy_execute,vendor,mode)
+
+
+def compare_transactions(db,tmp_path,legacy_execute,vendor,mode,*,round_count=6,collector=None):
     device,job=setup(db,mode,vendor)
     if vendor in {'Racom','Aviat'}:
         a=Site(name='Synthetic A',site_type='pop');z=Site(name='Synthetic Z',site_type='pop')
@@ -80,12 +83,13 @@ def test_complete_poll_transaction_matches_accepted_baseline(postgres_db,isolate
     for index,execute in enumerate((legacy_execute,scheduler.execute)):
         savepoint=db.begin_nested()
         try:
-            for n in range(6):
+            for n in range(round_count):
                 row=db.get(MonitoringJob,key)
                 row.fixture={'mode':mode if n<3 else 'normal','latency_ms':0}
-                at=NOW+timedelta(seconds=n*30)
+                at=NOW+timedelta(seconds=n*30+(600 if round_count==60 and n>=40 else 0))
                 pair=scheduler.claim(db,'differential',now=at,limit=1)[0]
-                result=execute(db,*pair,now=at,spool_dir=tmp_path/str(index))
+                options={} if collector is None else {'collector':lambda session,job,now:collector(session,job,now,n)}
+                result=execute(db,*pair,now=at,spool_dir=tmp_path/str(index),**options)
                 db.flush()
                 if result.get('spool_slot'):
                     scheduler.spool.acknowledge(tmp_path/str(index),result['spool_key'],result['spool_slot'])
@@ -94,6 +98,24 @@ def test_complete_poll_transaction_matches_accepted_baseline(postgres_db,isolate
             savepoint.rollback()
             db.expunge_all()
     assert outcomes[0]==outcomes[1]
+
+
+@pytest.mark.parametrize('vendor',['Ubiquiti','Cambium','Racom','Aviat','MikroTik'])
+def test_sixty_rounds_preserve_uptime_context_and_gap_resets(postgres_db,isolated,tmp_path,legacy_execute,vendor):
+    def collector(db,job,now,n):
+        value=scheduler.collect(db,job,now).model_copy(deep=True)
+        uptime=float(1000+n*30 if n<30 else (n-30)*30)
+        if value.format=='mikrotik':
+            value.payload['uptime_seconds']=uptime
+        else:
+            value.payload['measurements']['uptime_seconds']=uptime
+            value.payload['unavailable'].pop('uptime_seconds',None)
+            field='link.uptime_seconds' if value.format=='microwave' else 'uptime_seconds'
+            value.payload['original_values'][field]=uptime
+            value.payload['original_units'][field]='seconds'
+            if n>=20:value.payload['mapping_digest']=('1' if n<45 else '2')*64
+        return value
+    compare_transactions(postgres_db,tmp_path,legacy_execute,vendor,'weak',round_count=60,collector=collector)
 
 
 @pytest.mark.parametrize('recent',[False,True])
