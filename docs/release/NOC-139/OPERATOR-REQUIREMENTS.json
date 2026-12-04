@@ -1,0 +1,286 @@
+{
+  "scope": "No live acceptance performed; secret-free evidence requests only",
+  "statuses": [
+    "PASS",
+    "FAIL",
+    "BLOCKED",
+    "NOT TESTED",
+    "OPERATOR ACTION REQUIRED"
+  ],
+  "integrations": [
+    {
+      "id": "mikrotik-native",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "BGP peers not allowlisted",
+        "SwOS unsupported",
+        "CHR/hardware sensors not assumed present"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "mikrotik-rest",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "RouterOS6 REST unsupported",
+        "BGP and advanced native-only resources not implied by base REST"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "mikrotik-advanced",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "Handshake is not tunnel reachability",
+        "No total switch input power or full hardware-offload accounting",
+        "No private/preshared keys or PPP credentials"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "mikrotik-cellular",
+      "status": "BLOCKED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "Native LTE monitor risks IMSI/ICCID/IMEI",
+        "No inferred NR/gNodeB,NSA/SA or antenna location",
+        "No native cellular polling authorization"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "airmax",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "Station count not in airMAX profile",
+        "Missing GPS/throughput mapping remains unavailable",
+        "No inherited Wave/airFiber mappings",
+        "Modulation is not an airMAX AC profile field; do not infer it from rate"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "airfiber5xhd",
+      "status": "BLOCKED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "No certified AF5XHD mapping",
+        "UISP explicit-unit projection is not native hardware certification"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "af11",
+      "status": "BLOCKED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "Racom/Aviat normalization must not be represented as AF11 support"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "wave",
+      "status": "BLOCKED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "Official archive403 history retained",
+        "No invented OIDs or undocumented UISP fields",
+        "No insecure SNMP community fallback"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "cambium",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "AFC status is not collected by current profile",
+        "Do not infer AP mode from Force4600C name",
+        "No AFC changes; review FSB9098 separately"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "racom",
+      "status": "BLOCKED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "Current cited manual does not establish authPriv",
+        "No automatic SNMPv1/v2c downgrade",
+        "Exact MIB,units,carrier indexes and secure transport remain blocked"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "aviat",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "WTM4000 datasheet describes SNMPv3 as option,not universal",
+        "Other Aviat models cannot inherit WTM compatibility"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "uisp",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Supply exact model/build and official matching MIB/API schema with SHA256",
+        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
+        "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
+      ],
+      "missing_capabilities": [
+        "No inferred units or Wave-specific undocumented fields",
+        "No native connection tested"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "powercode",
+      "status": "BLOCKED",
+      "required_actions": [
+        "Supply official installed-version API/authentication/schema documentation and sanitized fixtures",
+        "Review paging, full/incremental completeness, stable identifiers and status meanings",
+        "Keep native connection and all external account/service/billing operations disabled",
+        "Review exact provisioning preview, duplicate evidence and separate activation authorization"
+      ],
+      "missing_capabilities": [
+        "No verified native endpoint/authentication",
+        "No native account creation,activation,billing or cancellation executor"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "twilio",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
+        "Store credentials through existing encrypted administration; configure callback verification where supported",
+        "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
+        "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
+      ],
+      "missing_capabilities": [
+        "Sender registration and real callback acceptance required"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "telnyx",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
+        "Store credentials through existing encrypted administration; configure callback verification where supported",
+        "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
+        "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
+      ],
+      "missing_capabilities": [
+        "Provider profile/sender approval and native callback acceptance required"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "slack",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
+        "Store credentials through existing encrypted administration; configure callback verification where supported",
+        "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
+        "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
+      ],
+      "missing_capabilities": [
+        "Webhook does not provide bot thread capabilities",
+        "Workspace/channel/user mapping acceptance required"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "sendgrid",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
+        "Store credentials through existing encrypted administration; configure callback verification where supported",
+        "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
+        "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
+      ],
+      "missing_capabilities": [
+        "Domain identity/DKIM/SPF/DMARC and event key acceptance required"
+      ],
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "id": "smtp",
+      "status": "OPERATOR ACTION REQUIRED",
+      "required_actions": [
+        "Verify account/workspace/domain ownership, approved sender/channel and current provider contract",
+        "Store credentials through existing encrypted administration; configure callback verification where supported",
+        "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
+        "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
+      ],
+      "missing_capabilities": [
+        "SMTP acceptance is not final delivery",
+        "No automatic bounce/complaint receipt fabrication"
+      ],
+      "live_acceptance": "NOT TESTED"
+    }
+  ]
+}

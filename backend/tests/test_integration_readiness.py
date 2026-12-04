@@ -1,0 +1,91 @@
+"""Readiness documentation never establishes live acceptance."""
+import importlib
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select, func
+from app.api.deps import current_user
+from app.core.database import get_db
+from app.main import app
+from app.services.integration_readiness import catalog, readiness
+from app.integrations.radio_snmp import CAPABILITIES
+from app.notifications.models import NotificationCredential
+from app.notifications.sms_models import SMSProviderConfig
+from test_rf_postgres_integration import postgres_db
+
+
+def test_catalog_contracts_are_not_certification():
+    data = catalog(); rows = {r['id']: r for r in data['integrations']}
+    assert len(rows) == 18 and data['production_decision'] == 'NO-GO'
+    assert rows['airmax']['supported_metrics'] == sorted(CAPABILITIES['airmax-ac-mib-v1'])
+    assert rows['cambium']['supported_metrics'] == sorted(CAPABILITIES['epmp-4600-mib-v1'])
+    for r in rows.values():
+        assert r['classification'] in {'BLOCKED','OPERATOR ACTION REQUIRED'}
+        assert r['last_verified_connection'] is None and r['live_acceptance'] == 'NOT TESTED'
+        assert not r['activation_authorized_by_this_view'] and r['credentials_stored'] is None
+        assert Path(r['implementation']).is_file()
+        assert all(Path('tests', p).is_file() for p in r['software_evidence'])
+        assert all(u.startswith('https://') for u in r['official_references'])
+    assert all(rows[k]['classification'] == 'BLOCKED' for k in ['wave','af11','mikrotik-cellular'])
+    assert 'BGP' in str(rows['mikrotik-native']['missing_capabilities'])
+
+
+def test_bounded_projections_never_decrypt_or_write():
+    db=Mock(); db.scalars.return_value=['sms.native.twilio']; db.scalar.return_value=None
+    db.execute.side_effect=[[],[SimpleNamespace(name='twilio',last_submission_at=None,last_callback_at=None)],[],Mock(first=lambda:None)]
+    row=next(r for r in readiness(db)['integrations'] if r['id']=='twilio')
+    assert row['credentials_stored'] and row['configuration_status']=='declared_unverified'
+    assert row['last_verified_connection'] is None and row['live_acceptance']=='NOT TESTED'
+    assert 'synthetic' in row['activity_scope']
+    for call in db.execute.call_args_list+db.scalars.call_args_list+db.scalar.call_args_list:
+        sql=str(call.args[0]); assert 'WHERE' in sql
+        assert all(w not in sql for w in ['ciphertext','.config','authorization_reference','last_error'])
+    for op in ['add','delete','commit','flush','rollback']:getattr(db,op).assert_not_called()
+
+
+def test_authentication_and_technician_documentation_only():
+    app.dependency_overrides.clear()
+    assert TestClient(app).get('/api/integrations/readiness').status_code==401
+    db=Mock(); app.dependency_overrides[get_db]=lambda:db
+    app.dependency_overrides[current_user]=lambda:SimpleNamespace(role='technician')
+    try:
+        response=TestClient(app).get('/api/integrations/readiness')
+        assert response.status_code==200
+        assert all(r['configuration_status']=='administrator_review_required' for r in response.json()['integrations'])
+        assert not db.mock_calls
+    finally:app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize('module',['app.customer_status.public_app','app.signup.public_app','app.notifications.sms_gateway','app.notifications.slack_gateway','app.notifications.email_gateway'])
+def test_public_isolation(module):
+    assert TestClient(importlib.import_module(module).app).get('/api/integrations/readiness').status_code==404
+
+
+def test_postgres_no_secret_exposure_or_mutation(postgres_db):
+    db=postgres_db; secret='synthetic-private-canary-never-returned'
+    db.add(NotificationCredential(provider='sms.native.twilio',ciphertext=secret))
+    db.add(SMSProviderConfig(name='twilio',config={'secret':secret},enabled=True,live_authorized=True))
+    db.commit(); before=db.scalar(select(func.count()).select_from(NotificationCredential))
+    result=readiness(db)
+    assert secret not in json.dumps(result,default=str)
+    row=next(r for r in result['integrations'] if r['id']=='twilio')
+    assert row['credentials_stored'] and row['last_verified_connection'] is None
+    assert not row['activation_authorized_by_this_view']
+    assert db.scalar(select(func.count()).select_from(NotificationCredential))==before
+    assert not db.new and not db.dirty and not db.deleted
+
+
+def test_admin_route_uses_sanitized_metadata():
+    db=Mock(); db.scalars.return_value=[]; db.scalar.return_value=None
+    db.execute.side_effect=[[],[],[],Mock(first=lambda:None)]
+    app.dependency_overrides[get_db]=lambda:db
+    app.dependency_overrides[current_user]=lambda:SimpleNamespace(role='admin')
+    try:
+        response=TestClient(app).get('/api/integrations/readiness')
+        assert response.status_code==200
+        assert all(r['configuration_status'] in {'not_configured','declared_unverified'} for r in response.json()['integrations'])
+        db.commit.assert_not_called()
+    finally:app.dependency_overrides.clear()

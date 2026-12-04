@@ -519,6 +519,14 @@ def read_only_integration_status(db: Session = Depends(get_db), _=Depends(curren
     return integration_status(db)
 
 
+@router.get('/integrations/readiness')
+def integration_readiness(db: Session = Depends(get_db), user=Depends(current_user)):
+    from app.services.integration_readiness import readiness, catalog
+    # Documentation is readable by authenticated users; configuration and
+    # credential-presence metadata remain administrator-only.
+    return readiness(db) if user.role == 'admin' else catalog()
+
+
 @router.post('/integrations/mikrotik/collect')
 def trigger_mikrotik_collect(db: Session = Depends(get_db), _=Depends(require_admin)):
     from app.integrations.mikrotik import collect_mikrotik
