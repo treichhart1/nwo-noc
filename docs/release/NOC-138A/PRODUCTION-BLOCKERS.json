@@ -1,0 +1,189 @@
+{
+  "baseline": "415125e94cba15d9d720229d99d4405f17f02c18",
+  "decision": "NO-GO",
+  "execution_ledger": "https://github.com/treichhart1/nwo-noc/pull/144 \u2014 exact final source push AND PR conclusions; historical failures retained",
+  "allowed_statuses": [
+    "PASS",
+    "FAIL",
+    "BLOCKED",
+    "NOT TESTED",
+    "OPERATOR ACTION REQUIRED"
+  ],
+  "rows": [
+    {
+      "id": "MikroTik RouterOS6 API-SSL",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "live_equipment",
+      "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+      "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes."
+    },
+    {
+      "id": "MikroTik RouterOS7 API-SSL/REST",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "live_equipment",
+      "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+      "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes."
+    },
+    {
+      "id": "Ubiquiti airMAX",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "live_equipment",
+      "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+      "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes."
+    },
+    {
+      "id": "Cambium",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "live_equipment",
+      "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+      "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes."
+    },
+    {
+      "id": "Racom/Aviat microwave",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "live_equipment",
+      "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+      "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes."
+    },
+    {
+      "id": "UISP",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "live_equipment",
+      "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+      "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes."
+    },
+    {
+      "id": "Ubiquiti Wave",
+      "status": "BLOCKED",
+      "category": "vendor_documentation",
+      "evidence": "Existing official MIB/API evidence limitation remains",
+      "operator_action": "Supply official firmware-specific MIB archives/imports/checksums and secure SNMPv3/UISP contract; then separate real-device acceptance. No guessed OIDs/insecure fallback."
+    },
+    {
+      "id": "Powercode",
+      "status": "BLOCKED",
+      "category": "vendor_documentation",
+      "evidence": "Synthetic contracts only; no verified native API",
+      "operator_action": "Provide authoritative API operations/auth/scopes/field docs and sanitized examples, then authorize read-only matching/consent/staleness acceptance. No invented gateway/endpoints/provisioning."
+    },
+    {
+      "id": "Twilio",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "credentials_and_provider",
+      "evidence": "Mocked contracts/approval/suppression/reconciliation tests; native disabled",
+      "operator_action": "Provide separately authorized provider account/sender/workspace/domain registrations, restricted credentials and test allowlist. Verify signatures, budgets, consent, opt-outs and ambiguous delivery without unsafe failover. Do not activate from this milestone."
+    },
+    {
+      "id": "Telnyx",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "credentials_and_provider",
+      "evidence": "Mocked contracts/approval/suppression/reconciliation tests; native disabled",
+      "operator_action": "Provide separately authorized provider account/sender/workspace/domain registrations, restricted credentials and test allowlist. Verify signatures, budgets, consent, opt-outs and ambiguous delivery without unsafe failover. Do not activate from this milestone."
+    },
+    {
+      "id": "Slack",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "credentials_and_provider",
+      "evidence": "Mocked contracts/approval/suppression/reconciliation tests; native disabled",
+      "operator_action": "Provide separately authorized provider account/sender/workspace/domain registrations, restricted credentials and test allowlist. Verify signatures, budgets, consent, opt-outs and ambiguous delivery without unsafe failover. Do not activate from this milestone."
+    },
+    {
+      "id": "SendGrid",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "credentials_and_provider",
+      "evidence": "Mocked contracts/approval/suppression/reconciliation tests; native disabled",
+      "operator_action": "Provide separately authorized provider account/sender/workspace/domain registrations, restricted credentials and test allowlist. Verify signatures, budgets, consent, opt-outs and ambiguous delivery without unsafe failover. Do not activate from this milestone."
+    },
+    {
+      "id": "SMTP",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "credentials_and_provider",
+      "evidence": "Mocked contracts/approval/suppression/reconciliation tests; native disabled",
+      "operator_action": "Provide separately authorized provider account/sender/workspace/domain registrations, restricted credentials and test allowlist. Verify signatures, budgets, consent, opt-outs and ambiguous delivery without unsafe failover. Do not activate from this milestone."
+    },
+    {
+      "id": "WordPress",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "website",
+      "evidence": "Isolated pinned WordPress/plugin/Gateway tests; actual site unchanged",
+      "operator_action": "Review final GUI; approve host-theme, DNS/TLS, SSRF/cache/privacy and deployment separately. No live nwohiobb.com changes."
+    },
+    {
+      "id": "FCC BDC",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "regulatory",
+      "evidence": "Synthetic validation/snapshots/private boundaries only",
+      "operator_action": "Verify current filing specification, Fabric license/version, real reviewed availability/subscriber/engineering evidence and certifying personnel; manually submit only after separate authorization."
+    },
+    {
+      "id": "GIS and cellular data",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "dataset_licensing",
+      "evidence": "Source provenance/unknown confidence safeguards remain",
+      "operator_action": "Acquire approved regional sources and applicable ODbL/CC-BY-SA/terrain licenses; preserve attribution, updates, permitted use and uncertainty. No proprietary scraping or real restricted data in Git/CI."
+    },
+    {
+      "id": "VPN and MFA",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "actual_host_security",
+      "evidence": "Private defaults and host templates, not a deployed VPN/MFA service",
+      "operator_action": "Operator deploys/tests VPN, MFA, SSH keys, allowlists, default-deny ingress and restricted outbound DNS/NTP/provider rules. Codex does not change a real server."
+    },
+    {
+      "id": "Production server installation",
+      "status": "BLOCKED",
+      "category": "operator_authorization",
+      "evidence": "Disposable Ubuntu/VM evidence is not production acceptance",
+      "operator_action": "Obtain owner GUI approval, security/license/trust acceptance, approved immutable signed release, vetted server sizing/backup/restore procedures and explicit installation authorization."
+    },
+    {
+      "id": "Vendor-native security",
+      "status": "BLOCKED",
+      "category": "vendor_security",
+      "evidence": "Historical39 and current local59 raw findings retained; final scans in CI",
+      "operator_action": "Review every retained vendor advisory. Expat .8 floor fixes CVE-2026-137992 only. Await supported fixes/independent exposure dispositions; no blanket suppression or scanner-only clearance."
+    },
+    {
+      "id": "Redis and dependency licensing",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "legal",
+      "evidence": "Full source/container SPDX and raw license inventory",
+      "operator_action": "Legal/operator selects exact Redis7.4.12 RSALv2/SSPLv1 terms, deployment/distribution obligations, copyleft/custom/unknown notices/source duties. No incompatible replacement."
+    },
+    {
+      "id": "Production signing and registry publication",
+      "status": "BLOCKED",
+      "category": "trusted_artifacts",
+      "evidence": "Offline test keys/signature failure tests; no production keys or published release",
+      "operator_action": "Independent release authority provisions trusted public key out-of-band; approves exact source/digests/SBOM/provenance/reports; signs/publishes only with separate approval. Never store private signing keys on NOC host."
+    },
+    {
+      "id": "Malware definition freshness",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "live_security_service",
+      "evidence": "Real scanner engine with synthetic definitions in CI only",
+      "operator_action": "Approve scanner source/digest, trusted signed definitions and freshness limits. Run authenticated updates, EICAR/safe-negative and unavailable/quarantine tests; ensure fail-closed handling. Do not treat test definitions as active protection."
+    },
+    {
+      "id": "Physical off-site disaster recovery",
+      "status": "OPERATOR ACTION REQUIRED",
+      "category": "physical_recovery",
+      "evidence": "Independent CI VMs/signed source-off restore/reboots; not an off-site physical test",
+      "operator_action": "Provision independent encrypted off-site backup store and separately recoverable keys, audit retention and permissions, restore onto a different physical recovery host and document measured RPO/RTO."
+    },
+    {
+      "id": "GUI preservation",
+      "status": "PASS",
+      "category": "software_baseline",
+      "evidence": "PR142 baseline run963/964; untouched frontend/WordPress source; final all42 matrix repeat required",
+      "operator_action": "Owner reviews final672 actual screenshots. Automated checks do not grant visual or installation approval."
+    },
+    {
+      "id": "Monitoring soak",
+      "status": "FAIL",
+      "category": "software_acceptance",
+      "evidence": "Baseline973/974 failures retained. Candidateea577010: run977 strict18 max11.822s PASS;soak60 max32.467s/25slow FAIL. Run978 strict18 max10.771s PASS;soak60 max16.411s/10slow FAIL. Both60000samples/receipts preserved;11jobs pass/2fail each. All profiles/journals retained. Validator metadata optimization requires fresh independent final qualification;NO-GO.",
+      "operator_action": "Require both final independent workflows:18 standard and60 real-clock rounds each,all<=15s,60000soak samples/receipts,original resources/durability and zero backlogs/leaks. Keep FAIL/NO-GO for any missed round."
+    }
+  ]
+}

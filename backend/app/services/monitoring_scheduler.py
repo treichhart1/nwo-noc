@@ -4,7 +4,8 @@ import time, uuid
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
-from sqlalchemy import select, text, or_, and_
+from sqlalchemy import select, text, or_, and_, case, func, cast, BigInteger, bindparam
+from sqlalchemy.orm import aliased
 from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import settings
 from app.core.database import SessionLocal
@@ -19,6 +20,7 @@ from app.services.monitoring_policy import JobSpec, ReliabilityPolicy, backoff
 from app.services.monitoring_collectors import collect, stage, Envelope
 from app.services import monitoring_spool as spool
 from app.services.monitoring_alerts import process, update_alert, vectors
+from app.services.monitoring_alerts import history_receipt_snapshot
 from app.integrations.read_only import IntegrationFailure
 from app.services.rf_analytics_queries import utc
 
@@ -203,6 +205,29 @@ def claim(db, worker_id, *, now=None, limit=32):
     return claims
 
 
+def _poll_snapshot_statement():
+    key = bindparam('poll_job_key', type_=Job.key.type)
+    token = bindparam('poll_token', type_=Job.lease_token.type)
+    now = bindparam('poll_now', type_=Job.lease_until.type)
+    locked = select(Job).where(Job.key == key).with_for_update(
+        of=Job, skip_locked=True,
+    ).cte('locked_monitoring_job').prefix_with('MATERIALIZED')
+    job = aliased(Job, locked)
+    device_locked = case((and_(
+        job.state == 'leased', job.lease_token == token, job.enabled.is_(True),
+        job.lease_until.is_not(None), job.lease_until >= now,
+    ), func.pg_try_advisory_xact_lock(cast(job.device_id, BigInteger) + 871000)), else_=None)
+    return (select(job, Attempt, Receipt, Device, device_locked)
+        .outerjoin(Attempt, and_(Attempt.token == token, Attempt.job_key == job.key))
+        .outerjoin(Receipt, and_(Receipt.job_key == job.key, Receipt.slot_at == job.slot_at))
+        .outerjoin(Device, Device.id == job.device_id))
+
+
+# Immutable SQL structure only: every execution supplies fresh parameters and
+# acquires fresh database locks/rows. No monitoring data or decisions are cached.
+POLL_SNAPSHOT = _poll_snapshot_statement()
+
+
 def execute(
     db,
     key,
@@ -220,26 +245,21 @@ def execute(
     # One indexed snapshot replaces separate job/attempt/slot-receipt reads.
     # Lock ONLY the job (nullable outer joins must never widen FOR UPDATE).
     # The original device/global advisory locks and receipt uniqueness remain.
-    snapshot = db.execute(
-        select(Job, Attempt, Receipt, Device)
-        .outerjoin(Attempt, and_(Attempt.token == token, Attempt.job_key == Job.key))
-        .outerjoin(Receipt, and_(Receipt.job_key == Job.key, Receipt.slot_at == Job.slot_at))
-        .outerjoin(Device, Device.id == Job.device_id)
-        .where(Job.key == key)
-        .with_for_update(of=Job, skip_locked=True)
-    ).first()
+    # Materialize the row lock BEFORE evaluating the device advisory lock.
+    # A plain SELECT lock expression could run on a row skipped by SKIP LOCKED.
+    snapshot = db.execute(POLL_SNAPSHOT, {
+        'poll_job_key': key, 'poll_token': token, 'poll_now': now,
+    }).first()
     if snapshot is None:
         return {"result": "fenced", "network_requests": 0}
-    row, attempt, existing, device = snapshot
+    row, attempt, existing, device, device_locked = snapshot
     if row.state != "leased" or row.lease_token != token:
         return {"result": "fenced", "network_requests": 0}
     if not row.enabled:
         return {"result": "disabled", "network_requests": 0}
     if row.lease_until is None or utc(row.lease_until) < now:
         return fail(db, row, "lease_expired", now, policy)
-    if not db.scalar(
-        text("SELECT pg_try_advisory_xact_lock(:key)"), {"key": 871000 + row.device_id}
-    ):
+    if not device_locked:
         return fail(db, row, "overlap_skipped", now, policy)
     if row.kind == "mikrotik" and not db.scalar(
         text("SELECT pg_try_advisory_xact_lock(860002)")
@@ -311,10 +331,8 @@ def execute(
                 if not 0 <= age <= policy.stale_seconds
                 else "success" if usable else "no_telemetry"
             )
-            duplicate = db.scalar(
-                select(Receipt.id)
-                .where(Receipt.job_key == key, Receipt.sample_id == sample.id)
-                .limit(1)
+            history_rows, duplicate = history_receipt_snapshot(
+                db, row.device_id, key, sample.id, now=completed,
             )
             if duplicate:
                 code = "duplicate_telemetry"
@@ -326,7 +344,7 @@ def execute(
                 replayed=replayed,
             )
             db.add(receipt)
-            alerts = process(db, row.device_id, now=completed, policy=policy)
+            alerts = process(db, row.device_id, now=completed, policy=policy, history_rows=history_rows)
             if code == "success":
                 row.successes += 1
                 row.failures = 0

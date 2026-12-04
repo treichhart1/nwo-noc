@@ -37,7 +37,7 @@ def database_evidence(database):
     return value
 
 
-def measure(backend, postgres, output, *, soak=False):
+def measure(backend, postgres, output, *, soak=False, stack_profile=False):
     backend = command(['docker','image','inspect','--format','{{.Id}}',backend]).stdout.strip()
     postgres = command(['docker','image','inspect','--format','{{.Id}}',postgres]).stdout.strip()
     prefix = 'noc119-bench-' + uuid.uuid4().hex[:10]
@@ -90,7 +90,7 @@ def measure(backend, postgres, output, *, soak=False):
             time.sleep(1)
         else: raise RuntimeError('Disposable PostgreSQL unavailable')
         report['postgres_settings']=command(['docker','exec',database,'psql','-U','synthetic','-d','nwo_noc','-A','-t','-c',"SELECT name||'='||setting FROM pg_settings WHERE name IN('fsync','synchronous_commit','shared_buffers','max_connections','full_page_writes') ORDER BY name"]).stdout.splitlines()
-        for repeat in (range(1,2) if soak else range(1,4)):
+        for repeat in (range(1,2) if soak or stack_profile else range(1,4)):
             observation = {'repeat':repeat,'before':database_evidence(database)}
             report['database_observations'].append(observation)
             result=command(['docker','run','--rm',*(['--name',prefix+'-poller'] if soak else []),'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
@@ -100,6 +100,7 @@ def measure(backend, postgres, output, *, soak=False):
                 '-e','SECRET_KEY=noc119-synthetic-secret-key-noc119-synthetic', '-e','ADMIN_PASSWORD=synthetic-ci-only',
                 '-e','DATABASE_URL=postgresql+psycopg://synthetic:synthetic-ci-only@db:5432/nwo_noc',
                 '-e','APP_ENV=staging','-e','OFFLINE_MODE=true','-e','SYNTHETIC_MONITORING_ENABLED=true','-e','RF_SCHEDULER_ENABLED=true',
+                *(['-e','NOC_MONITORING_STACK_PROFILE=1'] if stack_profile else []),
                 '--entrypoint','python',backend,'-m','app.monitoring_soak' if soak else 'app.monitoring_benchmark'],timeout=2400 if soak else 1200)
             observation['after'] = database_evidence(database)
             rows=[json.loads(l) for l in result.stdout.splitlines() if l.startswith('{')]
@@ -112,6 +113,9 @@ def measure(backend, postgres, output, *, soak=False):
         report['sustained'] = soak
         report.update(min_seconds=min(samples),median_seconds=statistics.median(samples),max_seconds=max(samples),
                       target_status='PASS' if max(samples)<=15 else 'FAIL', measured_rounds=len(samples))
+        if stack_profile:
+            report['target_status']='NOT TESTED'
+            report['scope']='Diagnostic stack sampling execution only; not performance acceptance. Same per-round workload/resources; one diagnostic repeat.'
     finally:
         if soak and owned_network:
             command(['docker','rm','-f',prefix+'-poller'],check=False)
@@ -140,9 +144,9 @@ def require_durable_profile(report):
         raise ValueError('Benchmark resource profile changed; evidence retained')
     filesystems = report.get('volume_filesystems', {})
     if set(filesystems) != {'postgres', 'monitoring_outbox'} or any(
-            not isinstance(fs, str) or not fs or fs in {'tmpfs', 'ramfs'}
+            fs != 'ext4'
             for fs in filesystems.values()):
-        raise ValueError('Both durable volume filesystems must be verified')
+        raise ValueError('Both persistent ext4 volume filesystems must be verified')
     settings = set(report.get('postgres_settings', []))
     if not {'fsync=on','full_page_writes=on','synchronous_commit=on'} <= settings:
         raise ValueError('PostgreSQL durability evidence is incomplete')
@@ -158,6 +162,8 @@ def require_acceptance(report):
         raise ValueError('All independent invocations and workload sizes required')
     times = []
     for row in records:
+        if row.get('diagnostic_sampling_enabled'):
+            raise ValueError('Diagnostic stack profiles cannot certify performance acceptance')
         size, rounds = row['devices'], row.get('rounds', [])
         if (row.get('spool_parent') != 'explicit_private_volume'
                 or row.get('concurrency') != 8 or row.get('sites') != 40
@@ -186,6 +192,8 @@ def require_soak(report):
     if len(rows)!=1 or not report.get('sustained'):
         raise ValueError('Complete sustained record required')
     row=rows[0]
+    if row.get('diagnostic_sampling_enabled'):
+        raise ValueError('Diagnostic stack profiles cannot certify performance acceptance')
     if (row.get('devices')!=1000 or row.get('sites')!=40 or row.get('concurrency')!=8
         or not row.get('sustained') or isinstance(row.get('wall_seconds'),bool)
         or not isinstance(row.get('wall_seconds'),(float,int))
@@ -215,8 +223,11 @@ def main(argv=None):
     p.add_argument('--require-target',action='store_true',
                    help='Fail after retaining evidence unless every full-durable round meets the unchanged target')
     p.add_argument('--soak',action='store_true',help='Additional 60-round real-clock durable soak; does not replace original benchmark')
+    p.add_argument('--diagnostic-stacks',action='store_true',help='One separately labelled diagnostic repeat; cannot certify acceptance')
     a=p.parse_args(argv)
-    report=measure(a.backend,a.postgres,a.output,soak=True) if a.soak else measure(a.backend,a.postgres,a.output)
+    if a.diagnostic_stacks and (a.require_target or a.soak):
+        p.error('Diagnostic stack sampling cannot replace standard or sustained acceptance')
+    report=measure(a.backend,a.postgres,a.output,soak=True) if a.soak else measure(a.backend,a.postgres,a.output,stack_profile=True) if a.diagnostic_stacks else measure(a.backend,a.postgres,a.output)
     if a.require_target:
         require_soak(report) if a.soak else require_acceptance(report)
 

@@ -1,0 +1,22 @@
+{
+  "baseline_commit": "415125e94cba15d9d720229d99d4405f17f02c18",
+  "purpose": "synthetic performance control; never installer/release approval",
+  "overlay_sha256": {
+    "app/monitoring_benchmark.py": "d892c7d82606020b26af32542a1f6cdb7c6e4b3ea76f7a29d27ba894617cb151",
+    "app/services/monitoring_profile.py": "1e52f15b2b56c67aebb9c3c8adb2ff402d3439ed2fae396f59e7a53a5c1e32bb",
+    "app/services/monitoring_diagnostics.py": "31d91a4f4f4d50b259f2c43fe25740324a4e96f6803c7edd6729f5994176136f"
+  },
+  "security_inputs_sha256": {
+    "Dockerfile": "f7e49346e42ed78c9ce290f519485659caaf33ec512923f0c71e58a910c6216d",
+    "requirements.lock": "e9171f89a05e32b7fca8fde7781358333fe44a2327a7cf9704229dfd3fb98c84"
+  },
+  "baseline_application_sha256": {
+    "app/services/monitoring_alerts.py": "f052dd4f56e83bc82cdc3ea1bf2f63e140e70e844917d15196905bcd4dcb82b9",
+    "app/services/monitoring_scheduler.py": "5e89a971aae4def9d7b5bd87000873bdaa7b905aee16b6523231e340802efb2b"
+  },
+  "image_id": "sha256:3934e460ae764085a8c4ad9b319fc42b3a546c471885b4bf91e39076906539dd",
+  "runtime_fingerprint": "d9e4b3c7165b98639bc18d69d7cf54bdc0b40f0363c0c3c3bc3f3d8aca383f0b",
+  "candidate_id": "sha256:27826572fdc0d415f5ea88a89f978122bbd86a87e30f8795a9e09584397c8c6c",
+  "candidate_runtime_fingerprint": "d9e4b3c7165b98639bc18d69d7cf54bdc0b40f0363c0c3c3bc3f3d8aca383f0b",
+  "packages_match": true
+}

@@ -1,0 +1,25 @@
+{
+  "scope": "Local overlay storage, not qualified ext4 acceptance; sampled diagnostics may perturb timings. All rounds retained, never substituted for CI gates.",
+  "records": [
+    {
+      "file": "baseline-sampling.json",
+      "sha256": "ee1a201f6362dd5378250812a8a2c8f5603ffb561a4c67efe175f0ac8667ba04",
+      "kind": "baseline application with instrumentation"
+    },
+    {
+      "file": "intermediate-sampling.json",
+      "sha256": "2e6713725ee6bc56b0d921facb879a5713772623a1222f32c6fd5c891b40e2a3",
+      "kind": "intermediate dynamic SQL graph candidate"
+    },
+    {
+      "file": "static-sampling.json",
+      "sha256": "a9036601fb42df9b988a1e65e4202aac4fc62f984afa25a6704a51288fd472e8",
+      "kind": "immutable SQL structure candidate"
+    },
+    {
+      "file": "invalid-cprofile.json",
+      "sha256": "9da82885ea9668f1513fb0f3ef65bc52c045e9e7b0ce9da564994e0ee9deef5f",
+      "kind": "INVALID threaded function timing attribution; NOT acceptance"
+    }
+  ]
+}

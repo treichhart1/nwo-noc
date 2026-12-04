@@ -59,14 +59,14 @@ jobs:
           for item in data['artifacts']: print(item['id'])
           PY
           while read -r artifact; do
-            gh api "repos/treichhart1/nwo-noc/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/noc119-artifacts/$artifact.zip"
+            python3 scripts/release/download_evidence.py --artifact "$artifact" --output "$RUNNER_TEMP/noc119-artifacts/$artifact.zip"
           done < "$RUNNER_TEMP/noc119-artifact-ids"
           python3 scripts/release/reconcile_evidence.py --directory "$RUNNER_TEMP/noc119-artifacts" --output noc119-reconciled-evidence.json
       - name: Verify original NOC128 failed performance artifact without discarding its evidence
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/treichhart1/nwo-noc/actions/artifacts/15220008578/zip > "$RUNNER_TEMP/noc128-failed-performance.zip"
+          python3 scripts/release/download_evidence.py --artifact 15220008578 --output "$RUNNER_TEMP/noc128-failed-performance.zip"
           python3 - <<'PYTHON'
           import json, os
           from scripts.release.reconcile_evidence import inspect_archive
@@ -311,6 +311,9 @@ jobs:
             tests/test_rf_troubleshooting_postgres.py \
             tests/test_rf_operations_postgres.py \
             tests/test_monitoring_reliability.py \
+            tests/test_monitoring_snapshot_equivalence.py \
+            tests/test_monitoring_diagnostics.py \
+            tests/test_rf_validation_equivalence.py \
             tests/test_mikrotik_native.py \
             tests/test_release_combined_postgres.py \
             tests/test_final_release_security.py \
@@ -634,6 +637,11 @@ jobs:
           test "$result" -ne 0
           grep -F 'Ubuntu Server24.04LTS required; no host changes made' /tmp/noc114-unsupported.log
 
+      - name: Profile pinned monitoring control and candidate without certifying diagnostic timings
+        run: |
+          python3 scripts/release/monitoring_control.py --output pilot-performance-evidence/control-source.json --candidate-image noc113-backend:base
+          python3 scripts/release/pilot_benchmark.py --backend noc138a-monitoring-control --postgres noc117-postgres:rc --output pilot-performance-evidence/control-sampling.json --diagnostic-stacks
+          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/candidate-sampling.json --diagnostic-stacks
       - name: Repeat polling with explicit CPU and memory limits on an internal-only network
         run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/benchmark.json --require-target
       - name: Sustained thirty-minute durable monitoring acceptance
@@ -642,7 +650,7 @@ jobs:
           python3 - <<'PY'
           import hashlib,json
           from pathlib import Path
-          source=Path('docs/release/NOC-138/PRODUCTION-BLOCKERS.json')
+          source=Path('docs/release/NOC-138A/PRODUCTION-BLOCKERS.json')
           evidence=Path('pilot-performance-evidence/soak.json')
           matrix=json.loads(source.read_text())
           matrix['template_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()

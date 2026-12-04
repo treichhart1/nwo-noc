@@ -1,0 +1,28 @@
+{
+  "baseline": "415125e94cba15d9d720229d99d4405f17f02c18",
+  "original_jobs": {
+    "973": 144304981790,
+    "974": 144305026401
+  },
+  "records": [
+    {
+      "run": 973,
+      "kind": "benchmark",
+      "file": "historical/RUN-973-BENCHMARK.json",
+      "sha256": "b8e15b8366175543c76d65d9711fe74a5777926a7a37815095a824eb17558919"
+    },
+    {
+      "run": 973,
+      "kind": "soak",
+      "file": "historical/RUN-973-SOAK.json",
+      "sha256": "fe274326c55a0047f65fc4c9621d718f3b6a7e488bcff5680f7b9e1e5e32a99f"
+    },
+    {
+      "run": 974,
+      "kind": "benchmark",
+      "file": "historical/RUN-974-BENCHMARK.json",
+      "sha256": "eb096cbc635c6dc293ba8ffe4f42c81eda0ee104a55552096ce04accbd85945e"
+    }
+  ],
+  "earlier": "NOC138 RUN971/972 full reports remain unchanged in ../NOC-138; earlier failure workflows965\u2013970 remain in GitHub."
+}

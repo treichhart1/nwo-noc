@@ -1,0 +1,14 @@
+{
+  "commit": "ea577010ef27ec4fe75a97deac25ba35a7cda731",
+  "run": 977,
+  "archive_sha256": "083e905b970b636863b6ec8b6bdb274e0a8bd944c4e8969635d04987db1dc94d",
+  "file_sha256": {
+    "candidate-sampling.json": "9e5a42c633f0261cf75eeb6e16ca1aeb6a48d39ba6df7dd390a6913f3e42af05",
+    "control-sampling.json": "577c0f303bd65eb7f31aa4f3adccbf70da2798f9c42dc97612bb44e44a697729",
+    "benchmark.json": "3c1d23be2f70933a3183ff227f9531ad965659c2843fe0e15d400a9b3132fe30",
+    "control-source.json": "a7612b979d2e6e01663d74f3cb0f8946589976fc434e9278798f0f55e9695fc5",
+    "soak.json": "72bc166c3f2d7147d77fbaf5a18d7e91de925ec1b5eaee9f72385d2c9def584b",
+    "soak.rounds.jsonl": "8a483f90e3db1a1f308ab710a192ab04eefbddd1f0b4a368b4f1ffd02463ff5c"
+  },
+  "status": "FAIL; all60soak rounds retained"
+}

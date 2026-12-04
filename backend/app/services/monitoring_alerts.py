@@ -3,8 +3,8 @@
 from collections import defaultdict
 from datetime import timedelta
 from statistics import median
-from sqlalchemy import select
-from app.models.entities import TelemetrySample, MonitoringAlert, AuditLog
+from sqlalchemy import select, literal, true, bindparam
+from app.models.entities import TelemetrySample, MonitoringAlert, AuditLog, MonitoringReceipt
 from app.services.monitoring_collectors import (
     RadioObservation,
     MicrowaveObservation,
@@ -371,17 +371,56 @@ def update_alert(
     return event
 
 
-def process(db, device_id, *, now, policy):
-    rows = list(
-        db.execute(
-            select(TelemetrySample.id, TelemetrySample.sampled_at, TelemetrySample.raw_data)
-            .where(
-                TelemetrySample.device_id == device_id,
-                TelemetrySample.sampled_at >= now - timedelta(days=1),
-            )
-            .order_by(TelemetrySample.sampled_at.desc(), TelemetrySample.id.desc())
-            .limit(100)
-        )
+def history_statement(device_id, now):
+    return (select(TelemetrySample.id, TelemetrySample.sampled_at, TelemetrySample.raw_data)
+        .where(
+            TelemetrySample.device_id == device_id,
+            TelemetrySample.sampled_at >= now - timedelta(days=1),
+        ).order_by(TelemetrySample.sampled_at.desc(), TelemetrySample.id.desc()).limit(100))
+
+
+# Reuse SQL structure, never parameter values, rows or parsed observations.
+HISTORY_ROWS = (select(TelemetrySample.id, TelemetrySample.sampled_at, TelemetrySample.raw_data)
+    .where(TelemetrySample.device_id == bindparam('history_device', type_=TelemetrySample.device_id.type),
+           TelemetrySample.sampled_at >= bindparam('history_since', type_=TelemetrySample.sampled_at.type))
+    .order_by(TelemetrySample.sampled_at.desc(), TelemetrySample.id.desc()).limit(100))
+
+
+def _receipt_history_statement():
+    history = HISTORY_ROWS.subquery()
+    anchor = select(literal(True).label('anchor')).subquery()
+    duplicate = select(MonitoringReceipt.id).where(
+        MonitoringReceipt.job_key == bindparam('receipt_job', type_=MonitoringReceipt.job_key.type),
+        MonitoringReceipt.sample_id == bindparam('receipt_sample', type_=MonitoringReceipt.sample_id.type),
+    ).limit(1).scalar_subquery()
+    return (select(history, duplicate.label('duplicate'))
+        .select_from(anchor.outerjoin(history, true()))
+        .order_by(history.c.sampled_at.desc(), history.c.id.desc()))
+
+
+RECEIPT_HISTORY = _receipt_history_statement()
+ALERT_ROWS = (select(MonitoringAlert).where(
+    MonitoringAlert.device_id == bindparam('alert_device', type_=MonitoringAlert.device_id.type),
+).order_by(MonitoringAlert.id).with_for_update())
+
+
+def history_receipt_snapshot(db, device_id, job_key, sample_id, *, now):
+    """Same locked transaction; no cache. Include a receipt result with empty history.
+
+    Read before adding this attempt's receipt, exactly as the former duplicate
+    query did. The sample is already flushed by staging. The uncorrelated scalar
+    is an initplan, not a repeated lookup for every historical sample.
+    """
+    rows = list(db.execute(RECEIPT_HISTORY, {
+        'history_device': device_id, 'history_since': now-timedelta(days=1),
+        'receipt_job': job_key, 'receipt_sample': sample_id,
+    }))
+    return [r for r in rows if r.id is not None], bool(rows[0].duplicate)
+
+
+def process(db, device_id, *, now, policy, history_rows=None):
+    rows = history_rows if history_rows is not None else list(
+        db.execute(HISTORY_ROWS, {'history_device': device_id, 'history_since': now-timedelta(days=1)})
     )
     unique = {}
     for row in reversed(rows):
@@ -392,9 +431,7 @@ def process(db, device_id, *, now, policy):
         series[point["series"]].append(point)
     # execute() holds the per-device advisory lock. Lock existing alerts once,
     # rather than querying the same device for every rule. No cross-poll cache.
-    alerts = list(db.scalars(select(MonitoringAlert).where(
-        MonitoringAlert.device_id == device_id,
-    ).order_by(MonitoringAlert.id).with_for_update()))
+    alerts = list(db.scalars(ALERT_ROWS, {'alert_device': device_id}))
     cache = {(a.series, a.rule): a for a in alerts}
     seen = set()
     for key, points in series.items():

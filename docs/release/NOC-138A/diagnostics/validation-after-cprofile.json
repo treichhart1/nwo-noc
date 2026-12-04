@@ -1,0 +1,186 @@
+{
+  "scope": "Single-thread diagnostic only, not scheduler or durable acceptance;300synthetic values repeatedly normalized",
+  "cpu_seconds": 2.960245488,
+  "functions": [
+    {
+      "function": "microwave_model.py:98:provenance",
+      "calls": 12000,
+      "self_seconds": 0.519821769,
+      "cumulative_seconds": 0.826075124
+    },
+    {
+      "function": "~:0:<method 'validate_python' of 'pydantic_core._pydantic_core.SchemaValidator' objects>",
+      "calls": 24000,
+      "self_seconds": 0.38900981100000004,
+      "cumulative_seconds": 2.1484631260000002
+    },
+    {
+      "function": "decoder.py:344:raw_decode",
+      "calls": 30000,
+      "self_seconds": 0.377849335,
+      "cumulative_seconds": 0.377849335
+    },
+    {
+      "function": "radio_observation.py:59:provenance",
+      "calls": 12000,
+      "self_seconds": 0.32675186100000003,
+      "cumulative_seconds": 0.5080234220000001
+    },
+    {
+      "function": "microwave_model.py:57:availability",
+      "calls": 24000,
+      "self_seconds": 0.218397428,
+      "cumulative_seconds": 0.34792431
+    },
+    {
+      "function": "~:0:<built-in method builtins.getattr>",
+      "calls": 1272000,
+      "self_seconds": 0.156679843,
+      "cumulative_seconds": 0.156679843
+    },
+    {
+      "function": "monitoring_alerts.py:18:vectors",
+      "calls": 30000,
+      "self_seconds": 0.125413337,
+      "cumulative_seconds": 2.385132274
+    },
+    {
+      "function": "~:0:<built-in method builtins.isinstance>",
+      "calls": 1032000,
+      "self_seconds": 0.104757208,
+      "cumulative_seconds": 0.104757208
+    },
+    {
+      "function": "noc138a-history-profile.py:20:uncached",
+      "calls": 1,
+      "self_seconds": 0.08771042300000001,
+      "cumulative_seconds": 2.960777122
+    },
+    {
+      "function": "~:0:<method 'get' of 'dict' objects>",
+      "calls": 558000,
+      "self_seconds": 0.07324763100000001,
+      "cumulative_seconds": 0.07324763100000001
+    },
+    {
+      "function": "~:0:<method 'startswith' of 'str' objects>",
+      "calls": 462000,
+      "self_seconds": 0.072409026,
+      "cumulative_seconds": 0.072409026
+    },
+    {
+      "function": "~:0:<built-in method math.isclose>",
+      "calls": 396000,
+      "self_seconds": 0.043792394000000005,
+      "cumulative_seconds": 0.043792394000000005
+    },
+    {
+      "function": "decoder.py:333:decode",
+      "calls": 30000,
+      "self_seconds": 0.042921484,
+      "cumulative_seconds": 0.453043083
+    },
+    {
+      "function": "~:0:<method 'split' of 'str' objects>",
+      "calls": 252000,
+      "self_seconds": 0.041185091,
+      "cumulative_seconds": 0.041185091
+    },
+    {
+      "function": "~:0:<built-in method math.isfinite>",
+      "calls": 396000,
+      "self_seconds": 0.038272714,
+      "cumulative_seconds": 0.038272714
+    },
+    {
+      "function": "_utils.py:422:__get__",
+      "calls": 72000,
+      "self_seconds": 0.036969593,
+      "cumulative_seconds": 0.068766559
+    },
+    {
+      "function": "~:0:<method 'astimezone' of 'datetime.datetime' objects>",
+      "calls": 78000,
+      "self_seconds": 0.030500822,
+      "cumulative_seconds": 0.030500822
+    },
+    {
+      "function": "monitoring_alerts.py:23:item",
+      "calls": 54000,
+      "self_seconds": 0.026580031,
+      "cumulative_seconds": 0.034091011000000004
+    },
+    {
+      "function": "_model_construction.py:277:__instancecheck__",
+      "calls": 108000,
+      "self_seconds": 0.026042049,
+      "cumulative_seconds": 0.038697412
+    },
+    {
+      "function": "__init__.py:299:loads",
+      "calls": 30000,
+      "self_seconds": 0.025149969,
+      "cumulative_seconds": 0.487934425
+    },
+    {
+      "function": "main.py:265:model_fields",
+      "calls": 72000,
+      "self_seconds": 0.018543846000000003,
+      "cumulative_seconds": 0.031796966
+    },
+    {
+      "function": "~:0:<method 'match' of 're.Pattern' objects>",
+      "calls": 60000,
+      "self_seconds": 0.017831936,
+      "cumulative_seconds": 0.017831936
+    },
+    {
+      "function": "~:0:<built-in method builtins.all>",
+      "calls": 30000,
+      "self_seconds": 0.013858809000000001,
+      "cumulative_seconds": 0.021774869000000002
+    },
+    {
+      "function": "__init__.py:169:fullmatch",
+      "calls": 24000,
+      "self_seconds": 0.012942287,
+      "cumulative_seconds": 0.037330006
+    },
+    {
+      "function": "~:0:<built-in method builtins.hasattr>",
+      "calls": 108000,
+      "self_seconds": 0.012655363000000001,
+      "cumulative_seconds": 0.012655363000000001
+    },
+    {
+      "function": "main.py:669:model_validate",
+      "calls": 24000,
+      "self_seconds": 0.011958982,
+      "cumulative_seconds": 2.160422108
+    },
+    {
+      "function": "__init__.py:280:_compile",
+      "calls": 24000,
+      "self_seconds": 0.011899362,
+      "cumulative_seconds": 0.016650632000000002
+    },
+    {
+      "function": "microwave_model.py:107:<genexpr>",
+      "calls": 36000,
+      "self_seconds": 0.011588998000000001,
+      "cumulative_seconds": 0.048919004
+    },
+    {
+      "function": "~:0:<built-in method builtins.any>",
+      "calls": 18000,
+      "self_seconds": 0.01039757,
+      "cumulative_seconds": 0.060501238000000006
+    },
+    {
+      "function": "rf_analytics_queries.py:9:utc",
+      "calls": 30000,
+      "self_seconds": 0.010290831,
+      "cumulative_seconds": 0.016203453
+    }
+  ]
+}

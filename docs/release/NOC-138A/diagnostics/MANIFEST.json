@@ -1,0 +1,21 @@
+{
+  "status": "NOT TESTED: CPU microdiagnostics, not durable acceptance",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "pydantic": "2.11.7",
+  "scope": "Single-thread;300synthetic values repeated100times;no database,storage,scheduler or capacity claim;no CPU/GC policy change",
+  "baseline_commit": "415125e94cba15d9d720229d99d4405f17f02c18",
+  "baseline_model_sha256": {
+    "backend/app/services/radio_observation.py": "7069ede7719d3e70afd886213279d6ed4b9e32f9fcdc4baa8a688b69f01b224e",
+    "backend/app/services/microwave_model.py": "44402046c52a57d62bdb2da9065bbe64c7e1e7760fc764454cd956312b0c523b"
+  },
+  "candidate_model_sha256": {
+    "backend/app/services/radio_observation.py": "26cee994c1139e4744073a8f2cb3c04e2666742dc26230e7f9319957c29491c9",
+    "backend/app/services/microwave_model.py": "c356cca71e5223ef85215bff35728f8d1b8bf0e051ae423044a1fdd6fb81b81e"
+  },
+  "file_sha256": {
+    "validation-after-cprofile.json": "025b2b3558d067a0d46b0988025a8eed0a7c5f045d6d89aa71109b684f995f29",
+    "history_cpu.py": "e4f29af931afd1201740e5906d4efaaa1da1725e229599f4daee9b2c7c54aeb8",
+    "validation-before-cprofile.json": "eab60a387c5d3c90390f5f40fc6f5c3bb3a5c6f46c5cfb71f6bb6ecc0b415d4a",
+    "validation-alternating-cpu.json": "6de9636f0b66ed1e7884b7d64cc2e1b6ab220b3708eaf46492d67a9be5bae1ea"
+  }
+}
