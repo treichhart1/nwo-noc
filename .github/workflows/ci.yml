@@ -59,14 +59,14 @@ jobs:
           for item in data['artifacts']: print(item['id'])
           PY
           while read -r artifact; do
-            gh api "repos/treichhart1/nwo-noc/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/noc119-artifacts/$artifact.zip"
+            python3 scripts/release/download_evidence.py --artifact "$artifact" --output "$RUNNER_TEMP/noc119-artifacts/$artifact.zip"
           done < "$RUNNER_TEMP/noc119-artifact-ids"
           python3 scripts/release/reconcile_evidence.py --directory "$RUNNER_TEMP/noc119-artifacts" --output noc119-reconciled-evidence.json
       - name: Verify original NOC128 failed performance artifact without discarding its evidence
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/treichhart1/nwo-noc/actions/artifacts/15220008578/zip > "$RUNNER_TEMP/noc128-failed-performance.zip"
+          python3 scripts/release/download_evidence.py --artifact 15220008578 --output "$RUNNER_TEMP/noc128-failed-performance.zip"
           python3 - <<'PYTHON'
           import json, os
           from scripts.release.reconcile_evidence import inspect_archive
