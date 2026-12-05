@@ -29,3 +29,7 @@ Production authorization requires the operator to resolve/review every material 
 Canonical now marks all ten reviewed SQLite CVE-2026-119371–119379 and119591 fixed for Noble in3.45.1-1ubuntu2.12, already present in NOC139 runtime evidence. NOC140 enforces that exact minimum in the backend Dockerfile so stale signed mirrors fail closed. This is an OS package backport confirmation, not an ABI/major upgrade or proof about bundled native copies. See VENDOR-REVIEW.json for every official source. Raw Trivy rows remain preserved even if vendor classification and scanner feed lag disagree.
 
 [util-linux](https://ubuntu.com/security/CVE-2026-76642) still lists Noble vulnerable. Current Expat/ACL page retrieval failed; retain the prior blocked dispositions rather than invent a current fix. Other advisory and licensing approvals remain open; no blanket vendor-native PASS is granted.
+
+## Superseded985 native observation retained
+
+PRELIMINARY-NATIVE-DELTA.json retains actual source6ae5be2 scan evidence:58 rows (53MEDIUM/5LOW),0HIGH/0CRITICAL. Six newly reported GCC/libstdc++ CVEs produce18 extra package rows across unchanged14.2.0-4ubuntu2~24.04.1 gcc-14-base/libgcc-s1/libstdc++6. No fixed Noble gcc14 revision or non-reachability proof is established. Runtime GIS libraries can use these components; absence of a compiler binary is not a waiver. All raw rows and official sources remain reviewable. These superseded measurements do not replace final-head scans.

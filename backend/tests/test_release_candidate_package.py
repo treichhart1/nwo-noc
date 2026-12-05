@@ -15,11 +15,12 @@ def git(root,*args):
 
 
 @pytest.fixture
-def fixture(tmp_path):
+def fixture(tmp_path,monkeypatch):
     root=tmp_path/'repo';root.mkdir();git(root,'init','-q')
     for name in pkg.REQUIRED:
         p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('{}' if name.endswith('.json') else 'synthetic fixture\n')
     git(root,'add','.');git(root,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','commit','-qm','fixture')
+    monkeypatch.setattr(pkg,'BASELINE',git(root,'rev-parse','HEAD'))
     evidence=tmp_path/'evidence';evidence.mkdir();images=evidence/'images';images.mkdir()
     doc={'spdxVersion':'SPDX-2.3','packages':[{'name':'synthetic','licenseDeclared':'NOASSERTION'}]}
     (evidence/'source-locks.spdx.json').write_text(json.dumps(doc));subjects={};index=[];summary=[]
@@ -92,3 +93,19 @@ def test_missing_image_spdx_coverage_is_not_replaced_by_extra_inventory(fixture)
     root,evidence,folder=fixture
     index=evidence/'images/sbom-index.json';rows=json.loads(index.read_text());index.write_text(json.dumps(rows[:-1]))
     with pytest.raises(ValueError,match='coverage'):pkg.assemble(root,evidence,folder/'bad')
+
+
+def test_shallow_bundle_is_rejected_before_output(fixture):
+    root,evidence,folder=fixture
+    (root/'second').write_text('fixture');git(root,'add','.')
+    git(root,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','commit','-qm','second')
+    shallow=folder/'shallow'
+    subprocess.run(['git','clone','-q','--depth','1',root.as_uri(),str(shallow)],check=True,capture_output=True)
+    assert git(shallow,'rev-parse','--is-shallow-repository')=='true'
+    with pytest.raises(ValueError,match='shallow'):pkg.assemble(shallow,evidence,folder/'bad')
+    assert not (folder/'bad').exists()
+
+
+def test_unrelated_repository_is_rejected(fixture,monkeypatch):
+    root,evidence,folder=fixture;monkeypatch.setattr(pkg,'BASELINE','f'*40)
+    with pytest.raises(ValueError,match='ancestry'):pkg.assemble(root,evidence,folder/'bad')

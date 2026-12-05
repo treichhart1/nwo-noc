@@ -12,12 +12,13 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"host"))
 from lab import audit_json
 
 VERSION = 'noc-140-rc.1'
+BASELINE = '9ff9b9c536d75471f6a74bd5690f5b0951c7259b'
 REQUIRED = ('install.sh','upgrade.sh','verify.sh','scripts/host/lab.py','scripts/host/preflight.py',
             'scripts/host/manager.py','deploy/compose.isolated.yml','deploy/image-lock.json')
 
 
 def git(root, *args):
-    return subprocess.check_output(['/usr/bin/git','-c',f'safe.directory={root}','-C',str(root),*args], timeout=180)
+    return subprocess.check_output(['/usr/bin/git','-c',f'safe.directory={root}','-c','protocol.allow=never','-C',str(root),*args], timeout=180)
 
 
 def evidence_files(folder, commit, tree):
@@ -69,6 +70,9 @@ def evidence_files(folder, commit, tree):
 
 def assemble(root, evidence, output):
     root=root.resolve()
+    if git(root,'rev-parse','--is-shallow-repository').strip()!=b'false':raise ValueError('Full source history required; shallow checkout rejected')
+    try:git(root,'merge-base','--is-ancestor',BASELINE,'HEAD')
+    except subprocess.CalledProcessError:raise ValueError('Reviewed NOC source ancestry required') from None
     if output.exists() or output.is_symlink():raise ValueError('Preserve existing package output')
     if output.resolve().is_relative_to(root):raise ValueError('Output must be outside clean source')
     if git(root,'status','--porcelain','--untracked-files=all').strip():raise ValueError('Clean reviewed source required')
