@@ -147,6 +147,20 @@
       "test_id": "B603",
       "severity": "LOW",
       "justification": "Reviewed NOC122: fixed local inventory callsites only (findmnt/lsblk/docker Unix socket/ip/getent/timedatectl/ss/ufw), no shell or mutation. PATH is restricted to root-owned system directories and environment is replaced, preventing DOCKER_HOST/CONTEXT redirection. Only user arguments are a literal findmnt target and validated opt-in hostname; default performs no DNS. Popen stdout is bounded256KiB with8s deadline and kill/wait cleanup; stderr is discarded, no credentials/config/management addresses returned.30preflight boundary/read-only cases cover rejection and protected existing installs. This exact LOW source review grants no HIGH/CVE exemption."
+    },
+    {
+      "fingerprint": "d253e645c391151fa2d7f6da4a141936f3d473ad88353f64eb1902b4e6c1c103",
+      "path": "scripts/release/package_candidate.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "Reviewed NOC140: fixed absolute /usr/bin/git, shell=False, fixed subcommands selected by source packaging code, bounded180s; exact canonical clean source and per-command safe.directory only. No host installation, network operations, credential arguments or global config changes. Bundle preserves source history; package does not sign or approve production. Negative and exact-history restoration tests required. Git protocol.allow=never prevents implicit transport; full non-shallow reviewed ancestry required before output."
+    },
+    {
+      "fingerprint": "641981ab098f8828c012ddb56d08bb05889c246075d7b9ee40c24d403edb9fed",
+      "path": "scripts/release/package_candidate.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Reviewed NOC140: fixed absolute /usr/bin/git, shell=False, fixed subcommands selected by source packaging code, bounded180s; exact canonical clean source and per-command safe.directory only. No host installation, network operations, credential arguments or global config changes. Bundle preserves source history; package does not sign or approve production. Negative and exact-history restoration tests required. Git protocol.allow=never prevents implicit transport; full non-shallow reviewed ancestry required before output."
     }
   ]
 }

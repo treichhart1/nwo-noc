@@ -1,0 +1,83 @@
+{
+  "reviewed_on": "2026-12-05",
+  "scope": "Noble OS libsqlite3-0 only; not a blanket statement about bundled native libraries or other CVEs",
+  "package": "libsqlite3-0",
+  "fixed_floor": "3.45.1-1ubuntu2.12",
+  "baseline_installed": "3.45.1-1ubuntu2.12",
+  "disposition": "Vendor now confirms backported fixes already present in baseline; enforce runtime floor. Preserve raw scanner findings and independent review; no ignores or false zero claims.",
+  "findings": [
+    {
+      "id": "CVE-2026-119371",
+      "vendor_status": "Fixed in3.45.1-1ubuntu2.12 on Noble",
+      "source": "https://ubuntu.com/security/CVE-2026-119371"
+    },
+    {
+      "id": "CVE-2026-119372",
+      "vendor_status": "Fixed in3.45.1-1ubuntu2.12 on Noble",
+      "source": "https://ubuntu.com/security/CVE-2026-119372"
+    },
+    {
+      "id": "CVE-2026-119373",
+      "vendor_status": "Fixed in3.45.1-1ubuntu2.12 on Noble",
+      "source": "https://ubuntu.com/security/CVE-2026-119373"
+    },
+    {
+      "id": "CVE-2026-119374",
+      "vendor_status": "Fixed in3.45.1-1ubuntu2.12 on Noble",
+      "source": "https://ubuntu.com/security/CVE-2026-119374"
+    },
+    {
+      "id": "CVE-2026-119375",
+      "vendor_status": "Fixed in3.45.1-1ubuntu2.12 on Noble",
+      "source": "https://ubuntu.com/security/CVE-2026-119375"
+    },
+    {
+      "id": "CVE-2026-119376",
+      "vendor_status": "Fixed in3.45.1-1ubuntu2.12 on Noble",
+      "source": "https://ubuntu.com/security/CVE-2026-119376"
+    },
+    {
+      "id": "CVE-2026-119377",
+      "vendor_status": "Fixed in3.45.1-1ubuntu2.12 on Noble",
+      "source": "https://ubuntu.com/security/CVE-2026-119377"
+    },
+    {
+      "id": "CVE-2026-119378",
+      "vendor_status": "Fixed in3.45.1-1ubuntu2.12 on Noble",
+      "source": "https://ubuntu.com/security/CVE-2026-119378"
+    },
+    {
+      "id": "CVE-2026-119379",
+      "vendor_status": "Fixed in3.45.1-1ubuntu2.12 on Noble",
+      "source": "https://ubuntu.com/security/CVE-2026-119379"
+    },
+    {
+      "id": "CVE-2026-119591",
+      "vendor_status": "Fixed in3.45.1-1ubuntu2.12 on Noble",
+      "source": "https://ubuntu.com/security/CVE-2026-119591"
+    }
+  ],
+  "remaining": [
+    {
+      "package": "util-linux",
+      "id": "CVE-2026-76642",
+      "status": "BLOCKED",
+      "source": "https://ubuntu.com/security/CVE-2026-76642",
+      "evidence": "Vendor still lists Noble vulnerable"
+    },
+    {
+      "package": "expat",
+      "id": "CVE-2025-66382",
+      "status": "BLOCKED",
+      "source": "https://ubuntu.com/security/CVE-2025-66382",
+      "evidence": "Current retrieval unavailable; retain prior deferred disposition, not assumed fixed"
+    },
+    {
+      "package": "acl",
+      "id": "CVE-2026-54369",
+      "status": "BLOCKED",
+      "source": "https://ubuntu.com/security/CVE-2026-54369",
+      "evidence": "Current retrieval unavailable; retain prior intrusive-backport disposition, not assumed fixed"
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+"""Offline source/evidence lab package. Never signs, publishes or approves a release."""
+import argparse
+import gzip
+import hashlib
+import io
+import json
+from pathlib import Path
+import subprocess
+import tarfile
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"host"))
+from lab import audit_json
+
+VERSION = 'noc-140-rc.1'
+BASELINE = '9ff9b9c536d75471f6a74bd5690f5b0951c7259b'
+REQUIRED = ('install.sh','upgrade.sh','verify.sh','scripts/host/lab.py','scripts/host/preflight.py',
+            'scripts/host/manager.py','deploy/compose.isolated.yml','deploy/image-lock.json')
+
+
+def git(root, *args):
+    return subprocess.check_output(['/usr/bin/git','-c',f'safe.directory={root}','-c','protocol.allow=never','-C',str(root),*args], timeout=180)
+
+
+def evidence_files(folder, commit, tree):
+    """Exact-source provenance, complete supplied SPDX and unsuppressed scan summaries."""
+    for name in ("pip-audit.json", "npm-audit.json"):
+        matches=list(folder.rglob(name))
+        if not matches:raise ValueError("Complete dependency audit required")
+        for path in matches:audit_json(path)
+    files={}; sboms=[]; provenance=[]; summaries=[]; indexes=[]; source_sbom=False
+    for p in sorted(folder.rglob('*')):
+        if p.is_symlink():raise ValueError('Evidence symlink rejected')
+        if not p.is_file():continue
+        if p.suffix not in {'.json','.txt','.csv','.md','.sha256'}:continue
+        if p.stat().st_size>64*1024**2:raise ValueError('Oversized evidence')
+        raw=p.read_bytes(); files['evidence/'+p.relative_to(folder).as_posix()]=raw
+        if p.suffix!='.json':continue
+        historical=any(part.startswith('baseline-') for part in p.relative_to(folder).parts)
+        value=json.loads(raw)
+        if isinstance(value,dict) and value.get('spdxVersion')=='SPDX-2.3' and value.get('packages') and not historical:
+            sboms.append(p.name)
+            if p.name=='source-locks.spdx.json':source_sbom=True
+        if historical:continue
+        if p.name=='sbom-index.json':
+            for row in value:
+                for key in ('scan','sbom'):
+                    name=row[key]
+                    if Path(name).name!=name:raise ValueError('Unsafe SPDX index path')
+                    raw_indexed=(p.parent/name).read_bytes()
+                    if hashlib.sha256(raw_indexed).hexdigest()!=row[key+'_sha256']:raise ValueError('Altered scan/SPDX')
+                scan=json.loads((p.parent/row['scan']).read_bytes())
+                if scan.get('Metadata',{}).get('ImageID')!=row['image_id'] or not isinstance(scan.get('Results'),list):raise ValueError('Invalid raw scan identity/results')
+                findings=[v for result in scan['Results'] for v in result.get('Vulnerabilities',[])]
+                current=json.loads((p.parent/'summary.json').read_bytes())
+                match=next((v for v in current if v['image_id']==row['image_id']),None)
+                if match is None or match.get('total')!=len(findings) or any(v.get('Severity') in {'HIGH','CRITICAL'} for v in findings):raise ValueError('Raw findings disagree with candidate security summary')
+            indexes.append(value)
+        if p.name=='build-provenance.json':
+            if value.get('source_commit')!=commit or value.get('source_tree')!=tree:raise ValueError('Mismatched source provenance')
+            provenance.append(value)
+        if p.name=='summary.json' and isinstance(value,list) and value and all(isinstance(r,dict) and 'image_id' in r for r in value):
+            if any(r.get('high')!=0 or r.get('critical')!=0 or r.get('status')!='PASS' for r in value):raise ValueError('Unreviewed HIGH/CRITICAL or incomplete scan summary')
+            summaries.extend(value)
+    if len(sboms)<5 or not source_sbom or not provenance or not summaries:raise ValueError('Complete source/four-image SPDX, provenance and scans required')
+    # Native-image provenance binds four immutable app/database/cache subjects.
+    if not any(len(p.get('subjects',{}))==4 and any({r['image_id'] for r in idx}==set(p['subjects'].values()) for idx in indexes) for p in provenance):raise ValueError('Four-image provenance/SPDX coverage required')
+    if sum(map(len,files.values()))>256*1024**2:raise ValueError('Evidence budget exceeded')
+    return files,sorted(sboms),summaries
+
+
+def assemble(root, evidence, output):
+    root=root.resolve()
+    if git(root,'rev-parse','--is-shallow-repository').strip()!=b'false':raise ValueError('Full source history required; shallow checkout rejected')
+    try:git(root,'merge-base','--is-ancestor',BASELINE,'HEAD')
+    except subprocess.CalledProcessError:raise ValueError('Reviewed NOC source ancestry required') from None
+    if output.exists() or output.is_symlink():raise ValueError('Preserve existing package output')
+    if output.resolve().is_relative_to(root):raise ValueError('Output must be outside clean source')
+    if git(root,'status','--porcelain','--untracked-files=all').strip():raise ValueError('Clean reviewed source required')
+    commit=git(root,'rev-parse','HEAD').decode().strip();tree=git(root,'rev-parse','HEAD^{tree}').decode().strip()
+    tracked=set(git(root,'ls-files').decode().splitlines())
+    if not set(REQUIRED)<=tracked:raise ValueError('Incomplete installer source')
+    files,sboms,summaries=evidence_files(evidence,commit,tree)
+    manifest={'format':1,'version':VERSION,'archive':f'nwo-noc-{VERSION}-{commit[:12]}.tar.gz','purpose':'controlled-test candidate','production_authorized':False,
+              'repository':'treichhart1/nwo-noc','commit':commit,'tree':tree,'migration_head':'0037_fcc_bdc',
+              'build_material_image_references':json.loads((root/'deploy/image-lock.json').read_text()),
+              'tested_runtime_image_identities':[{'image_id':r['image_id'],'high':r['high'],'critical':r['critical'],'total':r['total']} for r in summaries],
+              'sboms':sboms,'images_included':False,
+              'requirements':'Operator authorizes isolated lab separately; existing guided preparation builds and audits images. CI identities are evidence, not pullable approved registry releases. Production signatures/approvals remain mandatory.',
+              'git_version':git(root,'--version').decode().strip()}
+    # Includes full reachable ancestry, so existing source/upgrade checks still work.
+    output.mkdir(parents=True,mode=0o700)
+    bundle=output/'source.bundle'
+    git(root,'-c','pack.threads=1','bundle','create',str(bundle),'HEAD')
+    files['source.bundle']=bundle.read_bytes();bundle.unlink()
+    files['CANDIDATE.json']=(json.dumps(manifest,indent=2,sort_keys=True)+'\n').encode()
+    files['START-HERE.md']=f'''# {VERSION} — controlled test only
+
+Source: {commit}\nTree: {tree}\nProduction authorization: NO.
+
+Verify the independently reviewed outer SHA256 first, extract without root, then:
+
+```sh
+sha256sum -c CONTENTS.sha256
+git clone --no-checkout ./source.bundle ./source
+git -C source checkout --detach {commit}
+git -C source rev-parse HEAD HEAD^{{tree}}
+cd source
+python3 scripts/host/preflight.py --json
+python3 scripts/host/lab.py plan --commit {commit} --tree {tree}
+```
+
+Read docs/release/NOC-140/INSTALLATION-HANDBOOK.md before separately authorizing prepare/install. No automatic host changes. This package contains source/history, templates, migration history, complete supplied SBOM/scan evidence and utilities; images are not shipped or approved. Legal, vendor-native risks, VPN/MFA, production signing, hardware/provider and physical off-site recovery acceptance remain open. Checksums are integrity, not authentication or production approval. No production signing keys exist in this package.
+'''.encode()
+    files['CONTENTS.sha256']=''.join(hashlib.sha256(raw).hexdigest()+'  '+name+'\n' for name,raw in sorted(files.items())).encode()
+    archive=output/manifest['archive']
+    with archive.open('xb') as target:
+        with gzip.GzipFile(filename='',mode='wb',fileobj=target,mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed,mode='w') as tar:
+                for name,raw in sorted(files.items()):
+                    info=tarfile.TarInfo('nwo-noc-'+VERSION+'/'+name);info.size=len(raw);info.mode=0o644;info.mtime=0
+                    tar.addfile(info,io.BytesIO(raw))
+    (output/'SHA256SUMS').write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+'  '+archive.name+'\n')
+    (output/'CANDIDATE.json').write_bytes(files['CANDIDATE.json'])
+    return manifest
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source',type=Path,default=Path(__file__).resolve().parents[2])
+    parser.add_argument('--evidence',type=Path,required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    a=parser.parse_args();m=assemble(a.source,a.evidence,a.output)
+    print(json.dumps({'version':m['version'],'commit':m['commit'],'tree':m['tree'],'production_authorized':False}))

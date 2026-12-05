@@ -82,3 +82,19 @@ def test_non_ext4_cannot_certify_acceptance(filesystem):
     from test_monitoring_performance_gate import evidence,gate
     e=evidence();e['volume_filesystems']['postgres']=filesystem
     with pytest.raises(ValueError,match='ext4'):gate.require_acceptance(e)
+
+
+@pytest.mark.parametrize('flag',['--require-target','--soak','--diagnostic-stacks'])
+def test_extended_diagnostic_cannot_replace_required_cli_gates(flag):
+    from pilot_benchmark import main
+    with pytest.raises(SystemExit):
+        main(['--backend','synthetic','--postgres','synthetic','--output','/tmp/not-written.json','--extended-diagnostic',flag])
+
+
+def test_extended_evidence_rejected_even_if_rounds_are_relabelled():
+    from test_monitoring_performance_gate import evidence,gate
+    from test_release_hardening import evidence as sustained
+    from pilot_benchmark import require_soak
+    for doc,validate in [(evidence(),gate.require_acceptance),(sustained(),require_soak)]:
+        doc['extended_diagnostic']=True
+        with pytest.raises(ValueError,match='Diagnostic'):validate(doc)

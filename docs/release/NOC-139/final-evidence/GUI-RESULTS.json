@@ -1,0 +1,24 @@
+[
+  {
+    "run": 983,
+    "actual_gallery": {
+      "captures": 336,
+      "png_files": 672,
+      "layout_findings": 0,
+      "zip_sha256": "ee2f627d69c88c28a6adda80d408baa21bcc86f4f798153035cc609b84c391c7",
+      "operator_approval": "PENDING"
+    },
+    "scope": "Final actual gallery only; earlier log rows include intentional validator-negative fixtures, preserved in workflow logs."
+  },
+  {
+    "run": 984,
+    "actual_gallery": {
+      "captures": 336,
+      "png_files": 672,
+      "layout_findings": 0,
+      "zip_sha256": "aed4da29831201ce7010b541e6bf79382a61e2500a3a1e7430c5ef0cd42f89b9",
+      "operator_approval": "PENDING"
+    },
+    "scope": "Final actual gallery only; earlier log rows include intentional validator-negative fixtures, preserved in workflow logs."
+  }
+]

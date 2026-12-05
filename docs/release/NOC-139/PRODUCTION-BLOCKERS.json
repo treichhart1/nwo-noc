@@ -1,7 +1,7 @@
 {
   "baseline": "27b55a7f9115173378cc52fe6af264c66f8cb62b",
   "decision": "NO-GO",
-  "execution_ledger": "Final NOC-139 push and PR workflows required; pending execution",
+  "execution_ledger": "docs/release/NOC-139/FINAL-ACCEPTANCE.json",
   "allowed_statuses": [
     "PASS",
     "FAIL",
@@ -187,10 +187,10 @@
     },
     {
       "id": "NOC-139 final qualification",
-      "status": "NOT TESTED",
+      "status": "PASS",
       "category": "software_acceptance",
-      "evidence": "Readiness additions require final push and PR qualification",
-      "operator_action": "Review both final workflow conclusions and retained standard/soak/security/recovery artifacts; no production authorization implied."
+      "evidence": "Final983/984 each13/13; FINAL-ACCEPTANCE.json and checked artifact digests",
+      "operator_action": "Review retained final evidence; live acceptance is independent."
     }
   ],
   "source_commit": "27b55a7f9115173378cc52fe6af264c66f8cb62b",

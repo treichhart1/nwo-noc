@@ -31,7 +31,7 @@ jobs:
           ruff check backend/app scripts --select F821,F822,F823
           bandit -r backend/app -f json -o bandit.json --exit-zero
           python scripts/release/check_audit_findings.py bandit.json
-          bandit -r scripts/host -f json -o installer-bandit.json --exit-zero
+          bandit -r scripts/host scripts/release/package_candidate.py -f json -o installer-bandit.json --exit-zero
           python scripts/release/check_audit_findings.py installer-bandit.json docs/audits/NOC-113-installer-bandit-review.json
       - name: Audit npm dependencies and preserve complete findings
         working-directory: frontend
@@ -563,7 +563,7 @@ jobs:
       contents: read
       actions: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -651,7 +651,7 @@ jobs:
           python3 - <<'PY'
           import hashlib,json
           from pathlib import Path
-          source=Path('docs/release/NOC-139/PRODUCTION-BLOCKERS.json')
+          source=Path('docs/release/NOC-140/PRODUCTION-BLOCKERS.json')
           evidence=Path('pilot-performance-evidence/soak.json')
           matrix=json.loads(source.read_text())
           matrix['template_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()
@@ -662,6 +662,9 @@ jobs:
           matrix['decision']='NO-GO'
           Path('pilot-performance-evidence/readiness.json').write_text(json.dumps(matrix,indent=2)+'\n')
           PY
+      - name: Separate extended retained-history diagnostic beyond the accepted soak
+        if: github.event_name == 'push'
+        run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/extended.json --extended-diagnostic
       - name: Retain bounded benchmark records including target failures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -756,6 +759,8 @@ jobs:
             echo "**Release status:** not approved for production."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
       - name: Collect actual browser captures from this exact workflow
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -770,6 +775,36 @@ jobs:
         with:
           name: nwo-noc-gui-preview
           path: ${{ runner.temp }}/nwo-noc-gui-preview
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Collect complete source dependency evidence for controlled-test package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: source-dependency-evidence
+          path: ${{ runner.temp }}/candidate-evidence/source
+      - name: Collect complete native image reports and SPDX
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: native-image-security-evidence
+          path: ${{ runner.temp }}/candidate-evidence/images
+      - name: Collect exact installed-image security and licensing inventory
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ubuntu-tested-runtime-security-evidence
+          path: ${{ runner.temp }}/candidate-evidence/host
+      - name: Collect all standard, sustained and extended measurements
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pilot-performance-evidence
+          path: ${{ runner.temp }}/candidate-evidence/monitoring
+      - name: Assemble versioned source-history package without production approval
+        run: python3 scripts/release/package_candidate.py --evidence "$RUNNER_TEMP/candidate-evidence" --output "$RUNNER_TEMP/nwo-noc-test-candidate"
+      - name: Publish downloadable test candidate and checksums
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-test-installation-package
+          path: ${{ runner.temp }}/nwo-noc-test-candidate
           if-no-files-found: error
           retention-days: 30
 

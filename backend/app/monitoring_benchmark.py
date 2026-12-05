@@ -31,7 +31,7 @@ from app.services.process_resources import (
 )
 
 
-def measure(size, *, sustained=False):
+def measure(size, *, sustained=False, diagnostic_rounds=None):
     if not (
         settings.offline_mode
         and settings.app_env == "staging"
@@ -41,7 +41,9 @@ def measure(size, *, sustained=False):
         raise ValueError("Explicit isolated synthetic scheduler required")
     if size not in (250, 500, 1000):
         raise ValueError("Unsupported benchmark size")
-    round_count = 60 if sustained else 6
+    if diagnostic_rounds is not None and (not sustained or size != 1000 or diagnostic_rounds != 120):
+        raise ValueError("Extended diagnostic requires its explicit120-round/1000-device sustained profile")
+    round_count = diagnostic_rounds if diagnostic_rounds is not None else (60 if sustained else 6)
     if sustained and size != 1000:
         raise ValueError("Sustained acceptance requires 1,000 devices")
     engine = create_engine(settings.database_url, pool_size=10, max_overflow=0)
@@ -188,6 +190,7 @@ def measure(size, *, sustained=False):
             for n in range(round_count):
                 if sustained:
                     time.sleep(max(0, soak_started + n * 30 - time.monotonic()))
+                diagnostic_delay = max(0, time.monotonic() - soak_started - n * 30) if diagnostic_rounds is not None else None
                 cycle = n % 6
                 at = base + timedelta(seconds=n * 30)
                 if n == 3 or (sustained and cycle in (0, 3)):
@@ -268,6 +271,13 @@ def measure(size, *, sustained=False):
                             .where(MonitoringJob.device_id != TelemetrySample.device_id)),
                     }
                     checkpoint = db.execute(text("SELECT json_build_object('timed',checkpoints_timed,'requested',checkpoints_req,'write_ms',checkpoint_write_time,'sync_ms',checkpoint_sync_time,'buffers_checkpoint',buffers_checkpoint,'backend_fsync',buffers_backend_fsync) FROM pg_stat_bgwriter")).scalar_one()
+                if diagnostic_rounds is not None:
+                    # Diagnostic-only read, outside timing; never alters history or acceptance.
+                    with factory() as db:
+                        size_bytes = db.scalar(text("SELECT sum(pg_total_relation_size(quote_ident(:schema)||'.'||quote_ident(tablename))) FROM pg_tables WHERE schemaname=:schema"), {'schema': schema})
+                        first_device = db.scalar(select(Device.id).order_by(Device.id).limit(1))
+                        recent = db.scalar(select(func.count()).select_from(select(TelemetrySample.id).where(TelemetrySample.device_id == first_device).order_by(TelemetrySample.sampled_at.desc(), TelemetrySample.id.desc()).limit(100).subquery()))
+                    rounds[-1]['extended_history_observation'] = {'database_bytes': int(size_bytes or 0), 'retained_samples': state['samples'], 'recent_window_rows_first_device': recent, 'scheduled_start_delay_seconds': diagnostic_delay, 'processing_exceeded_poll_interval': elapsed > 30}
                 rounds[-1]['stability'] = state
                 rounds[-1]['checkpoint_counters'] = checkpoint
                 if (state['samples'] != (n+1)*size or state['receipts'] != (n+1)*size
@@ -333,6 +343,7 @@ def measure(size, *, sustained=False):
                 "rounds": rounds,
                 "samples_and_unique_receipts": size * round_count,
                 "sustained": sustained,
+                "extended_diagnostic": diagnostic_rounds is not None,
                 "wall_seconds": round(wall_seconds, 3),
                 "scheduled_interval_seconds": 30 if sustained else None,
                 "health_query_ms": round(health_ms, 2),

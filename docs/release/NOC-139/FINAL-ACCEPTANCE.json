@@ -1,0 +1,380 @@
+{
+  "source_commit": "9ff9b9c536d75471f6a74bd5690f5b0951c7259b",
+  "source_tree": "736e7423d559a38f6338b336a978fd915dc4cff8",
+  "decision": "NO-GO for production/live integrations; offline qualification PASS",
+  "runs": [
+    {
+      "number": 983,
+      "id": 47447550085,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/47447550085",
+      "head_sha": "9ff9b9c536d75471f6a74bd5690f5b0951c7259b",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "rf-postgres-integration",
+          "id": 145440752531,
+          "conclusion": "success"
+        },
+        {
+          "name": "dependency-security",
+          "id": 145440752766,
+          "conclusion": "success"
+        },
+        {
+          "name": "database-migrations",
+          "id": 145440752844,
+          "conclusion": "success"
+        },
+        {
+          "name": "frontend",
+          "id": 145440752869,
+          "conclusion": "success"
+        },
+        {
+          "name": "WordPress public status acceptance",
+          "id": 145440752912,
+          "conclusion": "success"
+        },
+        {
+          "name": "WordPress cancellation and retention acceptance",
+          "id": 145440752915,
+          "conclusion": "success"
+        },
+        {
+          "name": "WordPress signup and acquisition acceptance",
+          "id": 145440752970,
+          "conclusion": "success"
+        },
+        {
+          "name": "backend",
+          "id": 145440752983,
+          "conclusion": "success"
+        },
+        {
+          "name": "Ubuntu 24.04 approved host package",
+          "id": 145440753003,
+          "conclusion": "success"
+        },
+        {
+          "name": "Ubuntu 24.04 isolated installation and recovery",
+          "id": 145440753031,
+          "conclusion": "success"
+        },
+        {
+          "name": "compose-validation",
+          "id": 145440753229,
+          "conclusion": "success"
+        },
+        {
+          "name": "Independent Ubuntu VM reboot and second-host recovery",
+          "id": 145441206688,
+          "conclusion": "success"
+        },
+        {
+          "name": "RF offline release acceptance",
+          "id": 145460583201,
+          "conclusion": "success"
+        }
+      ],
+      "monitoring": [
+        {
+          "kind": "benchmark",
+          "status": "PASS",
+          "rounds": 18,
+          "min": 7.122,
+          "median": 7.8185,
+          "max": 8.378,
+          "over15": 0,
+          "samples_and_receipts": [
+            6000,
+            6000,
+            6000
+          ],
+          "sha256": "359f6a329a3fe13a4e1f8b384876ea729bd7009058db18c5c5951cd676a37fac",
+          "all_round_seconds": [
+            7.139,
+            7.13,
+            8.294,
+            7.764,
+            7.837,
+            8.312,
+            7.149,
+            7.181,
+            8.332,
+            7.748,
+            7.883,
+            8.378,
+            7.122,
+            7.207,
+            8.287,
+            7.8,
+            7.856,
+            8.337
+          ]
+        },
+        {
+          "kind": "soak",
+          "status": "PASS",
+          "rounds": 60,
+          "min": 7.144,
+          "median": 9.9335,
+          "max": 12.058,
+          "over15": 0,
+          "samples_and_receipts": [
+            60000
+          ],
+          "sha256": "226326bf4fb1183d3bc4d301f7fb10fb6b61ab2cfe86e9a405cd9c3d7ce0da15",
+          "all_round_seconds": [
+            7.144,
+            7.169,
+            8.25,
+            7.74,
+            7.814,
+            8.296,
+            7.944,
+            8.045,
+            8.521,
+            8.189,
+            8.286,
+            8.777,
+            8.501,
+            8.725,
+            9.09,
+            8.749,
+            10.025,
+            9.405,
+            9.197,
+            9.745,
+            9.88,
+            9.361,
+            9.286,
+            9.749,
+            9.344,
+            9.412,
+            9.847,
+            9.555,
+            9.649,
+            10.062,
+            9.76,
+            9.793,
+            10.316,
+            9.987,
+            10.035,
+            10.492,
+            10.158,
+            10.231,
+            10.735,
+            10.346,
+            10.382,
+            10.899,
+            10.501,
+            10.662,
+            11.015,
+            10.676,
+            10.754,
+            11.22,
+            10.879,
+            10.969,
+            11.389,
+            11.073,
+            11.169,
+            11.628,
+            11.243,
+            11.403,
+            11.833,
+            11.596,
+            11.663,
+            12.058
+          ]
+        }
+      ]
+    },
+    {
+      "number": 984,
+      "id": 47447557200,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/47447557200",
+      "head_sha": "9ff9b9c536d75471f6a74bd5690f5b0951c7259b",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "compose-validation",
+          "id": 145440778994,
+          "conclusion": "success"
+        },
+        {
+          "name": "WordPress cancellation and retention acceptance",
+          "id": 145440779151,
+          "conclusion": "success"
+        },
+        {
+          "name": "dependency-security",
+          "id": 145440779204,
+          "conclusion": "success"
+        },
+        {
+          "name": "WordPress public status acceptance",
+          "id": 145440779250,
+          "conclusion": "success"
+        },
+        {
+          "name": "backend",
+          "id": 145440779251,
+          "conclusion": "success"
+        },
+        {
+          "name": "rf-postgres-integration",
+          "id": 145440779287,
+          "conclusion": "success"
+        },
+        {
+          "name": "Ubuntu 24.04 isolated installation and recovery",
+          "id": 145440779309,
+          "conclusion": "success"
+        },
+        {
+          "name": "frontend",
+          "id": 145440779337,
+          "conclusion": "success"
+        },
+        {
+          "name": "database-migrations",
+          "id": 145440779369,
+          "conclusion": "success"
+        },
+        {
+          "name": "Ubuntu 24.04 approved host package",
+          "id": 145440779423,
+          "conclusion": "success"
+        },
+        {
+          "name": "WordPress signup and acquisition acceptance",
+          "id": 145440779532,
+          "conclusion": "success"
+        },
+        {
+          "name": "Independent Ubuntu VM reboot and second-host recovery",
+          "id": 145441380245,
+          "conclusion": "success"
+        },
+        {
+          "name": "RF offline release acceptance",
+          "id": 145460892565,
+          "conclusion": "success"
+        }
+      ],
+      "monitoring": [
+        {
+          "kind": "benchmark",
+          "status": "PASS",
+          "rounds": 18,
+          "min": 7.379,
+          "median": 8.189,
+          "max": 8.929,
+          "over15": 0,
+          "samples_and_receipts": [
+            6000,
+            6000,
+            6000
+          ],
+          "sha256": "1bbdb5074666dc1a3a74e0124ebc2cf889e829b7707fe1be1c68986d29c21eed",
+          "all_round_seconds": [
+            7.379,
+            7.473,
+            8.677,
+            8.138,
+            8.306,
+            8.929,
+            7.497,
+            7.423,
+            8.593,
+            8.045,
+            8.114,
+            8.653,
+            7.459,
+            7.507,
+            8.803,
+            8.249,
+            8.24,
+            8.905
+          ]
+        },
+        {
+          "kind": "soak",
+          "status": "PASS",
+          "rounds": 60,
+          "min": 7.461,
+          "median": 10.217,
+          "max": 13.465,
+          "over15": 0,
+          "samples_and_receipts": [
+            60000
+          ],
+          "sha256": "f8aa50ffe7e5c8b25f55dd36face301962c65c77aebc643fc51cd0b8a607b431",
+          "all_round_seconds": [
+            7.532,
+            7.461,
+            8.508,
+            8.152,
+            8.177,
+            8.571,
+            8.289,
+            8.356,
+            8.767,
+            8.639,
+            8.514,
+            8.943,
+            8.866,
+            8.621,
+            9.354,
+            8.826,
+            8.853,
+            9.313,
+            8.944,
+            9.266,
+            9.795,
+            9.657,
+            9.631,
+            10.187,
+            9.849,
+            9.954,
+            10.211,
+            9.918,
+            10.081,
+            10.485,
+            10.078,
+            10.223,
+            10.759,
+            10.679,
+            10.57,
+            11.162,
+            10.879,
+            10.81,
+            11.541,
+            11.263,
+            11.22,
+            11.509,
+            11.429,
+            11.227,
+            12.123,
+            11.662,
+            11.811,
+            12.977,
+            12.053,
+            12.067,
+            12.922,
+            12.259,
+            12.428,
+            12.971,
+            12.577,
+            12.8,
+            13.225,
+            12.669,
+            12.846,
+            13.465
+          ]
+        }
+      ]
+    }
+  ],
+  "scope": "Final983/984 only; canceled981/982 excluded from acceptance but preserved as history"
+}
