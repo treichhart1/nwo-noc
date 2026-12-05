@@ -16,6 +16,8 @@ WORKDIR /app
 RUN apt-get -o APT::Update::Error-Mode=any update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends python3.12 ca-certificates libexpat1 zlib1g && rm -rf /var/lib/apt/lists/*
 # Canonical USN-9276-1 fixes CVE-2026-137992; retain earlier Expat fixes and reject stale signed mirrors.
 RUN dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libexpat1)" ge 2.6.1-2ubuntu0.8
+# Canonical2026-12-05 dispositions confirm the Noble SQLite backports; reject stale mirrors.
+RUN dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libsqlite3-0)" ge 3.45.1-1ubuntu2.12
 COPY --from=dependencies /opt/venv/ /opt/venv/
 RUN python -c "import ssl, sqlite3, pyexpat, rasterio, pyproj, psycopg, cryptography, fastapi, redis, alembic; print(ssl.OPENSSL_VERSION, sqlite3.sqlite_version, pyexpat.EXPAT_VERSION, rasterio.__gdal_version__, pyproj.proj_version_str)"
 COPY . .

@@ -37,7 +37,12 @@ def database_evidence(database):
     return value
 
 
-def measure(backend, postgres, output, *, soak=False, stack_profile=False):
+def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False):
+    if extended:
+        if soak or stack_profile:
+            raise ValueError("Extended diagnostics cannot replace acceptance")
+        soak = True
+    expected_rounds = 120 if extended else 60 if soak else 6
     backend = command(['docker','image','inspect','--format','{{.Id}}',backend]).stdout.strip()
     postgres = command(['docker','image','inspect','--format','{{.Id}}',postgres]).stdout.strip()
     prefix = 'noc119-bench-' + uuid.uuid4().hex[:10]
@@ -101,18 +106,23 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False):
                 '-e','DATABASE_URL=postgresql+psycopg://synthetic:synthetic-ci-only@db:5432/nwo_noc',
                 '-e','APP_ENV=staging','-e','OFFLINE_MODE=true','-e','SYNTHETIC_MONITORING_ENABLED=true','-e','RF_SCHEDULER_ENABLED=true',
                 *(['-e','NOC_MONITORING_STACK_PROFILE=1'] if stack_profile else []),
-                '--entrypoint','python',backend,'-m','app.monitoring_soak' if soak else 'app.monitoring_benchmark'],timeout=2400 if soak else 1200)
+                '--entrypoint','python',backend,'-m','app.monitoring_extended' if extended else 'app.monitoring_soak' if soak else 'app.monitoring_benchmark'],timeout=4200 if extended else 2400 if soak else 1200)
             observation['after'] = database_evidence(database)
             rows=[json.loads(l) for l in result.stdout.splitlines() if l.startswith('{')]
             if [r.get('devices') for r in rows] != ([1000] if soak else [250,500,1000]):raise ValueError('Incomplete benchmark evidence')
             for row in rows:
-                if row['samples_and_unique_receipts'] != row['devices']*(60 if soak else 6) or len(row['rounds']) != (60 if soak else 6):raise ValueError('Lost sample/receipt evidence')
+                if row['samples_and_unique_receipts'] != row['devices']*expected_rounds or len(row['rounds']) != expected_rounds:raise ValueError('Lost sample/receipt evidence')
                 if row.get('spool_parent') != 'explicit_private_volume':raise ValueError('Durable outbox profile was not used')
                 records.append({'repeat':repeat,**row})
         samples=[round['elapsed_seconds'] for record in records if record['devices']==1000 for round in record['rounds']]
         report['sustained'] = soak
         report.update(min_seconds=min(samples),median_seconds=statistics.median(samples),max_seconds=max(samples),
                       target_status='PASS' if max(samples)<=15 else 'FAIL', measured_rounds=len(samples))
+        if extended:
+            report['target_status']='NOT TESTED'
+            report['extended_diagnostic']=True
+            report['diagnostic_integrity']='PASS'
+            report['scope']='Separate120-round real-clock60-minute diagnostic; full workload, history and durability retained. Not performance acceptance; every slow round retained.'
         if stack_profile:
             report['target_status']='NOT TESTED'
             report['scope']='Diagnostic stack sampling execution only; not performance acceptance. Same per-round workload/resources; one diagnostic repeat.'
@@ -153,6 +163,8 @@ def require_durable_profile(report):
 
 
 def require_acceptance(report):
+    if report.get('extended_diagnostic') or any(r.get('extended_diagnostic') for r in report.get('records', [])):
+        raise ValueError('Diagnostic execution cannot certify performance acceptance')
     """Release gate: recompute the complete original profile, never trust a label."""
     require_durable_profile(report)
     records = report.get('records', [])
@@ -187,6 +199,8 @@ def require_acceptance(report):
 
 
 def require_soak(report):
+    if report.get('extended_diagnostic') or any(r.get('extended_diagnostic') for r in report.get('records', [])):
+        raise ValueError('Diagnostic execution cannot certify performance acceptance')
     """Fail closed on weakened or incomplete sustained evidence; standard gate is unchanged."""
     rows=report.get('records',[])
     if len(rows)!=1 or not report.get('sustained'):
@@ -224,10 +238,13 @@ def main(argv=None):
                    help='Fail after retaining evidence unless every full-durable round meets the unchanged target')
     p.add_argument('--soak',action='store_true',help='Additional 60-round real-clock durable soak; does not replace original benchmark')
     p.add_argument('--diagnostic-stacks',action='store_true',help='One separately labelled diagnostic repeat; cannot certify acceptance')
+    p.add_argument('--extended-diagnostic',action='store_true',help='Separate120-round60-minute diagnostic; never an acceptance substitute')
     a=p.parse_args(argv)
+    if a.extended_diagnostic and (a.require_target or a.soak or a.diagnostic_stacks):
+        p.error('Extended diagnostic cannot certify or replace original acceptance')
     if a.diagnostic_stacks and (a.require_target or a.soak):
         p.error('Diagnostic stack sampling cannot replace standard or sustained acceptance')
-    report=measure(a.backend,a.postgres,a.output,soak=True) if a.soak else measure(a.backend,a.postgres,a.output,stack_profile=True) if a.diagnostic_stacks else measure(a.backend,a.postgres,a.output)
+    report=measure(a.backend,a.postgres,a.output,extended=True) if a.extended_diagnostic else measure(a.backend,a.postgres,a.output,soak=True) if a.soak else measure(a.backend,a.postgres,a.output,stack_profile=True) if a.diagnostic_stacks else measure(a.backend,a.postgres,a.output)
     if a.require_target:
         require_soak(report) if a.soak else require_acceptance(report)
 

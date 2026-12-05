@@ -1,0 +1,15 @@
+# Hardware and integration acceptance handbook
+
+Reuse [NOC139 hardware procedures](../NOC-139/HARDWARE-ACCEPTANCE.md), [complete compatibility/metric inventory](../NOC-139/HARDWARE-COMPATIBILITY.md), [provider and synchronization procedures](../NOC-139/INTEGRATION-ACCEPTANCE.md) and [secret-free device worksheet](../NOC-139/DEVICE-ACCEPTANCE.json). No duplicate collector or settings interface is introduced. Settings readiness exposes documentary capabilities and configuration presence, never synthetic-to-live certification.
+
+Operator must supply exact model/hardware revision/full supported firmware, role, private stable asset/site references, approved endpoint/port, read-only permission names, public TLS trust/fingerprint, official matching MIB/API schema/source SHA256, units/indexes/enums, approved polling/timeouts and signed reviewer evidence. Never supply passwords/private keys or unnecessary SIM/subscriber identifiers in GitHub artifacts.
+
+Protocol gaps remain explicit: no BGP native collector; privacy-safe native LTE monitor contract missing; SwOS not RouterOS; optional PoE/optical/sensors vary by hardware. Wave firmware MIB/security paths remain BLOCKED; no legacy airFiber OID assumptions. AF11 has no native profile; AF5XHD needs exact evidence. Force4600C is a subscriber module and current profile has no AFC state/control. Cited RAy3 guide does not establish authPriv; Aviat SNMPv3 is model/option dependent. No SNMP community or unverified TLS fallback is permitted.
+
+Powercode stays native BLOCKED pending official installed-version endpoints/authentication/paging/status/idempotency and write-side-effect documentation. Synthetic customer sync/provisioning previews do not authorize account/billing/activation writes. UISP requires the installed NMS schema and explicit read origin; no live console access is made here.
+
+Twilio/Telnyx/Slack/SendGrid/SMTP require separate account/workspace/domain/sender ownership, native signature/TLS checks, channel approvals, consent/suppression, budgets and test allowlists. SMTP acceptance is not delivery. Ambiguous acceptance is quarantined; no automatic resend/channel failover. WordPress publication never authorizes another channel. Real messaging remains unauthorized.
+
+Pilot phases: A isolated synthetic installation/backup/recovery; B separately authorize one router, one switch, one documented backhaul and one AP, one at a time at300s; C one tower/POP after accuracy/load/recovery/privacy acceptance; D measured expansion only after approval. Stop on unsafe transport, permission escalation, unexplained load, stale/incomplete evidence, duplicate samples or secret exposure; disable/revoke scoped access and preserve history. No equipment changes, public incidents or customer communications follow automatically.
+
+Record PASS/FAIL/BLOCKED/NOT TESTED/OPERATOR ACTION REQUIRED for each exact build/provider. Offline fixture PASS never clears an actual device or provider requirement. Source procedures and all existing NO-GO gates remain binding.

@@ -16,7 +16,11 @@ Authenticated non-administrators receive documentary capability information only
 
 The audit explicitly records absent BGP collection, unverified hardware sensors, privacy-blocked native LTE commands, absent AF11 native profile, AF5XHD model evidence gaps, Wave MIB/security blockers, Force4600C subscriber role/AFC limitations, and model-dependent RAy3/Aviat secure protocol requirements. No guessed protocol fields or OIDs are added.
 
-## Evidence and acceptance
+## Evidence and acceptance — reconciled
+
+**Final qualification PASS:** workflows983/984 each completed all13 jobs. See [final ledger](FINAL-ACCEPTANCE.md) and [machine-readable results](FINAL-ACCEPTANCE.json). The pending statements below describe the historical pre-execution checkpoint and are superseded by this ledger.
+
+### Historical pre-execution checkpoint
 
 Local focused tests and final workflow results must be reported separately. Final push and PR workflows must each pass all13 existing jobs, including42-view browser coverage, PostgreSQL/migrations, provider regressions, immutable artifact verification, Ubuntu installation/recovery,18 standard rounds and60 real-clock sustained rounds. Until executed, these are **NOT TESTED for the new commit**. CI produces machine-readable performance/readiness/security evidence; the final PR ledger reports exact results without rewriting a tested source commit merely to record its own SHA.
 

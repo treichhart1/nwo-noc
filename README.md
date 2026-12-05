@@ -1,5 +1,7 @@
 # NWO NOC
 
+Current controlled-test candidate: **noc-140-rc.1**, pinned by the exact commit/tree in its generated package manifest. Start with the [operator installation handbook](docs/release/NOC-140/INSTALLATION-HANDBOOK.md), [feature inventory](docs/release/NOC-140/FEATURE-INVENTORY.md) and [production blocker matrix](docs/release/NOC-140/PRODUCTION-BLOCKERS.json). This is not an authorized production release. Historical quick starts below are not substitutes for the current guided/trusted installation workflow.
+
 A modern Network Operations Center (NOC) platform designed for Wireless Internet Service Providers (WISPs).
 
 ## Overview
@@ -29,7 +31,7 @@ The project is being developed specifically for WISP operations with support for
 - Site management
 - Backhaul management
 - Sector management
-- Live monitoring
+- Read-only monitoring contracts (native activation disabled pending acceptance)
 - Alert dashboard
 - Incident tracking
 - Maintenance windows
