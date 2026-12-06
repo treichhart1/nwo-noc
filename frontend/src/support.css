@@ -1,0 +1,35 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #edf4f8; color: #142e43; font: 1rem/1.55 system-ui, sans-serif; }
+.supportPage header { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem max(5vw, calc((100vw - 63rem) / 2)); background: #10283d; color: white; }
+.supportPage main { max-width: 66rem; padding: clamp(1rem, 5vw, 3rem) 1.25rem; margin: auto; }
+.supportPage h1 { font-size: clamp(2.25rem, 7vw, 4rem); line-height: 1.1; letter-spacing: -.055em; margin: 0; }
+.supportPage h2 { margin: 0 0 .5rem; }
+.supportPage p { max-width: 65ch; }
+.supportCard { background: #fff; border: 1px solid #cbdce6; border-radius: 1rem; padding: clamp(1rem, 4vw, 2rem); }
+.supportActions { display: flex; flex-wrap: wrap; gap: .625rem; }
+.supportPage button, .supportPage input, .supportPage select, .supportPage textarea { font: inherit; border: 1px solid #8ca8bb; border-radius: .5rem; background: white; color: inherit; padding: .625rem; min-height: 2.75rem; }
+.supportPage button { cursor: pointer; font-weight: 650; }
+.supportPage button:disabled { opacity: .65; cursor: default; }
+.supportPage button.supportPrimary { background: #075782; border-color: #075782; color: white; }
+.supportPage :focus-visible { outline: 3px solid #087cb4; outline-offset: 2px; }
+.supportPage form { max-width: 36rem; }
+.supportPage fieldset { border: 0; padding: 0; margin: 0; }
+.supportPage label { display: grid; gap: .25rem; margin: .75rem 0; }
+.supportPage header { align-items: center; }
+.supportPage header strong { display: flex; align-items: center; gap: .65rem; }
+.supportPage header svg, .supportDirect svg { flex-shrink: 0; width: 1.2rem; height: 1.2rem; }
+.supportPage header span { color: #c8dfec; text-align: right; }
+.supportPage .supportIntro { padding: clamp(1.125rem, 4vw, 2.5rem) 0 clamp(.8rem, 3vw, 2rem); }
+.supportIntro p { font-size: clamp(1rem, 2.2vw, 1.2rem); color: #425971; }
+.supportTopics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem; margin-top: 1.2rem; }
+.supportPage .supportTopics button { display: grid; gap: .4rem; text-align: left; align-content: start; border-color: #b8cede; padding: 1rem; }
+.supportTopics svg { width: 1.4rem; height: 1.4rem; color: #075782; margin-bottom: .25rem; }
+.supportTopics span { font-weight: 400; color: #425971; }
+.supportPage button:not(:disabled):hover { box-shadow: inset 0 0 0 2px #3380ab; }
+.supportDirect { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.5rem; padding-top: 1.125rem; border-top: 1px solid #d5e3ec; }
+.supportDirect div, .supportDirect button { display: flex; align-items: center; gap: .5rem; }
+@media (max-width: 620px) {
+  .supportTopics { grid-template-columns: 1fr; }
+  .supportPage .supportTopics button { grid-template-columns: 1.6rem 1fr; align-items: start; }
+  .supportTopics svg { grid-row: span 2; margin: .2rem 0 0; }
+}

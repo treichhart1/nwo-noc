@@ -87,18 +87,25 @@ def client_ip(request):
     return peer
 
 
-def budget(db, request, kind):
+def budget(db, request, kind, *, contact_key=None):
     instant = now()
     window = instant.replace(
         minute=(instant.minute // 15) * 15, second=0, microsecond=0
     )
-    keys = [
-        (
-            crypto.digest("rate:" + kind, client_ip(request)),
-            {"csrf": 30, "submit": 8, "lookup": 15}[kind],
-        ),
-        (crypto.digest("rate:global", kind), 2000),
-    ]
+    if contact_key is not None:
+        keys = [(crypto.digest("rate:support_contact", contact_key), 5)]
+    else:
+        per_ip_limit = {
+            "csrf": 30,
+            "submit": 8,
+            "lookup": 15,
+            "support_config": 120,
+            "support_submit": 60,
+        }[kind]
+        keys = [
+            (crypto.digest("rate:" + kind, client_ip(request)), per_ip_limit),
+            (crypto.digest("rate:global", kind), 2000),
+        ]
     try:
         for key, limit in keys:
             stmt = insert(PublicBudget).values(key=key, window=window, count=1)
