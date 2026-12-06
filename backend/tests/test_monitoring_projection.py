@@ -672,3 +672,231 @@ def test_guard_migration_uses_frozen_identical_ddl():
     )
     for key in ["FUNCTION", "TRIGGER", "CHECK_NAME", "CHECK_SQL", "FUNCTION_BODY"]:
         assert migration[key] == getattr(guard, key)
+
+
+def test_metadata_drop_all_removes_only_owned_projection_function(postgres_db):
+    import uuid
+    from sqlalchemy import create_engine, text
+    from app.core.database import Base
+    from app.models.monitoring_projection_guard import FUNCTION
+
+    engine = create_engine(os.environ["RF_INTEGRATION_TEST_DATABASE_URL"])
+    schema = "noc_projection_cleanup_" + uuid.uuid4().hex[:12]
+    try:
+        with engine.begin() as connection:
+            connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+        scoped = engine.execution_options(schema_translate_map={None: schema})
+        Base.metadata.create_all(scoped)
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    f'CREATE FUNCTION "{schema}".unrelated_retained() RETURNS integer LANGUAGE sql AS $$ SELECT 42 $$'
+                )
+            )
+        Base.metadata.drop_all(scoped)
+        with engine.begin() as connection:
+            assert (
+                connection.scalar(
+                    text("SELECT pg_catalog.to_regprocedure(:name)"),
+                    {"name": schema + ".unrelated_retained()"},
+                )
+                is not None
+            )
+            connection.execute(text(f'DROP FUNCTION "{schema}".unrelated_retained()'))
+            assert (
+                connection.scalar(
+                    text("SELECT pg_catalog.to_regprocedure(:name)"),
+                    {"name": schema + "." + FUNCTION + "()"},
+                )
+                is None
+            )
+            connection.execute(text(f'DROP SCHEMA "{schema}"'))
+    finally:
+        # Only the random schema created by this test, including after an assertion.
+        with engine.begin() as connection:
+            connection.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+        engine.dispose()
+
+
+def test_cached_native_samples_preserve_existing_private_telemetry_api(postgres_db):
+    """New binary guard fields never escape the existing response contract."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.api.routes import router
+    from app.api.deps import current_user
+    from app.core.database import get_db
+
+    db = postgres_db
+    at = datetime.now(timezone.utc)
+    device = Device(
+        name="Synthetic private API", source="synthetic", external_id="guard-api"
+    )
+    db.add(device)
+    db.flush()
+    row = TelemetrySample(
+        device_id=device.id, sampled_at=at, raw_data=sample_raw(at, 1)
+    )
+    db.add(row)
+    db.flush()
+    db.refresh(row)
+    assert isinstance(row.alert_projection_digest, bytes)
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[get_db] = lambda: db
+    app.dependency_overrides[current_user] = lambda: SimpleNamespace(
+        id=None, role="operator"
+    )
+    with TestClient(app) as client:
+        response = client.get(f"/api/devices/{device.id}/telemetry")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["device_id"] == device.id and data[0]["raw_data"] == sample_raw(
+        at, 1
+    )
+    assert not any(key.startswith("alert_projection") for key in data[0])
+
+
+def test_actual_database_json_serialization_cannot_reseal_different_facts(
+    postgres_db, accepted
+):
+    """Supported per-connection encoders must cause raw fallback on byte changes."""
+    from copy import deepcopy
+    from psycopg.types.json import set_json_dumps
+
+    db = postgres_db
+    at = datetime.now(timezone.utc)
+
+    def transform(value):
+        value = deepcopy(value)
+        if isinstance(value, dict) and "mikrotik_v1" in value:
+            value["mikrotik_v1"]["temperature_c"] = 90
+        return json.dumps(value)
+
+    set_json_dumps(transform, context=db.connection().connection.driver_connection)
+    device = Device(
+        name="Synthetic JSON serializer",
+        source="synthetic",
+        external_id="projection-json-adapter",
+    )
+    db.add(device)
+    db.flush()
+    row = TelemetrySample(
+        device_id=device.id,
+        sampled_at=at,
+        raw_data={
+            "mikrotik_v1": {
+                "temperature_c": 30,
+                "uptime_seconds": 100,
+                "interfaces": [],
+            }
+        },
+    )
+    db.add(row)
+    db.flush()
+    ident = row.id
+    db.expire_all()
+    stored = db.get(TelemetrySample, ident)
+    assert stored.raw_data["mikrotik_v1"]["temperature_c"] == 90
+    selected = db.execute(
+        current.history_source(db),
+        {"history_device": device.id, "history_since": at - timedelta(days=1)},
+    ).one()
+    assert selected.verified_projection is None
+    assert current.read_vectors(db, selected) == accepted.vectors(stored)
+
+
+def test_backfill_encoder_cannot_reseal_transformed_projection(postgres_db, accepted):
+    from copy import deepcopy
+    from psycopg.types.json import set_json_dumps
+    from app.monitoring_backfill import batch
+
+    db = postgres_db
+    at = datetime.now(timezone.utc)
+    device = Device(
+        name="Synthetic backfill encoder",
+        source="synthetic",
+        external_id="backfill-encoder",
+    )
+    db.add(device)
+    db.flush()
+    row = TelemetrySample(
+        device_id=device.id,
+        sampled_at=at,
+        raw_data={
+            "mikrotik_v1": {
+                "temperature_c": 30,
+                "uptime_seconds": 100,
+                "interfaces": [],
+            }
+        },
+    )
+    db.add(row)
+    db.flush()
+    ident = row.id
+    db.execute(
+        update(TelemetrySample)
+        .where(TelemetrySample.id == ident)
+        .values(alert_projection=None, alert_projection_digest=None)
+    )
+
+    def transform(value):
+        value = deepcopy(value)
+        if isinstance(value, dict) and "points" in value:
+            value["points"][0]["metrics"]["temperature"] = 12
+        return json.dumps(value)
+
+    set_json_dumps(transform, context=db.connection().connection.driver_connection)
+    assert batch(db, after=ident - 1, limit=1, execute=True)["rebuilt"] == 1
+    selected = db.execute(
+        current.history_source(db),
+        {"history_device": device.id, "history_since": at - timedelta(days=1)},
+    ).one()
+    assert selected.verified_projection is None
+    assert current.read_vectors(db, selected) == accepted.vectors(
+        db.get(TelemetrySample, ident)
+    )
+
+
+@pytest.mark.parametrize("custom_encoder", [False, True])
+def test_unicode_json_seal_matches_storage_or_falls_back(
+    postgres_db, accepted, custom_encoder
+):
+    from psycopg.types.json import set_json_dumps
+
+    db = postgres_db
+    at = datetime.now(timezone.utc)
+    if custom_encoder:
+        set_json_dumps(
+            lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":")),
+            context=db.connection().connection.driver_connection,
+        )
+    device = Device(
+        name="Synthetic Unicode storage", source="synthetic", external_id="unicode-seal"
+    )
+    db.add(device)
+    db.flush()
+    row = TelemetrySample(
+        device_id=device.id,
+        sampled_at=at,
+        raw_data={
+            "mikrotik_v1": {
+                "identity": "Synthetic café 🌐",
+                "temperature_c": 30,
+                "uptime_seconds": 100,
+                "interfaces": [],
+            }
+        },
+    )
+    db.add(row)
+    db.flush()
+    ident = row.id
+    db.expire_all()
+    selected = db.execute(
+        current.history_source(db),
+        {"history_device": device.id, "history_since": at - timedelta(days=1)},
+    ).one()
+    assert (selected.verified_projection is None) == custom_encoder
+    assert current.read_vectors(db, selected) == accepted.vectors(
+        db.get(TelemetrySample, ident)
+    )

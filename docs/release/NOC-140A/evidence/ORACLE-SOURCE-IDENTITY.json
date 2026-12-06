@@ -1,0 +1,36 @@
+{
+  "oracle_commit": "27b55a7f9115173378cc52fe6af264c66f8cb62b",
+  "scope": "Accepted monitoring_alerts source is tested with byte-identical normalization dependencies and current security-maintained runtime; not historical unpatched binaries.",
+  "files": [
+    {
+      "file": "backend/app/services/radio_observation.py",
+      "accepted_source_sha256": "26cee994c1139e4744073a8f2cb3c04e2666742dc26230e7f9319957c29491c9",
+      "current_sha256": "26cee994c1139e4744073a8f2cb3c04e2666742dc26230e7f9319957c29491c9",
+      "identical": true
+    },
+    {
+      "file": "backend/app/services/microwave_model.py",
+      "accepted_source_sha256": "c356cca71e5223ef85215bff35728f8d1b8bf0e051ae423044a1fdd6fb81b81e",
+      "current_sha256": "c356cca71e5223ef85215bff35728f8d1b8bf0e051ae423044a1fdd6fb81b81e",
+      "identical": true
+    },
+    {
+      "file": "backend/app/services/rf_observation.py",
+      "accepted_source_sha256": "e0249ab0e4435b31d87045a54375f2f6c1977083726570d10df284b310630062",
+      "current_sha256": "e0249ab0e4435b31d87045a54375f2f6c1977083726570d10df284b310630062",
+      "identical": true
+    },
+    {
+      "file": "backend/app/services/monitoring_collectors.py",
+      "accepted_source_sha256": "f4965af64066cdf95ac96ca882fb7f2b96f23cb5140785fb184a24d6df53730b",
+      "current_sha256": "f4965af64066cdf95ac96ca882fb7f2b96f23cb5140785fb184a24d6df53730b",
+      "identical": true
+    },
+    {
+      "file": "backend/app/services/rf_analytics_queries.py",
+      "accepted_source_sha256": "81c85c2f34baa753fc4630896d8069b1048666236dd408ef04c3666150a05b6e",
+      "current_sha256": "81c85c2f34baa753fc4630896d8069b1048666236dd408ef04c3666150a05b6e",
+      "identical": true
+    }
+  ]
+}

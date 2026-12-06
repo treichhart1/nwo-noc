@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, BigInteger, Numeric, JSON, String, Text, Index, UniqueConstraint, LargeBinary, event, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
-from app.models.monitoring_projection_guard import CHECK_SQL, CHECK_NAME, install as install_projection_guard
+from app.models.monitoring_projection_guard import CHECK_SQL, CHECK_NAME, install as install_projection_guard, uninstall as uninstall_projection_guard
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -231,6 +231,11 @@ class TelemetrySample(Base):
 @event.listens_for(TelemetrySample.__table__, "after_create")
 def create_projection_guard(table, connection, **kwargs):
     install_projection_guard(connection, table)
+
+
+@event.listens_for(TelemetrySample.__table__, "after_drop")
+def drop_projection_guard(table, connection, **kwargs):
+    uninstall_projection_guard(connection, table)
 
 
 @event.listens_for(TelemetrySample, "before_insert")

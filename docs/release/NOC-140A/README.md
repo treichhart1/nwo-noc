@@ -69,3 +69,94 @@ fixture to0038 preserves exact-head enforcement; no installer bypass was added.
 Backend and migration jobs passed; remaining conclusions must come from the
 complete workflow ledger. No performance result is inferred from a job which
 failed before benchmarking.
+
+## Completed diagnostic comparison and correction checkpoint
+
+Complete raw reports, including failed and aborted attempts, are archived under
+[evidence](evidence/SHA256-MANIFEST.json), compressed losslessly with SHA256
+identities. `CONTROLLED-INVESTIGATION.md` states the local filesystem, nested
+cgroup and excluded preparation limitations. These are not formal acceptance.
+
+|Retained samples/device|Baseline median / max s|First prototype median / max s|Write-guard prototype median / max s|
+|---|---|---|---|
+|0|12.240 /12.827|13.3165 /13.963|14.067 /14.612|
+|60|18.020 /18.908|16.5835 /17.253|16.0775 /17.972|
+|100|22.881 /23.515|18.011 /19.084|17.822 /19.282|
+|1000|22.809 /24.333|19.2525 /20.349|17.487 /19.517|
+|2000|23.566 /24.739|22.627 /28.366|20.0955 /21.737|
+
+Every profile has six rounds, all preserved. Each implementation has24 slow
+mature rounds; none is relabeled PASS. Fresh-data overhead increased, while
+retained-data CPU work decreased. The guard prototype's CPU medians at100,
+1000 and2000 samples/device are17.7075,17.5265 and19.7735s respectively.
+That residual increase is not fully explained or attributed solely to CPU model.
+Plans use the device/time index, limit historical results to the unchanged100
+observations, and use the new job/sample receipt index. Full plans, allocations,
+GC, SQL, commit/fsync, memory and sample/receipt counters remain in raw reports.
+
+Historical vector reconstruction still runs for every selected observation.
+Only repeated full typed validation is replaced by verified derived facts;
+all rule, baseline, freshness, uptime/context and alert evaluations remain.
+The construction microprofile is separately labeled, never full polling capacity.
+
+PR992 at19c3e115dc41245c301a84030de33301c470febc passed the original18 standard
+rounds (7.186 /8.147 /8.849s min/median/max) and60 real-clock sustained rounds
+(6.768 /8.3775 /9.830s), preserving60000 samples and receipts. CPU: EPYC9V45.
+First/last10 medians were7.4295/9.327s; first/last process CPU8.273/10.484s.
+Push991 also passed both original gates, with its full diagnostic job still
+running at this checkpoint. These do not establish final complete CI success.
+
+PR992 finished11 jobs successfully and failed RF PostgreSQL integration plus
+its downstream offline gate. PostgreSQL tests themselves passed; the original
+500/1000-device RF API benchmark then found an orphan guard function after
+metadata dropped its tables. The correction pairs table teardown with an
+exact-definition-checked function drop, without CASCADE. A regression first
+reproduced the leak, then verified cleanup and preservation of an unrelated
+function. The unchanged500/1000-device RF benchmark passed locally afterward.
+Latest focused suite:165 passed; full local discovery1845 passed/1276 skipped.
+Final CI must still verify this correction; skipped tests are never passes.
+
+Current19c exact-image scans have65 backend findings (60MEDIUM/5LOW/0HIGH/
+0CRITICAL), with0 findings in frontend/PostgreSQL/Redis. Seven additional native
+rows, official sources and pending vendor dispositions are recorded in
+VENDOR-REVIEW.json. No supported Noble fix was established for those additions.
+The host artifact honestly labels its builder `local-unverified` because sudo
+omits CI metadata; it is not production attestation. Production signing and
+independent trust remain mandatory.
+
+The final source and workflow/diagnostic ledger is maintained in
+[draft PR147](https://github.com/treichhart1/nwo-noc/pull/147). This checkpoint
+cannot authorize installation. No rc.2 has been prepared; the actual six-hour
+run and final-head complete workflows are still required. Preserve NO-GO.
+
+
+## Immutable input sealing before final qualification
+
+Additional real PostgreSQL tests reproduced two adapter edge cases: a custom
+JSON encoder could rewrite raw telemetry or derived facts while the old SQL
+seal was encoded through that same adapter. The final producer instead captures
+immutable standard JSON, validates a private canonical parse, and binds only the
+captured SHA256 bytes. Backfill independently captures the validated projection
+text before its JSON adapter. Actual database bytes still pass the trigger and
+CHECK; any changed encoding/value causes raw fallback, never stale fact reuse.
+No raw telemetry is rewritten. Original ORM serialization failures retain their
+original path. Default Unicode encoding and alternate encoders are covered.
+
+This removes per-insert SQL expression construction, duplicate wire payloads
+and redundant deep copies without bypassing any historical profiling wrapper,
+validator or alert. The unprofiled same-interpreter alternating ten-pair
+microdiagnostic retained every result:1000 constructions median CPU0.248776s
+before/0.060495s after, with identical facts. It excludes database/network and
+must not be presented as a full polling speedup. Profiles and raw measurements
+are in evidence/IMMUTABLE-SEAL-MICRO.json and the compressed evidence manifest.
+
+Final local checkpoint:170 focused tests passed in48.43s; full discovery1845
+passed/1281 skipped in22.74s. Static review remains77 application/25 installer
+findings reviewed,0 unreviewed/0HIGH. The five normalization dependency files
+are byte-identical to accepted NOC138A; differential tests use that source under
+the current security-maintained runtime, not an old unpatched image.
+
+The earlier mature-data tables describe the explicitly identified prototypes,
+not this later immutable-seal source. Final-head CI, mature-data measurements
+and the actual six-hour journal must be read from PR147's qualification ledger.
+No pending or skipped test is promoted to PASS and production remains NO-GO.

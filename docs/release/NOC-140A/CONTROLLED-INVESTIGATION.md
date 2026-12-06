@@ -21,7 +21,7 @@ formal qualification must use genuinely enforced original limits.
 Baseline maximums at retained depths 0/60/100/1000/2000 are respectively
 12.827 / 18.908 / 23.515 / 24.333 / 24.739 seconds. All thirty rounds and raw
 profiles are retained in `controlled-before-mature-fixed.json` and its journal.
-The prototype comparison is still being collected; no failures are discarded.
+The first prototype comparison completed: maximums13.963/17.253/19.084/20.349/28.366s. No failures are discarded.
 Earlier seeder failures are also retained: explicit PostgreSQL integer casts
 corrected an ambiguous generate_series overload, with a real-database test.
 
@@ -50,7 +50,6 @@ rollback, worker restart and differential tests remain required before adoption.
 
 ## Required final evidence
 
-The second prototype still requires controlled timings, full regression,
-immutable-image scans, both independent 13-job workflows, all original 18+60
+The second prototype timings and regression checkpoints are in README.md. It still requires final immutable-image scans, both independent 13-job workflows, all original 18+60
 strict rounds and the actual six-hour diagnostic. No rc.2 or production GO is
 issued at this checkpoint. Historical rc.1 remains intact.

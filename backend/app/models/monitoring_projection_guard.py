@@ -29,13 +29,15 @@ FUNCTION_BODY = r"""BEGIN
 END;"""
 
 
-def install(connection, table):
-    if connection.dialect.name != "postgresql":
-        return
+def _names(connection, table):
     schema = connection.schema_for_object(table) or "public"
     quote = connection.dialect.identifier_preparer.quote_identifier
-    function = quote(schema) + "." + quote(FUNCTION)
-    qualified = quote(schema) + "." + quote(table.name)
+    return quote(schema) + "." + quote(FUNCTION), quote(schema) + "." + quote(
+        table.name
+    )
+
+
+def _existing(connection, function):
     existing = connection.execute(
         text("""SELECT p.prosrc,p.prosecdef,p.proconfig,l.lanname,
         p.prorettype::regtype::text AS resulttype FROM pg_catalog.pg_proc p
@@ -43,18 +45,23 @@ def install(connection, table):
         WHERE p.oid=pg_catalog.to_regprocedure(:name)"""),
         {"name": function + "()"},
     ).first()
-    if existing is not None:
-        if (
-            existing.prosrc.strip() != FUNCTION_BODY.strip()
-            or existing.prosecdef
-            or existing.proconfig != ["search_path=pg_catalog"]
-            or existing.lanname != "plpgsql"
-            or existing.resulttype != "trigger"
-        ):
-            raise ValueError(
-                "Existing monitoring guard requires explicit schema review"
-            )
-    else:
+    if existing is not None and (
+        existing.prosrc.strip() != FUNCTION_BODY.strip()
+        or existing.prosecdef
+        or existing.proconfig != ["search_path=pg_catalog"]
+        or existing.lanname != "plpgsql"
+        or existing.resulttype != "trigger"
+    ):
+        raise ValueError("Existing monitoring guard requires explicit schema review")
+    return existing
+
+
+def install(connection, table):
+    if connection.dialect.name != "postgresql":
+        return
+    function, qualified = _names(connection, table)
+    quote = connection.dialect.identifier_preparer.quote_identifier
+    if _existing(connection, function) is None:
         connection.exec_driver_sql(
             "CREATE FUNCTION "
             + function
@@ -71,3 +78,13 @@ def install(connection, table):
         + function
         + "()"
     )
+
+
+def uninstall(connection, table):
+    """Pair metadata table teardown with its exact guard; never cascade dependencies."""
+    if connection.dialect.name != "postgresql":
+        return
+    function, _ = _names(connection, table)
+    if _existing(connection, function) is not None:
+        # Refuse unexpected dependencies instead of deleting unrelated objects.
+        connection.exec_driver_sql("DROP FUNCTION " + function + "()")

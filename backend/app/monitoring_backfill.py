@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from sqlalchemy import values, column, BigInteger, JSON, DateTime, update, select
+from sqlalchemy import values, column, BigInteger, JSON, DateTime, Text, update, select
 from app.models.entities import TelemetrySample
 from app.services.monitoring_projection import (
     payload,
@@ -31,7 +31,9 @@ def batch(db, *, after=0, limit=500, execute=False):
         if execute and not valid:
             derived = payload(sample)
             if derived is not None:
-                writes.append((sample.id, sample.sampled_at, derived))
+                writes.append(
+                    (sample.id, sample.sampled_at, derived, json.dumps(derived))
+                )
                 changed.append(sample)
                 rebuilt += 1
     if writes:
@@ -39,6 +41,7 @@ def batch(db, *, after=0, limit=500, execute=False):
             column("id", BigInteger),
             column("at", DateTime(timezone=True)),
             column("projection", JSON),
+            column("projection_original", Text),
             name="derived",
         ).data(writes)
         table = TelemetrySample.__table__
@@ -49,7 +52,7 @@ def batch(db, *, after=0, limit=500, execute=False):
                 alert_projection=derived.c.projection,
                 alert_projection_at=derived.c.at,
                 alert_projection_digest=digest_expression(
-                    table.c.raw_data, derived.c.projection
+                    table.c.raw_data, derived.c.projection_original
                 ),
             )
         )

@@ -1,5 +1,5 @@
 {
-  "baseline": "9ff9b9c536d75471f6a74bd5690f5b0951c7259b",
+  "baseline": "b01514ff4a119005a1967dc710d8dc83e3c9a96c",
   "decision": "NO-GO",
   "execution_ledger": "Source checkpoint before final NOC140A workflows and long-duration qualification; final executed evidence belongs in final PR ledger",
   "allowed_statuses": [
@@ -140,7 +140,7 @@
       "id": "Vendor-native security",
       "status": "BLOCKED",
       "category": "vendor_security",
-      "evidence": "Current backend58 raw findings:53MEDIUM/5LOW,0HIGH/CRITICAL. NOC13940\u219258; six newly reported GCC/libstdc++ CVEs across three unchanged packages. No supported fixed Noble gcc14 version established. Preserve all historical native risks and vendor review.",
+      "evidence": "Baseline53MEDIUM/5LOW; source19c native scan60MEDIUM/5LOW/0HIGH/0CRITICAL. Seven additional native rows reviewed against official Ubuntu Noble dispositions: Needs evaluation, no supported fix established. Full artifacts and VENDOR-REVIEW.json retain all findings.",
       "operator_action": "Review every retained vendor advisory. Expat .8 floor fixes CVE-2026-137992 only. Await supported fixes/independent exposure dispositions; no blanket suppression or scanner-only clearance."
     },
     {
@@ -183,28 +183,32 @@
       "status": "FAIL",
       "category": "software_acceptance",
       "evidence": "Historical NOC139 PASS preserved. Current push987 PASS but current PR988 FAIL, all60 rounds/60000 samples and unique receipts intact; no failed round discarded.",
-      "operator_action": "Synthetic gate satisfied. Review final evidence; independently authorize real hardware acceptance under required controls. No production or live-provider GO."
+      "operator_action": "Synthetic gate satisfied. Review final evidence; independently authorize real hardware acceptance under required controls. No production or live-provider GO.",
+      "evidence_scope": "Historical milestone evidence only; not final NOC140A qualification."
     },
     {
       "id": "NOC-139 final qualification",
       "status": "PASS",
       "category": "software_acceptance",
       "evidence": "Final983/984 each13/13; FINAL-ACCEPTANCE.json and checked artifact digests",
-      "operator_action": "Review retained final evidence; live acceptance is independent."
+      "operator_action": "Review retained final evidence; live acceptance is independent.",
+      "evidence_scope": "Historical milestone evidence only; not final NOC140A qualification."
     },
     {
       "id": "NOC-140 final qualification",
       "status": "FAIL",
       "category": "software_acceptance",
       "evidence": "Push98713/13; PR98811 success/2 failure. Required sustained maximum18.262s,27 slow rounds; downstream offline release gate correctly failed.",
-      "operator_action": "Review final13-job push and PR evidence and candidate package checksums."
+      "operator_action": "Review final13-job push and PR evidence and candidate package checksums.",
+      "evidence_scope": "Historical milestone evidence only; not final NOC140A qualification."
     },
     {
       "id": "Extended retained-history diagnostic",
       "status": "PASS",
       "category": "software_diagnostic",
       "evidence": "Separate diagnostic integrity only:120 rounds/120000 samples+receipts;5.559/9.4895/12.703s; target_status NOT TESTED. Does not resolve original PR988 acceptance failure.",
-      "operator_action": "Review all timings, history/CPU/memory/DB growth and any rounds over15 seconds."
+      "operator_action": "Review all timings, history/CPU/memory/DB growth and any rounds over15 seconds.",
+      "evidence_scope": "Historical milestone evidence only; not final NOC140A qualification."
     },
     {
       "id": "Repository distribution license",
@@ -236,9 +240,9 @@
     },
     {
       "id": "NOC140A mature database performance",
-      "status": "NOT TESTED",
+      "status": "FAIL",
       "category": "software_performance",
-      "evidence": "Controlled0/60/100/1000/2000-sample profiles in progress; setup/correctness failures retained.",
+      "evidence": "Local five-depth comparisons completed, all rounds retained. Guard prototype:24/30 rounds above15s,2000-depth median20.0955/max21.737s. Overlay and nested shared cgroup prevent formal profile certification. See lossless evidence archive.",
       "operator_action": "Review all final measured rounds and actual backfill costs, not selected maxima."
     },
     {
@@ -252,7 +256,7 @@
       "id": "NOC140 rc2 preparation",
       "status": "BLOCKED",
       "category": "release",
-      "evidence": "Unqualified default package; requires two successful exact-head workflows and completed long-duration proof. rc1 unchanged.",
+      "evidence": "Default package remains unqualified; requires two complete exact-head13/13 workflows, all original strict rounds plus completed mature/long-duration proof. No rc2 prepared. rc1 retained.",
       "operator_action": "No production signing/publication/installation authorized."
     },
     {
@@ -261,32 +265,53 @@
       "category": "test_environment",
       "evidence": "Pinned derivative build apk repository HTTP403; restricted policy lacks dl-cdn.alpinelinux.org. Request pending/not verified approved.",
       "operator_action": "Optional approval for local derivative build; remote CI must test actual unchanged approved derivative. Do not disable TLS or missing-repository checks."
+    },
+    {
+      "id": "NOC140A19c strict benchmark checkpoint",
+      "status": "PASS",
+      "category": "historical_software_checkpoint",
+      "evidence": "Push991/PR992 each passed original18standard+60real-clock sustained rounds. PR992 standardmax8.849s/soakmax9.830s,60000samples/receipts. Entire PR992 workflow still failed2jobs due separate metadata-cleanup defect; not current-head complete qualification.",
+      "operator_action": "Require final corrected head13/13 in both independent workflows; do not install from partial green evidence."
+    },
+    {
+      "id": "Selected cloud performance profile equivalence",
+      "status": "BLOCKED",
+      "category": "test_environment",
+      "evidence": "Docker requests2CPU/768MiB poller and2CPU/1024MiB PostgreSQL, but nested sysfs exposes shared parent cpu.max200000/100000 and memory.max8589934592. Volumes reportoverlay, notext4. Local observations cannot certify prescribed independently enforced limits.",
+      "operator_action": "Use original disposable CI profile for strict acceptance; report local diagnostics separately and preserve all slow rounds. No resource/threshold/durability waivers."
     }
   ],
   "source_commit": "b01514ff4a119005a1967dc710d8dc83e3c9a96c",
-  "source_tree": "b56002bf25e3ca808eb5571d8b43742cf3457403",
+  "source_tree": "4b867382c645cbc4d6ff82e3939183f6f8ca924d",
   "template_sha256": "6b6d55486c6a05c20d0cc508cd329d495b81edb82b3d7bdaa911e95a6931df61",
-  "scope": "Synthetic monitoring acceptance PASS only; not production/live integration authorization",
-  "qualified_workflows": [
-    {
-      "number": 979,
-      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/47376862325",
-      "jobs": "13/13 PASS",
-      "standard_rounds": "18/18 PASS",
-      "soak_rounds": "60/60 PASS",
-      "samples": 60000,
-      "unique_receipts": 60000
-    },
-    {
-      "number": 980,
-      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/47376880881",
-      "jobs": "13/13 PASS",
-      "standard_rounds": "18/18 PASS",
-      "soak_rounds": "60/60 PASS",
-      "samples": 60000,
-      "unique_receipts": 60000
-    }
-  ],
+  "scope": "NO-GO: no final NOC140A qualification. Historical successful workflows never qualify a later candidate.",
+  "qualified_workflows": [],
   "milestone": "NOC-140A",
-  "baseline_commit": "b01514ff4a119005a1967dc710d8dc83e3c9a96c"
+  "baseline_commit": "b01514ff4a119005a1967dc710d8dc83e3c9a96c",
+  "inherited_template_context": {
+    "baseline": "9ff9b9c536d75471f6a74bd5690f5b0951c7259b",
+    "source_commit": "b01514ff4a119005a1967dc710d8dc83e3c9a96c",
+    "source_tree": "b56002bf25e3ca808eb5571d8b43742cf3457403",
+    "qualified_workflows": [
+      {
+        "number": 979,
+        "url": "https://github.com/treichhart1/nwo-noc/actions/runs/47376862325",
+        "jobs": "13/13 PASS",
+        "standard_rounds": "18/18 PASS",
+        "soak_rounds": "60/60 PASS",
+        "samples": 60000,
+        "unique_receipts": 60000
+      },
+      {
+        "number": 980,
+        "url": "https://github.com/treichhart1/nwo-noc/actions/runs/47376880881",
+        "jobs": "13/13 PASS",
+        "standard_rounds": "18/18 PASS",
+        "soak_rounds": "60/60 PASS",
+        "samples": 60000,
+        "unique_receipts": 60000
+      }
+    ]
+  },
+  "source_identity_scope": "Verified baseline identity only; final candidate identity and actual job conclusions are recorded in PR147 and authenticated qualification evidence."
 }

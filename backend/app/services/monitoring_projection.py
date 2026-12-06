@@ -6,13 +6,14 @@ transactional guards and observation time; invalid/old data uses legacy parsing.
 
 from copy import deepcopy
 from types import SimpleNamespace
+import json
 import math
 import hashlib
 import sys
 from pathlib import Path
 from importlib.metadata import version
 from datetime import datetime, timezone
-from sqlalchemy import JSON, Text, cast, func, literal, and_
+from sqlalchemy import Text, cast, func, literal, and_
 
 VERSION = 1
 
@@ -53,17 +54,10 @@ def digest_expression(raw, projection):
     )
 
 
-def payload(sample):
+def _facts(sample):
     from app.services.monitoring_alerts import vectors
 
-    # Private snapshot prevents later ORM hooks from changing the validated input.
-    points = vectors(
-        SimpleNamespace(
-            id=sample.id,
-            sampled_at=sample.sampled_at,
-            raw_data=deepcopy(sample.raw_data),
-        )
-    )
+    points = vectors(sample)
     if not points:
         return None
     return {
@@ -74,6 +68,17 @@ def payload(sample):
             for point in points
         ],
     }
+
+
+def payload(sample):
+    # Backfill callers hold the row lock; keep validator inputs detached.
+    return _facts(
+        SimpleNamespace(
+            id=sample.id,
+            sampled_at=sample.sampled_at,
+            raw_data=deepcopy(sample.raw_data),
+        )
+    )
 
 
 def populate(sample):
@@ -90,18 +95,27 @@ def populate(sample):
             sample.alert_projection_digest
         ) = None
         return
-    raw = deepcopy(sample.raw_data)
-    derived = payload(SimpleNamespace(id=sample.id, sampled_at=at, raw_data=raw))
+    try:
+        # Immutable standard JSON captures exactly the input we validate. A custom
+        # database encoder may change bytes, but cannot reseal a different value.
+        raw_text = json.dumps(sample.raw_data)
+        canonical = json.loads(raw_text)
+        derived = _facts(
+            SimpleNamespace(id=sample.id, sampled_at=at, raw_data=canonical)
+        )
+        seal = (
+            hashlib.sha256(
+                (raw_text + "\n" + json.dumps(derived)).encode("utf8")
+            ).digest()
+            if derived
+            else None
+        )
+    except (TypeError, ValueError, OverflowError, RecursionError):
+        # Leave unsupported raw serialization to its original ORM error path.
+        derived = seal = None
     sample.alert_projection = derived
     sample.alert_projection_at = at if derived else None
-    # Capture independent bind values: later hooks must invalidate, not reseal.
-    sample.alert_projection_digest = (
-        digest_expression(
-            literal(deepcopy(raw), type_=JSON), literal(deepcopy(derived), type_=JSON)
-        )
-        if derived
-        else None
-    )
+    sample.alert_projection_digest = seal
 
 
 def valid_expression():
