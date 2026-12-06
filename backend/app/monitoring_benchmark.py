@@ -31,7 +31,7 @@ from app.services.process_resources import (
 )
 
 
-def measure(size, *, sustained=False, diagnostic_rounds=None):
+def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=None):
     if not (
         settings.offline_mode
         and settings.app_env == "staging"
@@ -41,8 +41,11 @@ def measure(size, *, sustained=False, diagnostic_rounds=None):
         raise ValueError("Explicit isolated synthetic scheduler required")
     if size not in (250, 500, 1000):
         raise ValueError("Unsupported benchmark size")
-    if diagnostic_rounds is not None and (not sustained or size != 1000 or diagnostic_rounds != 120):
-        raise ValueError("Extended diagnostic requires its explicit120-round/1000-device sustained profile")
+    if diagnostic_rounds is not None and (not sustained or size != 1000 or diagnostic_rounds not in (120,721)):
+        raise ValueError("Extended diagnostic requires an explicit120/721-round/1000-device sustained profile")
+    if mature_history is not None and (size != 1000 or mature_history not in (0,60,100,1000,2000)):
+        raise ValueError('Unsupported retained-history diagnostic')
+    seed_depth = mature_history or 0
     round_count = diagnostic_rounds if diagnostic_rounds is not None else (60 if sustained else 6)
     if sustained and size != 1000:
         raise ValueError("Sustained acceptance requires 1,000 devices")
@@ -180,6 +183,25 @@ def measure(size, *, sustained=False, diagnostic_rounds=None):
                     )
                 )
             db.commit()
+        mature_preparation = None
+        if mature_history is not None:
+            seed_started = time.monotonic()
+            from app.monitoring_seed import seed
+            seed(factory, seed_depth, base)
+            seed_seconds = time.monotonic()-seed_started
+            backfill_started=time.monotonic();rebuilt=0
+            if hasattr(TelemetrySample,'alert_projection'):
+                from app.monitoring_backfill import batch
+                cursor=0
+                while True:
+                    with factory() as db:
+                        result=batch(db,after=cursor,limit=500,execute=True);db.commit()
+                    rebuilt+=result['rebuilt'];cursor=result['after']
+                    if result['scanned']==0:break
+            mature_preparation={'seed_seconds':seed_seconds,'backfill_seconds':time.monotonic()-backfill_started,'rebuilt_rows':rebuilt,'seed_samples_and_receipts':seed_depth*size}
+            with scoped.begin() as connection:
+                connection.execute(text(f'ANALYZE "{schema}".telemetry_samples'))
+                connection.execute(text(f'ANALYZE "{schema}".monitoring_receipts'))
         spool_parent = os.environ.get("NOC_BENCHMARK_SPOOL_ROOT")
         if sustained and not spool_parent:
             raise ValueError("Sustained acceptance requires explicit persistent spool")
@@ -260,7 +282,7 @@ def measure(size, *, sustained=False, diagnostic_rounds=None):
                         'covered_devices': db.scalar(select(func.count(func.distinct(TelemetrySample.device_id)))),
                         'incorrect_device_counts': db.scalar(select(func.count()).select_from(
                             select(TelemetrySample.device_id).group_by(TelemetrySample.device_id)
-                            .having(func.count() != n+1).subquery())),
+                            .having(func.count() != seed_depth+n+1).subquery())),
                         'duplicate_sample_slots': db.scalar(select(func.count()).select_from(
                             select(TelemetrySample.device_id,TelemetrySample.sampled_at)
                             .group_by(TelemetrySample.device_id,TelemetrySample.sampled_at)
@@ -280,13 +302,15 @@ def measure(size, *, sustained=False, diagnostic_rounds=None):
                     rounds[-1]['extended_history_observation'] = {'database_bytes': int(size_bytes or 0), 'retained_samples': state['samples'], 'recent_window_rows_first_device': recent, 'scheduled_start_delay_seconds': diagnostic_delay, 'processing_exceeded_poll_interval': elapsed > 30}
                 rounds[-1]['stability'] = state
                 rounds[-1]['checkpoint_counters'] = checkpoint
-                if (state['samples'] != (n+1)*size or state['receipts'] != (n+1)*size
+                if (state['samples'] != (seed_depth+n+1)*size or state['receipts'] != (seed_depth+n+1)*size
                     or state['covered_devices'] != size
                     or any(state[k] for k in ('leased','due','outbox','incorrect_device_counts','duplicate_sample_slots','incorrect_receipt_devices'))
                     or rounds[-1]['runtime_diagnostics']['pool']['checked_out']
                     or rounds[-1]['runtime_diagnostics']['pool']['checkouts'] != rounds[-1]['runtime_diagnostics']['pool']['checkins']):
                     raise ValueError('Sustained sample/receipt/backlog/connection integrity failed')
-                if sustained:
+                if mature_history is not None:
+                    rounds[-1]["diagnostic_seed_depth"] = seed_depth
+                if sustained or mature_history is not None:
                     # Outside the timed round; retain every measurement even if later rounds fail.
                     journal = os.path.join(spool_parent, "soak-progress.jsonl")
                     with open(journal, "a", encoding="utf8") as stream:
@@ -310,7 +334,7 @@ def measure(size, *, sustained=False, diagnostic_rounds=None):
                     .where(MonitoringReceipt.job_key == f'synthetic:{first_id}', MonitoringReceipt.sample_id == -1).limit(1))).scalar_one(),
             }
             if hasattr(monitoring_alerts, 'RECEIPT_HISTORY'):
-                plans['combined_receipt_history'] = db.execute(Explain(monitoring_alerts.RECEIPT_HISTORY), {
+                plans['combined_receipt_history'] = db.execute(Explain(monitoring_alerts.history_source(db, receipt=True) if hasattr(monitoring_alerts, 'history_source') else monitoring_alerts.RECEIPT_HISTORY), {
                     'history_device': first_id, 'history_since': history_since,
                     'receipt_job': f'synthetic:{first_id}', 'receipt_sample': -1,
                 }).scalar_one()
@@ -322,9 +346,9 @@ def measure(size, *, sustained=False, diagnostic_rounds=None):
             started = time.perf_counter()
             snapshot = health(db, now=base + timedelta(seconds=(round_count - 1) * 30))
             health_ms = (time.perf_counter() - started) * 1000
-            if db.scalar(select(func.count(MonitoringReceipt.id))) != size * round_count:
+            if db.scalar(select(func.count(MonitoringReceipt.id))) != size * (seed_depth + round_count):
                 raise ValueError("Missing or duplicate durable monitoring receipts")
-            if db.scalar(select(func.count(TelemetrySample.id))) != size * round_count:
+            if db.scalar(select(func.count(TelemetrySample.id))) != size * (seed_depth + round_count):
                 raise ValueError("Monitoring sample count mismatch")
             if snapshot["failures_24h"] != 0:
                 raise ValueError("Monitoring failures during acceptance")
@@ -335,6 +359,10 @@ def measure(size, *, sustained=False, diagnostic_rounds=None):
             ).one()
             return {
                 "devices": size,
+                "mature_diagnostic": mature_history is not None,
+                "seed_samples_per_device": seed_depth,
+                "mature_preparation": mature_preparation,
+                "total_retained_samples_and_receipts": size*(seed_depth+round_count),
                 "query_plans_after_all_measurements": plans,
                 "diagnostic_sampling_enabled": profile.stack_profile,
                 "spool_parent": "explicit_private_volume" if spool_parent else "temporary_storage_not_durable_acceptance",

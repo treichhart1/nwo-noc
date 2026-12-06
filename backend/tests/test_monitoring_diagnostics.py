@@ -98,3 +98,20 @@ def test_extended_evidence_rejected_even_if_rounds_are_relabelled():
     for doc,validate in [(evidence(),gate.require_acceptance),(sustained(),require_soak)]:
         doc['extended_diagnostic']=True
         with pytest.raises(ValueError,match='Diagnostic'):validate(doc)
+
+
+@pytest.mark.parametrize('diagnostic',['--mature-diagnostic','--six-hour-diagnostic'])
+@pytest.mark.parametrize('gate',['--require-target','--soak','--diagnostic-stacks','--extended-diagnostic'])
+def test_additional_diagnostics_are_separate_from_acceptance(diagnostic,gate):
+    from pilot_benchmark import main
+    with pytest.raises(SystemExit):
+        main(['--backend','synthetic','--postgres','synthetic','--output','/tmp/not-written.json',diagnostic,gate])
+
+
+def test_mature_evidence_cannot_be_relabelled_as_acceptance():
+    from test_monitoring_performance_gate import evidence,gate
+    from test_release_hardening import evidence as sustained
+    from pilot_benchmark import require_soak
+    for doc,validate in [(evidence(),gate.require_acceptance),(sustained(),require_soak)]:
+        doc['records'][0]['mature_diagnostic']=True
+        with pytest.raises(ValueError,match='Diagnostic'):validate(doc)

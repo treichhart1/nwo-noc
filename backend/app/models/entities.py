@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, BigInteger, Numeric, JSON, String, Text, Index, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, BigInteger, Numeric, JSON, String, Text, Index, UniqueConstraint, LargeBinary, event, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
+from app.models.monitoring_projection_guard import CHECK_SQL, CHECK_NAME, install as install_projection_guard
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -207,7 +208,7 @@ class MaintenanceWindow(Base):
 
 class TelemetrySample(Base):
     __tablename__ = "telemetry_samples"
-    __table_args__ = (Index("ix_telemetry_samples_device_sampled_id", "device_id", "sampled_at", "id"),)
+    __table_args__ = (Index("ix_telemetry_samples_device_sampled_id", "device_id", "sampled_at", "id"), CheckConstraint(CHECK_SQL, name=CHECK_NAME).ddl_if(dialect="postgresql"))
     id: Mapped[int] = mapped_column(primary_key=True)
     device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
     sampled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
@@ -220,6 +221,25 @@ class TelemetrySample(Base):
     signal_dbm: Mapped[float | None] = mapped_column(Float, nullable=True)
     temperature_c: Mapped[float | None] = mapped_column(Float, nullable=True)
     raw_data: Mapped[dict] = mapped_column(JSON, default=dict)
+    alert_projection: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    alert_projection_digest: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    alert_projection_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    alert_projection_guard_digest: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    alert_projection_validator: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+@event.listens_for(TelemetrySample.__table__, "after_create")
+def create_projection_guard(table, connection, **kwargs):
+    install_projection_guard(connection, table)
+
+
+@event.listens_for(TelemetrySample, "before_insert")
+def derive_monitoring_projection(mapper, connection, sample):
+    # Derived data shares the raw sample's transaction. Legacy/bulk inserts remain valid.
+    if connection.dialect.name == "postgresql":
+        from app.services.monitoring_projection import populate
+        populate(sample)
+
 
 
 class MonitorCheck(Base):
@@ -417,7 +437,7 @@ class MonitoringAttempt(Base):
 
 class MonitoringReceipt(Base):
     __tablename__ = "monitoring_receipts"
-    __table_args__ = (UniqueConstraint("job_key", "slot_at", name="uq_monitoring_receipt_slot"),)
+    __table_args__ = (UniqueConstraint("job_key", "slot_at", name="uq_monitoring_receipt_slot"), Index("ix_monitoring_receipt_job_sample", "job_key", "sample_id"))
     id: Mapped[int] = mapped_column(primary_key=True)
     job_key: Mapped[str] = mapped_column(ForeignKey("monitoring_jobs.key", ondelete="CASCADE"))
     slot_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

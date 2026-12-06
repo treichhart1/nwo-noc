@@ -2,6 +2,34 @@
   "scope": "scripts/host only; exact reviewed fingerprints, no blanket ignores; high/new/stale findings fail",
   "reviewed_results": [
     {
+      "fingerprint": "9ce813ae3865227564e7907a3e57b530726d0f10e0516f7a7a2f937f8eaf6198",
+      "test_id": "B404",
+      "severity": "LOW",
+      "file": "./scripts/release/collect_qualification.py",
+      "justification": "Fixed /usr/bin/gh, fixed read-only repository actions/runs API, positive integer IDs and internal constant suffixes; structured argv without shell. Authenticated metadata only; no provider writes, keys or production authorization. Import alone performs no operation."
+    },
+    {
+      "fingerprint": "18c110739b937cb72067778c5fa5e0a4933dbc9b1b53aca6068e330f5f8d8320",
+      "test_id": "B603",
+      "severity": "LOW",
+      "file": "./scripts/release/collect_qualification.py",
+      "justification": "Fixed /usr/bin/gh, fixed read-only repository actions/runs API, positive integer IDs and internal constant suffixes; structured argv without shell. Authenticated metadata only; no provider writes, keys or production authorization. Import alone performs no operation."
+    },
+    {
+      "fingerprint": "d253e645c391151fa2d7f6da4a141936f3d473ad88353f64eb1902b4e6c1c103",
+      "path": "scripts/release/package_candidate.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "Reviewed NOC140: fixed absolute /usr/bin/git, shell=False, fixed subcommands selected by source packaging code, bounded180s; exact canonical clean source and per-command safe.directory only. No host installation, network operations, credential arguments or global config changes. Bundle preserves source history; package does not sign or approve production. Negative and exact-history restoration tests required. Git protocol.allow=never prevents implicit transport; full non-shallow reviewed ancestry required before output."
+    },
+    {
+      "fingerprint": "641981ab098f8828c012ddb56d08bb05889c246075d7b9ee40c24d403edb9fed",
+      "path": "scripts/release/package_candidate.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Reviewed NOC140: fixed absolute /usr/bin/git, shell=False, fixed subcommands selected by source packaging code, bounded180s; exact canonical clean source and per-command safe.directory only. No host installation, network operations, credential arguments or global config changes. Bundle preserves source history; package does not sign or approve production. Negative and exact-history restoration tests required. Git protocol.allow=never prevents implicit transport; full non-shallow reviewed ancestry required before output."
+    },
+    {
       "fingerprint": "f3099a3646f4f02b3c68c9ac5b6f2933882bdc41dd2175c553d6d683333e01ac",
       "path": "scripts/host/artifacts.py",
       "test_id": "B404",
@@ -58,11 +86,11 @@
       "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
     },
     {
-      "fingerprint": "922a1507aecd0a03be7284c0022eac7e941d734a3442bab90173907ce6b26555",
-      "file": "scripts/host/lab.py",
+      "fingerprint": "a56f932065951217b95e143cea7896a1c65297e0a8535ef95a2a3675d8e7b7dc",
       "test_id": "B603",
       "severity": "LOW",
-      "justification": "NOC-132 source review: existing shell=False bounded subprocess executes only reviewed absolute SOURCE/verify.sh with fixed --controlled-test and sanitized environment. Only adjacent migration summary changed from 0034 to 0035; no argv, trust, resource or approval boundary changed. Exact fingerprint enforcement and installer tests remain required. NOC134 review: only adjacent printed migration-head summary changes0035 to0036; fixed verify.sh argv, controlled-test flag, no shell and300s timeout unchanged. NOC136 rereview: adjacent migration text advances to0037; fixed verify.sh argv, source/authorization checks, timeout and no-shell execution unchanged."
+      "file": "scripts/host/lab.py",
+      "justification": "Existing controlled-test installer verification subprocess is unchanged: Git-verified SOURCE path, fixed verify.sh --controlled-test arguments, checked return code and trusted system PATH. Fingerprint changes only because the adjacent accurately reported migration head advances37\u219238. Separate existing operator authorizations and fail-closed production signatures remain intact."
     },
     {
       "fingerprint": "dc8a1845b21754163ab56e3390d628e851257e04e52aa59b60a82ab41e2b6a80",
@@ -147,20 +175,6 @@
       "test_id": "B603",
       "severity": "LOW",
       "justification": "Reviewed NOC122: fixed local inventory callsites only (findmnt/lsblk/docker Unix socket/ip/getent/timedatectl/ss/ufw), no shell or mutation. PATH is restricted to root-owned system directories and environment is replaced, preventing DOCKER_HOST/CONTEXT redirection. Only user arguments are a literal findmnt target and validated opt-in hostname; default performs no DNS. Popen stdout is bounded256KiB with8s deadline and kill/wait cleanup; stderr is discarded, no credentials/config/management addresses returned.30preflight boundary/read-only cases cover rejection and protected existing installs. This exact LOW source review grants no HIGH/CVE exemption."
-    },
-    {
-      "fingerprint": "d253e645c391151fa2d7f6da4a141936f3d473ad88353f64eb1902b4e6c1c103",
-      "path": "scripts/release/package_candidate.py",
-      "test_id": "B404",
-      "severity": "LOW",
-      "justification": "Reviewed NOC140: fixed absolute /usr/bin/git, shell=False, fixed subcommands selected by source packaging code, bounded180s; exact canonical clean source and per-command safe.directory only. No host installation, network operations, credential arguments or global config changes. Bundle preserves source history; package does not sign or approve production. Negative and exact-history restoration tests required. Git protocol.allow=never prevents implicit transport; full non-shallow reviewed ancestry required before output."
-    },
-    {
-      "fingerprint": "641981ab098f8828c012ddb56d08bb05889c246075d7b9ee40c24d403edb9fed",
-      "path": "scripts/release/package_candidate.py",
-      "test_id": "B603",
-      "severity": "LOW",
-      "justification": "Reviewed NOC140: fixed absolute /usr/bin/git, shell=False, fixed subcommands selected by source packaging code, bounded180s; exact canonical clean source and per-command safe.directory only. No host installation, network operations, credential arguments or global config changes. Bundle preserves source history; package does not sign or approve production. Negative and exact-history restoration tests required. Git protocol.allow=never prevents implicit transport; full non-shallow reviewed ancestry required before output."
     }
   ]
 }

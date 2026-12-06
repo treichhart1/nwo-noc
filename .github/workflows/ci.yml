@@ -31,7 +31,7 @@ jobs:
           ruff check backend/app scripts --select F821,F822,F823
           bandit -r backend/app -f json -o bandit.json --exit-zero
           python scripts/release/check_audit_findings.py bandit.json
-          bandit -r scripts/host scripts/release/package_candidate.py -f json -o installer-bandit.json --exit-zero
+          bandit -r scripts/host scripts/release/package_candidate.py scripts/release/collect_qualification.py -f json -o installer-bandit.json --exit-zero
           python scripts/release/check_audit_findings.py installer-bandit.json docs/audits/NOC-113-installer-bandit-review.json
       - name: Audit npm dependencies and preserve complete findings
         working-directory: frontend
@@ -312,6 +312,7 @@ jobs:
             tests/test_rf_operations_postgres.py \
             tests/test_monitoring_reliability.py \
             tests/test_monitoring_snapshot_equivalence.py \
+            tests/test_monitoring_projection.py \
             tests/test_monitoring_diagnostics.py \
             tests/test_rf_validation_equivalence.py \
             tests/test_integration_readiness.py \
@@ -662,6 +663,9 @@ jobs:
           matrix['decision']='NO-GO'
           Path('pilot-performance-evidence/readiness.json').write_text(json.dumps(matrix,indent=2)+'\n')
           PY
+      - name: Separate mature retained-history diagnostic, not acceptance
+        if: github.event_name == 'push'
+        run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/mature.json --mature-diagnostic --verify-source
       - name: Separate extended retained-history diagnostic beyond the accepted soak
         if: github.event_name == 'push'
         run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/extended.json --extended-diagnostic

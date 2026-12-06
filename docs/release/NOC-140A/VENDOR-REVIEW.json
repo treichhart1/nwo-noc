@@ -1,0 +1,102 @@
+{
+  "decision": "NO-GO",
+  "baseline_findings": {
+    "MEDIUM": 53,
+    "LOW": 5,
+    "HIGH": 0,
+    "CRITICAL": 0
+  },
+  "review": [
+    {
+      "id": "CVE-2026-102010",
+      "official_source": "https://ubuntu.com/security/CVE-2026-102010",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "gcc-14 disposition not listed in retrieved table; unresolved",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    },
+    {
+      "id": "CVE-2026-114690",
+      "official_source": "https://ubuntu.com/security/CVE-2026-114690",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "Vulnerable",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    },
+    {
+      "id": "CVE-2026-114691",
+      "official_source": "https://ubuntu.com/security/CVE-2026-114691",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "Vulnerable",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    },
+    {
+      "id": "CVE-2026-115455",
+      "official_source": "https://ubuntu.com/security/CVE-2026-115455",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "Vulnerable",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    },
+    {
+      "id": "CVE-2026-115456",
+      "official_source": "https://ubuntu.com/security/CVE-2026-115456",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "Vulnerable",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    },
+    {
+      "id": "CVE-2026-125709",
+      "official_source": "https://ubuntu.com/security/CVE-2026-125709",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "Vulnerable",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    }
+  ],
+  "notes": "Five Canonical gcc-14/Noble rows explicitly remain Vulnerable; absence of gcc-14 row for102010 is not evidence of safety. No unsupported backports, downgrade, package removal or scanner suppression."
+}
