@@ -185,3 +185,5 @@ def signup_readiness():
 
 # Separate public request functions only; never import private retention routes.
 from app.retention import public as cancellation_public  # noqa: E402,F401
+
+from app.customer_support import public as customer_support_public  # noqa: E402,F401

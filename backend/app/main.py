@@ -228,3 +228,6 @@ async def bounded_bdc_requests(request, call_next):
             except ValueError:return JSONResponse({'detail':'Bounded private compliance request required'},status_code=413)
         response=await call_next(request);response.headers['Cache-Control']='no-store';return response
     return await call_next(request)
+
+from app.customer_support.routes import router as customer_support_router
+app.include_router(customer_support_router)

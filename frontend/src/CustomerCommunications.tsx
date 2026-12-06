@@ -1,3 +1,4 @@
+import SupportQueue from "./SupportQueue";
 import Evidence from './ui/Evidence'
 import React, { useEffect, useRef, useState } from "react";
 import { request } from "./lib/api";
@@ -143,6 +144,7 @@ export default function CustomerCommunications() {
       <header>
         <a href="/">← NOC</a>
         <h1>Customer network communications</h1>
+        <a href="#support-queue">Support tickets</a>
         <p>
           Powercode owns customer accounts, billing and login. This page manages
           approved network communications only.
@@ -152,6 +154,7 @@ export default function CustomerCommunications() {
           require independent administrator approval.
         </p>
       </header>
+      <div id="support-queue"><SupportQueue /></div>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {!me ? (
