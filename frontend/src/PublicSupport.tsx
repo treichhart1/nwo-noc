@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { Activity, CircleHelp, Gauge, RadioTower, Ticket, WifiOff } from "lucide-react";
 import "./support.css";
 
 type Config = { csrf_token: string; site_key: string | null; fixture_mode: boolean };
@@ -10,6 +11,11 @@ const guidance = {
   "Other": "",
 };
 type Issue = keyof typeof guidance;
+const topics = [
+  { title: "No internet", description: "Your devices can’t get online.", Icon: WifiOff },
+  { title: "Slow speeds", description: "Pages load slowly or video buffers.", Icon: Gauge },
+  { title: "Connection keeps dropping", description: "Your internet works, then cuts out.", Icon: Activity },
+] as const;
 type TicketFields = {
   submission_key: string; phone: string; address: string; issue: Issue;
   troubleshooting: "attempted" | "skipped"; notes: string;
@@ -34,6 +40,11 @@ function Support() {
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   const key = useRef("");
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (stage !== "choose" || reference) heading.current?.focus();
+  }, [stage, reference]);
 
   useEffect(() => { loadConfig().then(setConfig).catch(e => setError(e.message)); }, []);
   useEffect(() => {
@@ -111,16 +122,21 @@ function Support() {
   }
 
   return <div className="supportPage">
-    <header><strong>Northwest Ohio Broadband</strong><span>Customer support</span></header>
+    <header>
+      <strong><RadioTower aria-hidden="true" /> Northwest Ohio Broadband</strong>
+      <span>Customer support</span>
+    </header>
     <main>
-      <h1>How can we help?</h1>
-      <p>Troubleshoot your internet connection or open a support ticket.</p>
+      <div className="supportIntro">
+        <h1>How can we help?</h1>
+        <p>Troubleshoot your internet connection or open a support ticket.</p>
+      </div>
       {error && <p role="alert">{error}</p>}
       <section className="supportCard" aria-label="Internet support">
-        {reference ? <div role="status"><h2>Ticket received</h2><p>Your ticket number is <strong>{reference}</strong>.</p><p>Our team will use the callback number you provided.</p></div>
-          : stage === "resolved" ? <div role="status"><h2>Connection restored</h2><p>If the problem returns, you can start a new support request.</p><button onClick={() => setStage("choose")}>Start again</button></div>
+        {reference ? <div role="status"><h2 ref={heading} tabIndex={-1}>Ticket received</h2><p>Your ticket number is <strong>{reference}</strong>.</p><p>Our team will use the callback number you provided.</p></div>
+          : stage === "resolved" ? <div role="status"><h2 ref={heading} tabIndex={-1}>Connection restored</h2><p>If the problem returns, you can start a new support request.</p><button onClick={() => setStage("choose")}>Start again</button></div>
           : stage === "form" ? <>
-            <h2>Open a trouble ticket</h2>
+            <h2 ref={heading} tabIndex={-1}>Open a trouble ticket</h2>
             {config && <form onSubmit={submit}>
               <fieldset disabled={busy || !!pending}>
                 <label>Issue<select value={issue} onChange={e => {setIssue(e.target.value as Issue); setAttempted(false);}}>
@@ -132,10 +148,13 @@ function Support() {
               </fieldset>
               <p>Enter only details about your internet issue. Keep passwords and payment details private.</p>
               <div ref={box} />
-              <button className="supportPrimary" disabled={busy || (!config.fixture_mode && !captcha)}>{busy ? "Submitting…" : pending ? "Retry ticket submission" : "Submit ticket"}</button>
+              <div className="supportActions">
+                <button className="supportPrimary" disabled={busy || (!config.fixture_mode && !captcha)}>{busy ? "Submitting…" : pending ? "Retry ticket submission" : "Submit ticket"}</button>
+                {!pending && <button type="button" onClick={() => setStage(attempted ? "guide" : "choose")}>Back</button>}
+              </div>
             </form>}
           </> : stage === "guide" ? <>
-            <h2>{issue}</h2>
+            <h2 ref={heading} tabIndex={-1}>{issue}</h2>
             <p>{guidance[issue]}</p>
             <div className="supportActions">
               <button className="supportPrimary" onClick={() => {setAttempted(true); setStage("form");}}>Still having trouble</button>
@@ -144,9 +163,16 @@ function Support() {
             </div>
           </> : <>
             <h2>What’s happening with your internet?</h2>
-            <div className="supportActions">
-              {(Object.keys(guidance) as Issue[]).filter(label => label !== "Other").map(label => <button key={label} onClick={() => {setIssue(label); setAttempted(false); setStage("guide");}}>{label}</button>)}
-              <button className="supportPrimary" onClick={() => {setIssue("Other"); setAttempted(false); setStage("form");}}>Open a ticket</button>
+            <div className="supportTopics">
+              {topics.map(({title, description, Icon}) => <button key={title} onClick={() => {setIssue(title); setAttempted(false); setStage("guide");}}>
+                <Icon aria-hidden="true" />
+                <strong>{title}</strong>
+                <span>{description}</span>
+              </button>)}
+            </div>
+            <div className="supportDirect">
+              <div><CircleHelp aria-hidden="true" /><span>Already tried troubleshooting?</span></div>
+              <button className="supportPrimary" onClick={() => {setIssue("Other"); setAttempted(false); setStage("form");}}><Ticket aria-hidden="true" /> Open a ticket</button>
             </div>
           </>}
       </section>

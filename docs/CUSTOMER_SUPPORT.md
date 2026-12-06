@@ -11,3 +11,7 @@ The web pilot uses fixed troubleshooting prompts and AI NOC tickets. Conversatio
 ## Public intake limits
 
 Support uses separate 15-minute budgets from signup and cancellations. Ticket requests are limited to 60 per IP and 2,000 globally per window. Requests that pass Turnstile also count toward five requests per normalized callback number per window across IPs, using a keyed digest. Public troubleshooting prompts remain usable when ticket intake is throttled. Ticket retries with the same submission key remain idempotent. Merging reports across separate submissions requires a verified service identity and remains follow-up work.
+
+## Staging rehearsal
+
+The guided support page was tested in desktop and mobile Chromium against an isolated PostgreSQL database migrated from an empty database through 0039. The rehearsal used the actual public gateway with its restricted database role, synthetic Turnstile, and the private operator API. It covered a trouble ticket submitted in the browser, same-reference retry, normalized callback throttling, authenticated queue access, and ticket closure. Live Turnstile and hosted ingress require validation on the intended staging origin.
