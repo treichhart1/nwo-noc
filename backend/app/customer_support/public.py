@@ -1,11 +1,12 @@
 """Customer trouble-ticket intake on the restricted public gateway."""
 import json
+import re
 from types import SimpleNamespace
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 from sqlalchemy import text
 
 from app.core.config import settings
@@ -26,6 +27,17 @@ class TicketInput(BaseModel):
     turnstile_token: str = Field(min_length=1, max_length=2048)
 
 
+    @field_validator("phone")
+    @classmethod
+    def normalize_phone(cls, value):
+        digits = re.sub(r"[^0-9]", "", value)
+        if len(digits) == 11 and digits.startswith("1"):
+            digits = digits[1:]
+        if len(digits) != 10:
+            raise ValueError("Enter a 10-digit callback number")
+        return digits
+
+
 def enabled():
     shared.enabled()
     if not settings.customer_support_enabled:
@@ -36,7 +48,7 @@ def enabled():
 def config(request: Request, response: Response, db=Depends(get_db)):
     def read():
         enabled()
-        shared.budget(db, request, "csrf")
+        shared.budget(db, request, "support_config")
         token = shared.csrf_issue()
         fixture = settings.signup_public_test_mode and providers.isolated()
         response.set_cookie(
@@ -61,9 +73,10 @@ def submit(body: TicketInput, request: Request, db=Depends(get_db)):
             request.cookies.get("signup_csrf"),
             request.headers.get("x-signup-csrf"),
         )
-        shared.budget(db, request, "submit")
+        shared.budget(db, request, "support_submit")
         if not providers.turnstile(body.turnstile_token, body.submission_key):
             raise PermissionError()
+        shared.budget(db, request, "support_submit", contact_key=body.phone)
         payload = body.model_dump(exclude={"turnstile_token", "submission_key"})
         digest = crypto.digest("support_submission", json.dumps(payload, sort_keys=True))
         record = SimpleNamespace()

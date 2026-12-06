@@ -27,13 +27,14 @@ def test_public_support_submits_only_encrypted_ticket_and_returns_reference(monk
     monkeypatch.setattr(settings, "customer_support_enabled", True)
     monkeypatch.setattr(settings, "signup_public_enabled", True)
     monkeypatch.setattr(public.shared, "csrf_check", lambda *args: None)
-    monkeypatch.setattr(public.shared, "budget", lambda *args: None)
+    budget_calls = []
+    monkeypatch.setattr(public.shared, "budget", lambda *args, **kwargs: budget_calls.append((args[-1], kwargs)))
     monkeypatch.setattr(public.providers, "turnstile", lambda *args: True)
     monkeypatch.setattr(public.crypto, "digest", lambda *args: "digest")
 
     def encrypt(record, payload):
         assert payload["troubleshooting"] == "attempted"
-        assert payload["phone"] == "419-555-0100"
+        assert payload["phone"] == "4195550100"
         record.wrapped_key = "wrapped"
         record.pii_ciphertext = "sealed"
 
@@ -49,6 +50,10 @@ def test_public_support_submits_only_encrypted_ticket_and_returns_reference(monk
             "turnstile_token": "test-token",
         })
         assert response.status_code == 200
+        assert budget_calls == [
+            ("support_submit", {}),
+            ("support_submit", {"contact_key": "4195550100"}),
+        ]
         assert response.json() == {"reference": db.params["ref"]}
         assert db.params["wrapped"] == "wrapped" and db.params["pii"] == "sealed"
         assert "419-555-0100" not in str(db.params)

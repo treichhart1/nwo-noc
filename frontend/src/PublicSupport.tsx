@@ -88,6 +88,9 @@ function Support() {
         }),
       });
       if (!response.ok) {
+        if (response.status === 429) {
+          throw new Error("Too many support requests. Try again in 15 minutes or call the office.");
+        }
         if (response.status === 403) setConfig(await loadConfig());
         if (response.status === 422) {
           setPending(undefined);
@@ -123,7 +126,7 @@ function Support() {
                 <label>Issue<select value={issue} onChange={e => {setIssue(e.target.value as Issue); setAttempted(false);}}>
                   {Object.keys(guidance).map(label => <option key={label}>{label}</option>)}
                 </select></label>
-                <label>Callback number<input name="phone" type="tel" autoComplete="tel" minLength={7} maxLength={26} required /></label>
+                <label>10-digit callback number<input name="phone" type="tel" autoComplete="tel" minLength={7} maxLength={26} required /></label>
                 <label>Service address<input name="address" autoComplete="street-address" minLength={4} maxLength={300} required /></label>
                 <label>Anything else we should know?<textarea name="notes" maxLength={1000} /></label>
               </fieldset>
