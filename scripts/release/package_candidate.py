@@ -8,11 +8,12 @@ from pathlib import Path
 import subprocess
 import tarfile
 import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"host"))
 from lab import audit_json
 
-VERSION = 'noc-140-rc.1'
-BASELINE = '9ff9b9c536d75471f6a74bd5690f5b0951c7259b'
+VERSION = 'noc-140a-unqualified'
+BASELINE = 'b01514ff4a119005a1967dc710d8dc83e3c9a96c'
 REQUIRED = ('install.sh','upgrade.sh','verify.sh','scripts/host/lab.py','scripts/host/preflight.py',
             'scripts/host/manager.py','deploy/compose.isolated.yml','deploy/image-lock.json')
 
@@ -21,7 +22,7 @@ def git(root, *args):
     return subprocess.check_output(['/usr/bin/git','-c',f'safe.directory={root}','-c','protocol.allow=never','-C',str(root),*args], timeout=180)
 
 
-def evidence_files(folder, commit, tree):
+def evidence_files(folder, commit, tree, *, required_images=frozenset()):
     """Exact-source provenance, complete supplied SPDX and unsuppressed scan summaries."""
     for name in ("pip-audit.json", "npm-audit.json"):
         matches=list(folder.rglob(name))
@@ -64,11 +65,14 @@ def evidence_files(folder, commit, tree):
     if len(sboms)<5 or not source_sbom or not provenance or not summaries:raise ValueError('Complete source/four-image SPDX, provenance and scans required')
     # Native-image provenance binds four immutable app/database/cache subjects.
     if not any(len(p.get('subjects',{}))==4 and any({r['image_id'] for r in idx}==set(p['subjects'].values()) for idx in indexes) for p in provenance):raise ValueError('Four-image provenance/SPDX coverage required')
+    indexed={r['image_id'] for index in indexes for r in index}
+    proven={identity for p in provenance for identity in p.get('subjects',{}).values()}
+    if not set(required_images) <= indexed & proven:raise ValueError('Diagnostic image lacks exact scanned SPDX and source provenance')
     if sum(map(len,files.values()))>256*1024**2:raise ValueError('Evidence budget exceeded')
     return files,sorted(sboms),summaries
 
 
-def assemble(root, evidence, output):
+def assemble(root, evidence, output, *, qualification=None):
     root=root.resolve()
     if git(root,'rev-parse','--is-shallow-repository').strip()!=b'false':raise ValueError('Full source history required; shallow checkout rejected')
     try:git(root,'merge-base','--is-ancestor',BASELINE,'HEAD')
@@ -79,9 +83,19 @@ def assemble(root, evidence, output):
     commit=git(root,'rev-parse','HEAD').decode().strip();tree=git(root,'rev-parse','HEAD^{tree}').decode().strip()
     tracked=set(git(root,'ls-files').decode().splitlines())
     if not set(REQUIRED)<=tracked:raise ValueError('Incomplete installer source')
-    files,sboms,summaries=evidence_files(evidence,commit,tree)
-    manifest={'format':1,'version':VERSION,'archive':f'nwo-noc-{VERSION}-{commit[:12]}.tar.gz','purpose':'controlled-test candidate','production_authorized':False,
-              'repository':'treichhart1/nwo-noc','commit':commit,'tree':tree,'migration_head':'0037_fcc_bdc',
+    version=VERSION
+    proof=None
+    if qualification is not None:
+        from collect_qualification import validate
+        proof=json.loads(qualification.read_text());validate(proof,commit)
+        if any(proof[k].get('source_tree')!=tree for k in ['long_duration','mature']):raise ValueError('Long-duration source tree mismatch')
+        version='noc-140-rc.2'
+    required_images={proof[mode][role] for mode in ("long_duration","mature") for role in ("backend","postgres")} if proof is not None else frozenset()
+    files,sboms,summaries=evidence_files(evidence,commit,tree,required_images=required_images)
+    if proof is not None:
+        files['qualification.json']=(json.dumps(proof,indent=2,sort_keys=True)+'\n').encode()
+    manifest={'format':1,'version':version,'archive':f'nwo-noc-{version}-{commit[:12]}.tar.gz','purpose':'controlled-test candidate','production_authorized':False,
+              'repository':'treichhart1/nwo-noc','commit':commit,'tree':tree,'migration_head':'0038_monitoring_projection',
               'build_material_image_references':json.loads((root/'deploy/image-lock.json').read_text()),
               'tested_runtime_image_identities':[{'image_id':r['image_id'],'high':r['high'],'critical':r['critical'],'total':r['total']} for r in summaries],
               'sboms':sboms,'images_included':False,
@@ -93,7 +107,7 @@ def assemble(root, evidence, output):
     git(root,'-c','pack.threads=1','bundle','create',str(bundle),'HEAD')
     files['source.bundle']=bundle.read_bytes();bundle.unlink()
     files['CANDIDATE.json']=(json.dumps(manifest,indent=2,sort_keys=True)+'\n').encode()
-    files['START-HERE.md']=f'''# {VERSION} — controlled test only
+    files['START-HERE.md']=f'''# {version} — controlled test only
 
 Source: {commit}\nTree: {tree}\nProduction authorization: NO.
 
@@ -109,7 +123,7 @@ python3 scripts/host/preflight.py --json
 python3 scripts/host/lab.py plan --commit {commit} --tree {tree}
 ```
 
-Read docs/release/NOC-140/INSTALLATION-HANDBOOK.md before separately authorizing prepare/install. No automatic host changes. This package contains source/history, templates, migration history, complete supplied SBOM/scan evidence and utilities; images are not shipped or approved. Legal, vendor-native risks, VPN/MFA, production signing, hardware/provider and physical off-site recovery acceptance remain open. Checksums are integrity, not authentication or production approval. No production signing keys exist in this package.
+Read docs/release/NOC-140A/INSTALLATION-NOTES.md and the existing handbook before any separately authorized future preparation/installation. Unqualified artifacts are review-only. No automatic host changes. This package contains source/history, templates, migration history, complete supplied SBOM/scan evidence and utilities; images are not shipped or approved. Legal, vendor-native risks, VPN/MFA, production signing, hardware/provider and physical off-site recovery acceptance remain open. Checksums are integrity, not authentication or production approval. No production signing keys exist in this package.
 '''.encode()
     files['CONTENTS.sha256']=''.join(hashlib.sha256(raw).hexdigest()+'  '+name+'\n' for name,raw in sorted(files.items())).encode()
     archive=output/manifest['archive']
@@ -117,7 +131,7 @@ Read docs/release/NOC-140/INSTALLATION-HANDBOOK.md before separately authorizing
         with gzip.GzipFile(filename='',mode='wb',fileobj=target,mtime=0) as compressed:
             with tarfile.open(fileobj=compressed,mode='w') as tar:
                 for name,raw in sorted(files.items()):
-                    info=tarfile.TarInfo('nwo-noc-'+VERSION+'/'+name);info.size=len(raw);info.mode=0o644;info.mtime=0
+                    info=tarfile.TarInfo('nwo-noc-'+version+'/'+name);info.size=len(raw);info.mode=0o644;info.mtime=0
                     tar.addfile(info,io.BytesIO(raw))
     (output/'SHA256SUMS').write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+'  '+archive.name+'\n')
     (output/'CANDIDATE.json').write_bytes(files['CANDIDATE.json'])
@@ -129,5 +143,6 @@ if __name__=='__main__':
     parser.add_argument('--source',type=Path,default=Path(__file__).resolve().parents[2])
     parser.add_argument('--evidence',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
-    a=parser.parse_args();m=assemble(a.source,a.evidence,a.output)
+    parser.add_argument('--qualification',type=Path,help='Authenticated two-workflow first-attempt13/13 evidence; only then prepare rc.2')
+    a=parser.parse_args();m=assemble(a.source,a.evidence,a.output,qualification=a.qualification)
     print(json.dumps({'version':m['version'],'commit':m['commit'],'tree':m['tree'],'production_authorized':False}))

@@ -1,0 +1,201 @@
+{
+  "decision": "NO-GO",
+  "baseline_findings": {
+    "MEDIUM": 53,
+    "LOW": 5,
+    "HIGH": 0,
+    "CRITICAL": 0
+  },
+  "review": [
+    {
+      "id": "CVE-2026-102010",
+      "official_source": "https://ubuntu.com/security/CVE-2026-102010",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "gcc-14 disposition not listed in retrieved table; unresolved",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    },
+    {
+      "id": "CVE-2026-114690",
+      "official_source": "https://ubuntu.com/security/CVE-2026-114690",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "Vulnerable",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    },
+    {
+      "id": "CVE-2026-114691",
+      "official_source": "https://ubuntu.com/security/CVE-2026-114691",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "Vulnerable",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    },
+    {
+      "id": "CVE-2026-115455",
+      "official_source": "https://ubuntu.com/security/CVE-2026-115455",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "Vulnerable",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    },
+    {
+      "id": "CVE-2026-115456",
+      "official_source": "https://ubuntu.com/security/CVE-2026-115456",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "Vulnerable",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    },
+    {
+      "id": "CVE-2026-125709",
+      "official_source": "https://ubuntu.com/security/CVE-2026-125709",
+      "reviewed_at": "2026-12-06",
+      "source_package": "gcc-14",
+      "installed_binary_packages": [
+        "gcc-14-base",
+        "libgcc-s1",
+        "libstdc++6"
+      ],
+      "installed_baseline": "14.2.0-4ubuntu2~24.04.1",
+      "noble_status": "Vulnerable",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: vendor fix/risk review required; runtime GIS libraries remain present; no blanket non-reachability waiver"
+    }
+  ],
+  "notes": "Five Canonical gcc-14/Noble rows explicitly remain Vulnerable; absence of gcc-14 row for102010 is not evidence of safety. No unsupported backports, downgrade, package removal or scanner suppression.",
+  "current_findings": {
+    "MEDIUM": 60,
+    "LOW": 5,
+    "HIGH": 0,
+    "CRITICAL": 0
+  },
+  "current_source_commit": "19c3e115dc41245c301a84030de33301c470febc",
+  "artifact": {
+    "run": 991,
+    "id": 16005733009,
+    "sha256": "090d8dab1613f0ffb220112010af23fe794fa75c128a898396fb59b837d9a40e",
+    "url": "https://github.com/treichhart1/nwo-noc/actions/runs/47692924234/artifacts/16005733009"
+  },
+  "additional_native_review": [
+    {
+      "id": "CVE-2026-91094",
+      "package": "dpkg",
+      "installed": "1.22.6ubuntu6.6",
+      "severity": "MEDIUM",
+      "official_source": "https://ubuntu.com/security/CVE-2026-91094",
+      "reviewed_at": "2026-12-06",
+      "noble_status": "Needs evaluation",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: retain finding and vendor review; no unsupported package substitution"
+    },
+    {
+      "id": "CVE-2026-139881",
+      "package": "libexpat1",
+      "installed": "2.6.1-2ubuntu0.8",
+      "severity": "MEDIUM",
+      "official_source": "https://ubuntu.com/security/CVE-2026-139881",
+      "reviewed_at": "2026-12-06",
+      "noble_status": "Needs evaluation",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: retain finding and vendor review; no unsupported package substitution"
+    },
+    {
+      "id": "CVE-2026-121481",
+      "package": "libssl3t64",
+      "installed": "3.0.13-0ubuntu3.18",
+      "severity": "MEDIUM",
+      "official_source": "https://ubuntu.com/security/CVE-2026-121481",
+      "reviewed_at": "2026-12-06",
+      "noble_status": "Needs evaluation",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: retain finding and vendor review; no unsupported package substitution"
+    },
+    {
+      "id": "CVE-2026-95690",
+      "package": "libssl3t64",
+      "installed": "3.0.13-0ubuntu3.18",
+      "severity": "MEDIUM",
+      "official_source": "https://ubuntu.com/security/CVE-2026-95690",
+      "reviewed_at": "2026-12-06",
+      "noble_status": "Needs evaluation",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: retain finding and vendor review; no unsupported package substitution"
+    },
+    {
+      "id": "CVE-2026-121481",
+      "package": "openssl",
+      "installed": "3.0.13-0ubuntu3.18",
+      "severity": "MEDIUM",
+      "official_source": "https://ubuntu.com/security/CVE-2026-121481",
+      "reviewed_at": "2026-12-06",
+      "noble_status": "Needs evaluation",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: retain finding and vendor review; no unsupported package substitution"
+    },
+    {
+      "id": "CVE-2026-95690",
+      "package": "openssl",
+      "installed": "3.0.13-0ubuntu3.18",
+      "severity": "MEDIUM",
+      "official_source": "https://ubuntu.com/security/CVE-2026-95690",
+      "reviewed_at": "2026-12-06",
+      "noble_status": "Needs evaluation",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: retain finding and vendor review; no unsupported package substitution"
+    },
+    {
+      "id": "CVE-2026-40558",
+      "package": "perl-base",
+      "installed": "5.38.2-3.2ubuntu0.7",
+      "severity": "MEDIUM",
+      "official_source": "https://ubuntu.com/security/CVE-2026-40558",
+      "reviewed_at": "2026-12-06",
+      "noble_status": "Needs evaluation",
+      "supported_fixed_version_established": false,
+      "disposition": "BLOCKED: retain finding and vendor review; no unsupported package substitution"
+    }
+  ],
+  "additional_exposure_notes": {
+    "dpkg": "Source-package unpacking path; not an authorized application operation. Package remains present; no automatic waiver.",
+    "expat": "XML-dependent Python/GIS runtime remains present; bounded uploads do not establish non-reachability or a patch.",
+    "openssl_encode": "Vendor describes near-INT_MAX caller buffer input. No such application path established; preserve finding and review.",
+    "openssl_dtls": "Vendor identifies DTLS-specific path; configured APIs use TLS, but no blanket native-library safety assertion.",
+    "perl": "Net::FTP PASV redirection path; no approved FTP integration. Keep vendor disposition and package inventory."
+  }
+}

@@ -7,6 +7,7 @@ import statistics
 import subprocess
 import uuid
 import math
+import hashlib
 
 
 def command(args, *, check=True, timeout=1200):
@@ -37,12 +38,33 @@ def database_evidence(database):
     return value
 
 
-def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False):
+def verified_longrun_source(backend, *, full_clean=True):
+    root=Path(__file__).resolve().parents[2]
+    def git(*args):return subprocess.check_output(['/usr/bin/git','-c',f'safe.directory={root}','-C',str(root),*args],text=True,timeout=30).strip()
+    if full_clean and git('status','--porcelain','--untracked-files=all'):raise ValueError('Clean exact source required for six-hour evidence')
+    if git('diff','--name-only','HEAD','--','backend/app','backend/requirements.lock') or git('ls-files','--others','--exclude-standard','backend/app'):raise ValueError('Exact committed backend source required')
+    expected={}
+    for name in git('ls-files','backend/app','backend/requirements.lock').splitlines():
+        if name.endswith('.py') or name=='backend/requirements.lock':
+            expected[name.removeprefix('backend/')]=hashlib.sha256((root/name).read_bytes()).hexdigest()
+    code="from pathlib import Path; import json,hashlib; r=Path('/app'); p=list((r/'app').rglob('*.py'))+[r/'requirements.lock']; print(json.dumps({f.relative_to(r).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in p}))"
+    actual=json.loads(command(['docker','run','--rm','--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--entrypoint','python',backend,'-c',code]).stdout)
+    if actual!=expected:raise ValueError('Six-hour image does not contain the exact reviewed backend source')
+    return {'source_commit':git('rev-parse','HEAD'),'source_tree':git('rev-parse','HEAD^{tree}'),
+            'verified_backend_source':True,'backend_source_sha256':actual}
+
+
+def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False):
+    if mature and (soak or stack_profile or extended or longrun):
+        raise ValueError('Mature diagnostics cannot replace acceptance')
+    if longrun:
+        if soak or stack_profile or mature or extended:raise ValueError('Separate six-hour diagnostic required')
+        extended=True
     if extended:
         if soak or stack_profile:
             raise ValueError("Extended diagnostics cannot replace acceptance")
         soak = True
-    expected_rounds = 120 if extended else 60 if soak else 6
+    expected_rounds = 721 if longrun else 120 if extended else 60 if soak else 6
     backend = command(['docker','image','inspect','--format','{{.Id}}',backend]).stdout.strip()
     postgres = command(['docker','image','inspect','--format','{{.Id}}',postgres]).stdout.strip()
     prefix = 'noc119-bench-' + uuid.uuid4().hex[:10]
@@ -60,6 +82,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
               'database_observations':[],
               'diagnostic_scope':'Additional read-only observations outside timed rounds; PG counters are cluster-wide/cumulative and may lag; disabled I/O timings are null',
               'records':records,'target_seconds':15,'target_status':'NOT TESTED'}
+    if longrun or (mature and verify_source):report.update(verified_longrun_source(backend,full_clean=longrun))
     try:
         command(['docker','network','create','--internal',network])
         owned_network=True
@@ -95,10 +118,10 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             time.sleep(1)
         else: raise RuntimeError('Disposable PostgreSQL unavailable')
         report['postgres_settings']=command(['docker','exec',database,'psql','-U','synthetic','-d','nwo_noc','-A','-t','-c',"SELECT name||'='||setting FROM pg_settings WHERE name IN('fsync','synchronous_commit','shared_buffers','max_connections','full_page_writes') ORDER BY name"]).stdout.splitlines()
-        for repeat in (range(1,2) if soak or stack_profile else range(1,4)):
+        for repeat in (range(1,2) if soak or stack_profile or mature else range(1,4)):
             observation = {'repeat':repeat,'before':database_evidence(database)}
             report['database_observations'].append(observation)
-            result=command(['docker','run','--rm',*(['--name',prefix+'-poller'] if soak else []),'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
+            result=command(['docker','run','--rm',*(['--name',prefix+'-poller'] if soak or mature else []),'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
                 '--cpus','2','--memory','768m','--tmpfs','/tmp:rw,noexec,nosuid,size=128m',
                 '--mount',f'type=volume,src={spool_volume},dst=/var/lib/nwo-noc/monitoring',
                 '-e','NOC_BENCHMARK_SPOOL_ROOT=/var/lib/nwo-noc/monitoring',
@@ -106,30 +129,40 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 '-e','DATABASE_URL=postgresql+psycopg://synthetic:synthetic-ci-only@db:5432/nwo_noc',
                 '-e','APP_ENV=staging','-e','OFFLINE_MODE=true','-e','SYNTHETIC_MONITORING_ENABLED=true','-e','RF_SCHEDULER_ENABLED=true',
                 *(['-e','NOC_MONITORING_STACK_PROFILE=1'] if stack_profile else []),
-                '--entrypoint','python',backend,'-m','app.monitoring_extended' if extended else 'app.monitoring_soak' if soak else 'app.monitoring_benchmark'],timeout=4200 if extended else 2400 if soak else 1200)
+                '--entrypoint','python',backend,'-m','app.monitoring_longrun' if longrun else 'app.monitoring_mature' if mature else 'app.monitoring_extended' if extended else 'app.monitoring_soak' if soak else 'app.monitoring_benchmark'],check=False,timeout=27000 if longrun else 7200 if mature else 4200 if extended else 2400 if soak else 1200)
             observation['after'] = database_evidence(database)
             rows=[json.loads(l) for l in result.stdout.splitlines() if l.startswith('{')]
-            if [r.get('devices') for r in rows] != ([1000] if soak else [250,500,1000]):raise ValueError('Incomplete benchmark evidence')
+            records.extend({'repeat':repeat,**row} for row in rows)
+            if result.returncode:
+                failure=output.with_suffix('.stderr.log')
+                failure.parent.mkdir(parents=True,exist_ok=True)
+                with open(failure,'x',opener=lambda path,flags:os.open(path,flags,0o600)) as stream:
+                    stream.write(result.stderr.replace('synthetic-ci-only','[REDACTED]'))
+                raise RuntimeError('Diagnostic/benchmark process failed; completed reports, protected stderr and journals retained')
+            if mature and [r.get('seed_samples_per_device') for r in rows] != [0,60,100,1000,2000]:raise ValueError('Incomplete mature history profiles; all results retained')
+            if [r.get('devices') for r in rows] != ([1000]*5 if mature else [1000] if soak else [250,500,1000]):raise ValueError('Incomplete benchmark evidence')
             for row in rows:
                 if row['samples_and_unique_receipts'] != row['devices']*expected_rounds or len(row['rounds']) != expected_rounds:raise ValueError('Lost sample/receipt evidence')
                 if row.get('spool_parent') != 'explicit_private_volume':raise ValueError('Durable outbox profile was not used')
-                records.append({'repeat':repeat,**row})
         samples=[round['elapsed_seconds'] for record in records if record['devices']==1000 for round in record['rounds']]
         report['sustained'] = soak
         report.update(min_seconds=min(samples),median_seconds=statistics.median(samples),max_seconds=max(samples),
                       target_status='PASS' if max(samples)<=15 else 'FAIL', measured_rounds=len(samples))
+        if mature:
+            report['target_status']='NOT TESTED'
+            report['mature_diagnostic']=True
         if extended:
             report['target_status']='NOT TESTED'
             report['extended_diagnostic']=True
             report['diagnostic_integrity']='PASS'
-            report['scope']='Separate120-round real-clock60-minute diagnostic; full workload, history and durability retained. Not performance acceptance; every slow round retained.'
+            report['scope']=('Separate721-round six-hour diagnostic with mature retained history' if longrun else 'Separate120-round real-clock60-minute diagnostic')+'; full workload, history and durability retained. Not performance acceptance; every slow round retained.'
         if stack_profile:
             report['target_status']='NOT TESTED'
             report['scope']='Diagnostic stack sampling execution only; not performance acceptance. Same per-round workload/resources; one diagnostic repeat.'
     finally:
-        if soak and owned_network:
+        if (soak or mature) and owned_network:
             command(['docker','rm','-f',prefix+'-poller'],check=False)
-        if soak and owned_spool:
+        if (soak or mature) and owned_spool:
             journal=command(['docker','run','--rm','--network','none','--read-only','--cap-drop','ALL',
                 '--security-opt','no-new-privileges','--mount',f'type=volume,src={spool_volume},dst=/volume,readonly',
                 '--entrypoint','python',backend,'-c',
@@ -163,7 +196,7 @@ def require_durable_profile(report):
 
 
 def require_acceptance(report):
-    if report.get('extended_diagnostic') or any(r.get('extended_diagnostic') for r in report.get('records', [])):
+    if report.get('extended_diagnostic') or report.get('mature_diagnostic') or any(r.get('extended_diagnostic') or r.get('mature_diagnostic') for r in report.get('records', [])):
         raise ValueError('Diagnostic execution cannot certify performance acceptance')
     """Release gate: recompute the complete original profile, never trust a label."""
     require_durable_profile(report)
@@ -199,7 +232,7 @@ def require_acceptance(report):
 
 
 def require_soak(report):
-    if report.get('extended_diagnostic') or any(r.get('extended_diagnostic') for r in report.get('records', [])):
+    if report.get('extended_diagnostic') or report.get('mature_diagnostic') or any(r.get('extended_diagnostic') or r.get('mature_diagnostic') for r in report.get('records', [])):
         raise ValueError('Diagnostic execution cannot certify performance acceptance')
     """Fail closed on weakened or incomplete sustained evidence; standard gate is unchanged."""
     rows=report.get('records',[])
@@ -238,13 +271,18 @@ def main(argv=None):
                    help='Fail after retaining evidence unless every full-durable round meets the unchanged target')
     p.add_argument('--soak',action='store_true',help='Additional 60-round real-clock durable soak; does not replace original benchmark')
     p.add_argument('--diagnostic-stacks',action='store_true',help='One separately labelled diagnostic repeat; cannot certify acceptance')
+    p.add_argument('--verify-source',action='store_true',help='Bind mature diagnostic to exact committed backend source before rc.2 qualification')
+    p.add_argument('--mature-diagnostic',action='store_true',help='Separate0/60/100/1000/2000 retained-samples/device diagnostics')
+    p.add_argument('--six-hour-diagnostic',action='store_true',help='Separate721-round six-hour diagnostic; never acceptance')
     p.add_argument('--extended-diagnostic',action='store_true',help='Separate120-round60-minute diagnostic; never an acceptance substitute')
     a=p.parse_args(argv)
+    if (a.mature_diagnostic or a.six_hour_diagnostic) and (a.require_target or a.soak or a.diagnostic_stacks or a.extended_diagnostic or (a.mature_diagnostic and a.six_hour_diagnostic)):
+        p.error('Choose one separate diagnostic; never combine with acceptance')
     if a.extended_diagnostic and (a.require_target or a.soak or a.diagnostic_stacks):
         p.error('Extended diagnostic cannot certify or replace original acceptance')
     if a.diagnostic_stacks and (a.require_target or a.soak):
         p.error('Diagnostic stack sampling cannot replace standard or sustained acceptance')
-    report=measure(a.backend,a.postgres,a.output,extended=True) if a.extended_diagnostic else measure(a.backend,a.postgres,a.output,soak=True) if a.soak else measure(a.backend,a.postgres,a.output,stack_profile=True) if a.diagnostic_stacks else measure(a.backend,a.postgres,a.output)
+    report=measure(a.backend,a.postgres,a.output,longrun=True) if a.six_hour_diagnostic else measure(a.backend,a.postgres,a.output,mature=True,verify_source=a.verify_source) if a.mature_diagnostic else measure(a.backend,a.postgres,a.output,extended=True) if a.extended_diagnostic else measure(a.backend,a.postgres,a.output,soak=True) if a.soak else measure(a.backend,a.postgres,a.output,stack_profile=True) if a.diagnostic_stacks else measure(a.backend,a.postgres,a.output)
     if a.require_target:
         require_soak(report) if a.soak else require_acceptance(report)
 

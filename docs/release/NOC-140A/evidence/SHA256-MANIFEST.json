@@ -1,0 +1,156 @@
+[
+  {
+    "file": "controlled-before-mature-fixed.json.gz",
+    "sha256": "be5cdbaf1e70561a18595238bf313e321ab48280910bf9c207886c67d6c800e4",
+    "uncompressed_sha256": "9bf20e01b05685fea1e7b689212339323cb261e058382b70f2098bd80b5013a9",
+    "uncompressed_bytes": 586710,
+    "scope": "Synthetic local diagnostic, not qualified ext4/resource-isolated performance acceptance"
+  },
+  {
+    "file": "controlled-after-mature-fixed.json.gz",
+    "sha256": "fdc0bf842eb9804807297a70448898c6cb99a148ce7a72f7337a1cf8079d06dc",
+    "uncompressed_sha256": "74fecf990f8dc820e5a0dea383a5a00eaee5d3e0afff4390cfcc870822f52d22",
+    "uncompressed_bytes": 583980,
+    "scope": "Synthetic local diagnostic, not qualified ext4/resource-isolated performance acceptance"
+  },
+  {
+    "file": "guarded-mature-3d84568.json.gz",
+    "sha256": "86bbade83a56a377e9e5c7e8260a39d205d4a7885d604d8974bc99d0abf0117a",
+    "uncompressed_sha256": "f1fab4104265fcc07169f861fd13e49d054786135eeb60af97fd76987d53ad76",
+    "uncompressed_bytes": 611686,
+    "scope": "Synthetic local diagnostic, not qualified ext4/resource-isolated performance acceptance"
+  },
+  {
+    "file": "controlled-before-mature.json.gz",
+    "sha256": "8672311d0bee8c77efeb5267b81edceff2d345501e41ed458a29b32bdb97853d",
+    "uncompressed_sha256": "6403d767616188a61c667b927d33d61070bfd65d763a28998762d53135065109",
+    "uncompressed_bytes": 122856,
+    "scope": "Synthetic local diagnostic, not qualified ext4/resource-isolated performance acceptance"
+  },
+  {
+    "file": "controlled-before-mature-repro.json.gz",
+    "sha256": "a34b525f3caf195e7376a34fd3b2d75b92b4f0ecbe76364652eff3970e3f63bb",
+    "uncompressed_sha256": "454ac39b14cfa758b7183e1f273c9d7e772befe9c1454580235cc86fc69c7779",
+    "uncompressed_bytes": 122859,
+    "scope": "Synthetic local diagnostic, not qualified ext4/resource-isolated performance acceptance"
+  },
+  {
+    "file": "local-candidate-standard.json.gz",
+    "sha256": "e77e96190bdf10f4cf65e4eba843afd47c9c631030a2b554303b6fd7c75ae136",
+    "uncompressed_sha256": "a39908612cec5c3e092cad51f4652e56ef1fb2e36f2684e09572212317e75906",
+    "uncompressed_bytes": 1058425,
+    "scope": "Synthetic local diagnostic, not qualified ext4/resource-isolated performance acceptance"
+  },
+  {
+    "file": "CONTROLLED-SUMMARY.json.gz",
+    "sha256": "58e502c112f0b3bbd1bd5bd18c7c00a8c252dbc96d9e1cb3db4fff4e713ac9fb",
+    "uncompressed_sha256": "9e6fe78228843c4180f7ade124e05cad6c0109c9d8bc30fab62974e4e0f1680e",
+    "uncompressed_bytes": 19957,
+    "scope": "Synthetic local diagnostic, not qualified ext4/resource-isolated performance acceptance"
+  },
+  {
+    "file": "projection-construction-profile.txt.gz",
+    "sha256": "47abcb897825224ec3a3ef303250d34083254258041d9c2dccff47d1702c064e",
+    "uncompressed_sha256": "651ac7c78ee45fbc0ad7ba9a97ab69c802f9a965ca9186aa38c92dd1e5f1c236",
+    "uncompressed_bytes": 2720,
+    "scope": "Synthetic local diagnostic, not qualified ext4/resource-isolated performance acceptance"
+  },
+  {
+    "file": "RUN-992-soak.json.gz",
+    "sha256": "04536ca74b119208f124d9015149c53156c5617e082013f355df2850e80db2b0",
+    "uncompressed_sha256": "fbea3064bc18619bf0f8637ecb4a50c80bf71312ccf5cb2b4bc2155ab049be89",
+    "uncompressed_bytes": 877592,
+    "scope": "Executed workflow992 at19c3e115dc41245c301a84030de33301c470febc; full workflow FAILED due separate RF cleanup defect"
+  },
+  {
+    "file": "RUN-992-control-sampling.json.gz",
+    "sha256": "a2d788cd37b5966d0152d8f555a885c2b5ba5f879e816db1315310ec427cc619",
+    "uncompressed_sha256": "9cabe1a4bc61817dd2f96ecfee1cd5157b5bc948f03f2e42ca75666ffba9a7e3",
+    "uncompressed_bytes": 554851,
+    "scope": "Executed workflow992 at19c3e115dc41245c301a84030de33301c470febc; full workflow FAILED due separate RF cleanup defect"
+  },
+  {
+    "file": "RUN-992-candidate-sampling.json.gz",
+    "sha256": "de57aa6a1541a35fbf8be793b3c286e890e167095591786e3b89f81db963407e",
+    "uncompressed_sha256": "99ebfd90bcdcf99fc56343382d5da2b441fba699484d67b64c92a081c1ae0adb",
+    "uncompressed_bytes": 620341,
+    "scope": "Executed workflow992 at19c3e115dc41245c301a84030de33301c470febc; full workflow FAILED due separate RF cleanup defect"
+  },
+  {
+    "file": "RUN-992-control-source.json.gz",
+    "sha256": "14e01cb3f953755fa3dc782542170f04b43e5b35054977ec0653af1da1688a40",
+    "uncompressed_sha256": "3957086546c6093b4b8f58295bdc712d10e1c74a6b67eb56f543ed53c5ba73b9",
+    "uncompressed_bytes": 3270,
+    "scope": "Executed workflow992 at19c3e115dc41245c301a84030de33301c470febc; full workflow FAILED due separate RF cleanup defect"
+  },
+  {
+    "file": "RUN-992-benchmark.json.gz",
+    "sha256": "0010067528fff1b1865da25f63705e76fc07f0f61363844941446a8929b40976",
+    "uncompressed_sha256": "77e423e800042481d8cab6a89313fbe4d0885b6d87a905c2cfef86698a2fbc1b",
+    "uncompressed_bytes": 1054837,
+    "scope": "Executed workflow992 at19c3e115dc41245c301a84030de33301c470febc; full workflow FAILED due separate RF cleanup defect"
+  },
+  {
+    "file": "RUN-992-readiness.json.gz",
+    "sha256": "77df7e1762cbfad5ad6c7adebc3da12b42268a63850dcb0fab043f29c539df18",
+    "uncompressed_sha256": "aa0ecf1d358dc285722de653f15874a3799146e36bdb37984418a8da673a9e23",
+    "uncompressed_bytes": 13866,
+    "scope": "Executed workflow992 at19c3e115dc41245c301a84030de33301c470febc; full workflow FAILED due separate RF cleanup defect"
+  },
+  {
+    "file": "RUN-992-soak.rounds.jsonl.gz",
+    "sha256": "6cb6a0475ce326825481da5db2d23925d2e8b9868693339edd9b10fab5e04f7d",
+    "uncompressed_sha256": "4d3d91b8d850b439e887fd7a7add1925d451977b4945124529c1ed379ba08547",
+    "uncompressed_bytes": 433933,
+    "scope": "Executed workflow992 at19c3e115dc41245c301a84030de33301c470febc; full workflow FAILED due separate RF cleanup defect"
+  },
+  {
+    "file": "prototype-insert-safety-failures.log.gz",
+    "sha256": "b24982d747e65edd82c308160a2369bf58921ea82fb617856e16df365378afd2",
+    "uncompressed_sha256": "f4db6c7bcc25e854f8858d2765806600316b3bdf83f3f4b161c8fbfa38ab7999",
+    "uncompressed_bytes": 7155,
+    "scope": "Executed synthetic local regression/profile evidence; not full release qualification"
+  },
+  {
+    "file": "prototype-metadata-cleanup-failure.log.gz",
+    "sha256": "0e348078277ba5bddd6415f8284b010d79864b18625a3237906c964a1ee6705d",
+    "uncompressed_sha256": "f50a2c0afb914d26812f7eeac41c89a92073646ee44d1d8cbe181a51cd7d304a",
+    "uncompressed_bytes": 2132,
+    "scope": "Executed synthetic local regression/profile evidence; not full release qualification"
+  },
+  {
+    "file": "prototype-json-encoder-failure.log.gz",
+    "sha256": "08a376a206a161965b3bcd68eed9488ba923129e1788293acda03b8abcafa636",
+    "uncompressed_sha256": "01a9fe1e16b406b5634ed466a60137f7276b4cba91bea3acad9c21c637604f74",
+    "uncompressed_bytes": 3079,
+    "scope": "Executed synthetic local regression/profile evidence; not full release qualification"
+  },
+  {
+    "file": "prototype-backfill-encoder-failure.log.gz",
+    "sha256": "e854b44a69fc6520a4578f204f09444bce670ab3e38865f42b498411dfd8ad67",
+    "uncompressed_sha256": "b5013fb158e53c285cc9568d2b48243c42f48731a3a086979312c1b1a1f907b5",
+    "uncompressed_bytes": 3127,
+    "scope": "Executed synthetic local regression/profile evidence; not full release qualification"
+  },
+  {
+    "file": "immutable-seal-focused-results.log.gz",
+    "sha256": "3cc7bb964e0b86286ffb92f45cc84adf74a6df1219aa94c00edd0e1137831868",
+    "uncompressed_sha256": "b4cf3b3b3f977f1ef20d4ed948a2b8c567b8d89bef89e76d276175d83dd7ab9b",
+    "uncompressed_bytes": 1090,
+    "scope": "Executed synthetic local regression/profile evidence; not full release qualification"
+  },
+  {
+    "file": "immutable-seal-unit-discovery.log.gz",
+    "sha256": "91a779abbed760d9a9d70aa341f7c77abe1e84694773b115535b0f39959c391a",
+    "uncompressed_sha256": "a49bb8f07517c13780dc8a87ef42e909193d73a00c202c7e952a59ed79a4e8bd",
+    "uncompressed_bytes": 4654,
+    "scope": "Executed synthetic local regression/profile evidence; not full release qualification"
+  },
+  {
+    "file": "projection-immutable-seal-profile.txt.gz",
+    "sha256": "ca2d023720b190bf4edda96bb362c5d55114cebe60afa667a3d9edaf4b360fc4",
+    "uncompressed_sha256": "fc1295ca2e67319033611b8acf0e634c3db1a50b09304f67568ff81da5a8ecee",
+    "uncompressed_bytes": 2779,
+    "scope": "Executed synthetic local regression/profile evidence; not full release qualification"
+  }
+]

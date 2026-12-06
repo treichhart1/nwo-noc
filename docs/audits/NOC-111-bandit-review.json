@@ -408,6 +408,13 @@
       "justification": "Reviewed SQL interpolates fixed catalog expressions/validated identifiers or generated synthetic schema IDs. Values use bound parameters or approved Grafana SQL-string variable escaping; no untrusted SQL fragment accepted."
     },
     {
+      "fingerprint": "7bbe7961a21b10def0e82f79af3b00d0ac63899b04aae577fa3fcbd62ec2c411",
+      "test_id": "B608",
+      "severity": "MEDIUM",
+      "file": "backend/app/monitoring_seed.py",
+      "justification": "Owned synthetic diagnostic schema validated against noc92_bench_[0-9a-f]{12}; only static internal field fragments enter SQL. All observation times and integer ranges use bound parameters/explicit casts. Offline staging synthetic guard; no user/device strings interpolated. Exact false-positive review, full finding retained, no broad suppression."
+    },
+    {
       "fingerprint": "b67b11df8b8628f5f132f80f64a9949bad761e6cdb400ae1c0cc740943bfa3c5",
       "file": "backend/app/notification_rehearsal.py",
       "line": 134,

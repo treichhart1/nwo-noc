@@ -3,7 +3,7 @@
 from collections import defaultdict
 from datetime import timedelta
 from statistics import median
-from sqlalchemy import select, literal, true, bindparam
+from sqlalchemy import select, literal, true, bindparam, case
 from app.models.entities import TelemetrySample, MonitoringAlert, AuditLog, MonitoringReceipt
 from app.services.monitoring_collectors import (
     RadioObservation,
@@ -16,6 +16,9 @@ from app.services.rf_analytics_queries import utc
 
 
 def vectors(row):
+    if getattr(row, "verified_projection", None) is not None:
+        from app.services.monitoring_projection import decode
+        return decode(row)
     raw = row.raw_data or {}
     at = utc(row.sampled_at)
     out = []
@@ -386,8 +389,8 @@ HISTORY_ROWS = (select(TelemetrySample.id, TelemetrySample.sampled_at, Telemetry
     .order_by(TelemetrySample.sampled_at.desc(), TelemetrySample.id.desc()).limit(100))
 
 
-def _receipt_history_statement():
-    history = HISTORY_ROWS.subquery()
+def _receipt_history_statement(source=HISTORY_ROWS):
+    history = source.subquery()
     anchor = select(literal(True).label('anchor')).subquery()
     duplicate = select(MonitoringReceipt.id).where(
         MonitoringReceipt.job_key == bindparam('receipt_job', type_=MonitoringReceipt.job_key.type),
@@ -399,6 +402,40 @@ def _receipt_history_statement():
 
 
 RECEIPT_HISTORY = _receipt_history_statement()
+
+
+def projected_history():
+    from app.services.monitoring_projection import valid_expression
+    valid = valid_expression()
+    return (select(TelemetrySample.id, TelemetrySample.sampled_at,
+                   case((valid, None), else_=TelemetrySample.raw_data).label('raw_data'),
+                   case((valid, TelemetrySample.alert_projection), else_=None).label('verified_projection'))
+        .where(TelemetrySample.device_id == bindparam('history_device', type_=TelemetrySample.device_id.type),
+               TelemetrySample.sampled_at >= bindparam('history_since', type_=TelemetrySample.sampled_at.type))
+        .order_by(TelemetrySample.sampled_at.desc(), TelemetrySample.id.desc()).limit(100))
+
+
+# PostgreSQL SHA256 and compact projections are not emulated by SQLite fixtures.
+PROJECTED_HISTORY = projected_history()
+PROJECTED_RECEIPT_HISTORY = _receipt_history_statement(PROJECTED_HISTORY)
+
+
+def history_source(db, *, receipt=False):
+    if db.get_bind().dialect.name != 'postgresql':
+        return RECEIPT_HISTORY if receipt else HISTORY_ROWS
+    return PROJECTED_RECEIPT_HISTORY if receipt else PROJECTED_HISTORY
+
+
+def read_vectors(db, row):
+    from app.services.monitoring_projection import InvalidProjection
+    try:
+        return vectors(row)
+    except InvalidProjection:
+        # Corrupt/unsupported derived shape: re-read canonical raw in this same transaction.
+        raw = db.execute(select(TelemetrySample.id, TelemetrySample.sampled_at, TelemetrySample.raw_data)
+                         .where(TelemetrySample.id == row.id)).one()
+        return vectors(raw)
+
 ALERT_ROWS = (select(MonitoringAlert).where(
     MonitoringAlert.device_id == bindparam('alert_device', type_=MonitoringAlert.device_id.type),
 ).order_by(MonitoringAlert.id).with_for_update())
@@ -411,7 +448,7 @@ def history_receipt_snapshot(db, device_id, job_key, sample_id, *, now):
     query did. The sample is already flushed by staging. The uncorrelated scalar
     is an initplan, not a repeated lookup for every historical sample.
     """
-    rows = list(db.execute(RECEIPT_HISTORY, {
+    rows = list(db.execute(history_source(db, receipt=True), {
         'history_device': device_id, 'history_since': now-timedelta(days=1),
         'receipt_job': job_key, 'receipt_sample': sample_id,
     }))
@@ -420,11 +457,11 @@ def history_receipt_snapshot(db, device_id, job_key, sample_id, *, now):
 
 def process(db, device_id, *, now, policy, history_rows=None):
     rows = history_rows if history_rows is not None else list(
-        db.execute(HISTORY_ROWS, {'history_device': device_id, 'history_since': now-timedelta(days=1)})
+        db.execute(history_source(db), {'history_device': device_id, 'history_since': now-timedelta(days=1)})
     )
     unique = {}
     for row in reversed(rows):
-        for vector in vectors(row):
+        for vector in read_vectors(db, row):
             unique[(vector["series"], vector["at"])] = vector
     series = defaultdict(list)
     for (_, at), point in sorted(unique.items(), key=lambda kv: kv[0][1]):
