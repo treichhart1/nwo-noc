@@ -352,7 +352,7 @@ def main():
             "approval_reference": "synthetic-disposable-acceptance",
             "commit": revision,
             "tree": git("rev-parse", "HEAD^{tree}"),
-            "migration_head": "0037_fcc_bdc",
+            "migration_head": "0038_monitoring_projection",
             "upgrade_from": list(previous),
             "images": {
                 "backend": image("backend", revision, bad),

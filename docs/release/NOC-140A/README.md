@@ -51,3 +51,21 @@ The original18 standard and60 real-clock sustained gates retain their maximum15s
 Frozen rc.1 and its historical evidence remain unchanged. New packages default to `noc-140a-unqualified`. rc.2 requires authenticated metadata for two independent first-attempt exact-head workflows, all13 jobs successful in each, completed exact-source mature-data integrity/performance evidence, and completed exact-source long-duration integrity/performance evidence. It is still a controlled-test source package, never production signing or deployment authorization. Reuse the existing source-history, SPDX, scan/provenance, checksum and guided-installer utilities.
 
 Native vendor findings, Redis/dependency/GIS/Fabric licensing, production signing and registry approval, actual VPN/MFA/TLS/scanner definitions, hardware/provider acceptance, owner visual review and physical off-site recovery remain open. All30 features,42 GUI views/themes, APIs, WordPress interfaces and FCC safeguards are preserved. Vendor review is in VENDOR-REVIEW.json; five gcc14/Noble advisory rows still say Vulnerable and no supported fixed revision is established. No native findings are suppressed or security floors reverted.
+
+## First candidate workflow corrections
+
+Push989/PR990 at3d845686cc34576c1cfbb5753a072a1d29d7293a are retained,
+not rerun or called final acceptance. Their dependency gate detected30 newly
+published filelock4.2.10 advisories (5MEDIUM/25LOW), all in audit tooling.
+Official advisory ranges and PyPI metadata establish supported4.3.0 fixes;
+only that audit-lock entry and its official wheel/sdist hashes changed.
+Hash-enforced installation and dependency consistency passed. A fresh complete
+runtime/test/audit source audit checked85 packages and found0 known
+vulnerabilities. See FILELOCK-SECURITY.json. This is not a new container scan.
+
+The host-package installer correctly refused its stale synthetic approval
+manifest's0037 head against the actual0038 image. Updating the acceptance
+fixture to0038 preserves exact-head enforcement; no installer bypass was added.
+Backend and migration jobs passed; remaining conclusions must come from the
+complete workflow ledger. No performance result is inferred from a job which
+failed before benchmarking.
