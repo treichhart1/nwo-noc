@@ -97,6 +97,9 @@ def proof():
                 "rounds": rounds,
             }
         )
+    for mode in ("long_duration", "mature"):
+        result[mode]["backend"] = "sha256:" + "0" * 64
+        result[mode]["postgres"] = "sha256:" + "2" * 64
     for n, event in enumerate(["push", "pull_request"], 1):
         result["workflows"].append(
             {
@@ -247,4 +250,48 @@ def test_incomplete_mature_evidence_rejects_qualification(defect):
     if defect == "wrong_mature_source":
         p["mature"]["source_commit"] = "c" * 40
     with pytest.raises(ValueError):
+        validate(p, "a" * 40)
+
+
+@pytest.mark.parametrize("mode", ["long_duration", "mature"])
+@pytest.mark.parametrize("role", ["backend", "postgres"])
+def test_unscanned_diagnostic_image_cannot_qualify_rc2(fixture, mode, role):
+    from test_release_candidate_package import pkg, git
+    import json
+
+    root, evidence, folder = fixture
+    p = proof()
+    commit = git(root, "rev-parse", "HEAD")
+    tree = git(root, "rev-parse", "HEAD^{tree}")
+    for name in ["long_duration", "mature"]:
+        p[name]["source_commit"] = commit
+        p[name]["source_tree"] = tree
+    for row in p["workflows"]:
+        row["workflow"]["head_sha"] = commit
+    p[mode][role] = "sha256:" + "f" * 64
+    # A clean-looking summary is insufficient without exact indexed raw scan,
+    # SPDX hashes and matching-source build provenance for the actual image.
+    path = evidence / "images/summary.json"
+    summaries = json.loads(path.read_text())
+    summaries.append(
+        {
+            "image_id": p[mode][role],
+            "high": 0,
+            "critical": 0,
+            "total": 0,
+            "status": "PASS",
+        }
+    )
+    path.write_text(json.dumps(summaries))
+    q = folder / "unscanned-qualification.json"
+    q.write_text(json.dumps(p))
+    with pytest.raises(ValueError, match="Diagnostic image"):
+        pkg.assemble(root, evidence, folder / "denied-image", qualification=q)
+    assert not (folder / "denied-image").exists()
+
+
+def test_mutable_diagnostic_identity_rejected():
+    p = proof()
+    p["long_duration"]["backend"] = "backend:latest"
+    with pytest.raises(ValueError, match="Immutable diagnostic"):
         validate(p, "a" * 40)

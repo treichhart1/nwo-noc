@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -30,6 +31,10 @@ def validate(proof, commit):
         "mature",
     }:
         raise ValueError("Two CI workflows and completed six-hour diagnostic required")
+    for mode in ("long_duration", "mature"):
+        for role in ("backend", "postgres"):
+            if not re.fullmatch(r"sha256:[a-f0-9]{64}", str(proof[mode].get(role, ""))):
+                raise ValueError("Immutable diagnostic image identities required")
     mature = proof["mature"]
     if (
         mature.get("source_commit") != commit

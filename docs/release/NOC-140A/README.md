@@ -160,3 +160,16 @@ The earlier mature-data tables describe the explicitly identified prototypes,
 not this later immutable-seal source. Final-head CI, mature-data measurements
 and the actual six-hour journal must be read from PR147's qualification ledger.
 No pending or skipped test is promoted to PASS and production remains NO-GO.
+
+## Diagnostic image binding
+
+Qualification now requires immutable backend/PostgreSQL identities in both
+mature and long reports. Package assembly requires those actual identities in
+hash-verified raw scan/SPDX indexes and matching-source build provenance; a clean
+summary for an unrelated image cannot qualify the run. Five negative tests
+cover unscanned or mutable identities. Packaging/qualification tests:39 passed;
+full local discovery1850 passed/1281 skipped. No original performance or security
+threshold changed. A cached local PostgreSQL diagnostic cannot substitute for
+an unbuilt/unscanned security derivative. The selected cloud's Alpine host
+request did not take effect after runtime replacement; final CI remains the
+source of exact rebuilt-stack installation/recovery evidence.

@@ -2,11 +2,11 @@
   "scope": "scripts/host only; exact reviewed fingerprints, no blanket ignores; high/new/stale findings fail",
   "reviewed_results": [
     {
-      "fingerprint": "9ce813ae3865227564e7907a3e57b530726d0f10e0516f7a7a2f937f8eaf6198",
+      "fingerprint": "66214bf1c1cdb0e2600dbdb4f36b235a1e28d6b4da43496b3409b10f3fa16917",
       "test_id": "B404",
       "severity": "LOW",
       "file": "./scripts/release/collect_qualification.py",
-      "justification": "Fixed /usr/bin/gh, fixed read-only repository actions/runs API, positive integer IDs and internal constant suffixes; structured argv without shell. Authenticated metadata only; no provider writes, keys or production authorization. Import alone performs no operation."
+      "justification": "Fixed /usr/bin/gh, fixed read-only repository actions/runs API, positive integer IDs and internal constant suffixes; structured argv without shell. Authenticated metadata only; no provider writes, keys or production authorization. Import alone performs no operation. Import context now includes builtin re for immutable diagnostic image identity validation; fixed read-only gh API argv and absence of shell execution are unchanged."
     },
     {
       "fingerprint": "18c110739b937cb72067778c5fa5e0a4933dbc9b1b53aca6068e330f5f8d8320",

@@ -22,7 +22,7 @@ def git(root, *args):
     return subprocess.check_output(['/usr/bin/git','-c',f'safe.directory={root}','-c','protocol.allow=never','-C',str(root),*args], timeout=180)
 
 
-def evidence_files(folder, commit, tree):
+def evidence_files(folder, commit, tree, *, required_images=frozenset()):
     """Exact-source provenance, complete supplied SPDX and unsuppressed scan summaries."""
     for name in ("pip-audit.json", "npm-audit.json"):
         matches=list(folder.rglob(name))
@@ -65,6 +65,9 @@ def evidence_files(folder, commit, tree):
     if len(sboms)<5 or not source_sbom or not provenance or not summaries:raise ValueError('Complete source/four-image SPDX, provenance and scans required')
     # Native-image provenance binds four immutable app/database/cache subjects.
     if not any(len(p.get('subjects',{}))==4 and any({r['image_id'] for r in idx}==set(p['subjects'].values()) for idx in indexes) for p in provenance):raise ValueError('Four-image provenance/SPDX coverage required')
+    indexed={r['image_id'] for index in indexes for r in index}
+    proven={identity for p in provenance for identity in p.get('subjects',{}).values()}
+    if not set(required_images) <= indexed & proven:raise ValueError('Diagnostic image lacks exact scanned SPDX and source provenance')
     if sum(map(len,files.values()))>256*1024**2:raise ValueError('Evidence budget exceeded')
     return files,sorted(sboms),summaries
 
@@ -87,7 +90,8 @@ def assemble(root, evidence, output, *, qualification=None):
         proof=json.loads(qualification.read_text());validate(proof,commit)
         if any(proof[k].get('source_tree')!=tree for k in ['long_duration','mature']):raise ValueError('Long-duration source tree mismatch')
         version='noc-140-rc.2'
-    files,sboms,summaries=evidence_files(evidence,commit,tree)
+    required_images={proof[mode][role] for mode in ("long_duration","mature") for role in ("backend","postgres")} if proof is not None else frozenset()
+    files,sboms,summaries=evidence_files(evidence,commit,tree,required_images=required_images)
     if proof is not None:
         files['qualification.json']=(json.dumps(proof,indent=2,sort_keys=True)+'\n').encode()
     manifest={'format':1,'version':version,'archive':f'nwo-noc-{version}-{commit[:12]}.tar.gz','purpose':'controlled-test candidate','production_authorized':False,

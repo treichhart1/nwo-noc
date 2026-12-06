@@ -25,3 +25,11 @@ For a separately authorized future lab, use the checked package's `CANDIDATE.jso
 Backfill does not alter raw history or authorize monitoring changes. It should be completed/reviewed before claiming optimized polling capacity on an old installation. There is no automatic rollback of irreversible migrations and no silent restore over newer data. Preserve failed state and test recovery into an isolated second host before any actual recovery action.
 
 Existing company/site/device, topology/IPAM, monitoring, alerts, maintenance, backup and integration-readiness forms remain. No duplicate first-run database or new GUI is introduced. Use synthetic records until hardware/provider acceptance is separately authorized. Vendor-native risk, licensing, production signing/publication, actual VPN/MFA/TLS/scanner freshness, owner visual review and physical off-site recovery remain independent requirements.
+
+Qualification image binding is mandatory: every backend/PostgreSQL identity in
+mature and six-hour reports must have its own hash-verified raw scan/SPDX entry
+and exact-source provenance in the supplied evidence directory. Similar source
+code, a mutable tag, a clean summary alone or a different clean image does not
+satisfy this check. If local image construction or scanning is blocked, retain
+NO-GO and supply the missing actual-image evidence; do not substitute CI scans
+for an unrelated cached image.
