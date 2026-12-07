@@ -1,0 +1,13 @@
+# Retained installation regressions
+
+Commit `54e0a83c5ba71c202ad77480aec1aa1ca940e7d1`, push1015/run47922999747 and PR1016/run47923012625 exposed installation regressions. Those failures remain part of the milestone history and are not successful qualification evidence.
+
+## Guided approval migration identity
+
+The independent VM reached secure provisioning and the source installer, then rejected the immutable backend because the guided approval manifest still named `0040_support_conversations`, while this reviewed source and image contain `0041_support_channels`. The correction derives the expected head from the existing, validated source migration inventory. The installer continues independently comparing the approved head with the image; it does not infer approval from whatever an image contains. A guided-install regression captures the prepared approval and summary and checks both against the source chain.
+
+## Isolated restore function privileges
+
+The approved-host job completed installation, upgrade and encrypted backup, then failed the recovered support probe. The independent clone uses `pg_restore --no-privileges`, which recreates default PUBLIC function execution. Its standalone harness reapplied table/sequence privileges but omitted the support-function execution policy. Production recovery already reapplies that policy through the runtime-role bootstrap. The correction extracts the same static least-privilege support ACL builder and invokes it in the independent clone path. No broad function grant or weakened probe was introduced. A PostgreSQL regression demonstrates PUBLIC execution before reapplication, its removal afterwards, required runtime verification execution, and idempotent reapplication.
+
+Local guided tests passed40cases; the focused PostgreSQL ACL case passed. Local checks do not establish final VM reboot or second-host recovery success. Exact final workflow and artifact results are recorded in the PR ledger after execution.

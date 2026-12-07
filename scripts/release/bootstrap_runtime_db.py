@@ -7,11 +7,7 @@ from validate_config import validate
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def runtime_role_sql(password, owner="noc_test"):
-    if not re.fullmatch("[a-f0-9]{48}", password):
-        raise ValueError("Generated isolated runtime password required")
-    if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", owner):
-        raise ValueError("Validated migration owner required")
+def support_function_acl_sql():
     # pg_restore --no-privileges recreates default PUBLIC function execution.
     # Restore only the existing capability boundaries, never broad function grants.
     signatures = [
@@ -28,6 +24,15 @@ def runtime_role_sql(password, owner="noc_test"):
         for signature in signatures
     )
     support_acl += "\nDO $$ BEGIN IF to_regprocedure('public.noc_support_verify(text,text)') IS NOT NULL THEN GRANT EXECUTE ON FUNCTION public.noc_support_verify(text,text) TO noc_app; END IF; END $$;"
+    return support_acl
+
+
+def runtime_role_sql(password, owner="noc_test"):
+    if not re.fullmatch("[a-f0-9]{48}", password):
+        raise ValueError("Generated isolated runtime password required")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", owner):
+        raise ValueError("Validated migration owner required")
+    support_acl = support_function_acl_sql()
     # Generated hex is validated before literal interpolation; never put it in argv/logs.
     return f"""DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='noc_app') THEN CREATE ROLE noc_app LOGIN; END IF; END $$;
 DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member WHERE r.rolname='noc_app') THEN RAISE EXCEPTION 'Unexpected runtime role membership'; END IF; END $$;

@@ -992,3 +992,26 @@ def test_billing_and_person_requests_not_overridden_by_outage(topic, human, step
     assert result["step"] == step
     assert result["ai_status"] == ("disabled" if topic == "Billing" else "not_requested")
     assert "restoration" not in result["text"]
+
+
+def test_restore_support_function_acl_matches_runtime_policy(pg_database):
+    """Revoke default PUBLIC execute after a --no-privileges restore, idempotently."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/release'))
+    from bootstrap_runtime_db import support_function_acl_sql
+    engine, _ = pg_database
+    with engine.connect() as db:
+        transaction = db.begin()
+        try:
+            db.execute(text("DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='noc_app') THEN CREATE ROLE noc_app; END IF; END $$;"))
+            signature = 'public.noc_support_verify(text,text)'
+            public = text("SELECT EXISTS(SELECT 1 FROM pg_proc p, LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=to_regprocedure(:signature) AND a.grantee=0 AND a.privilege_type='EXECUTE')")
+            db.execute(text('GRANT EXECUTE ON FUNCTION '+signature+' TO PUBLIC'))
+            assert db.execute(public, {'signature': signature}).scalar() is True
+            for _ in range(2):
+                db.execute(text(support_function_acl_sql()))
+                assert db.execute(public, {'signature': signature}).scalar() is False
+                assert db.execute(text("SELECT has_function_privilege('noc_app',:signature,'EXECUTE')"), {'signature': signature}).scalar() is True
+        finally:
+            transaction.rollback()

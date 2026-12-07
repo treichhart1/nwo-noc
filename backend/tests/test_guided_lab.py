@@ -162,3 +162,23 @@ def test_preflight_rejection_is_actionable_without_disclosing_details(monkeypatc
         lab.install(SimpleNamespace(work='/no-write'),{})
     assert 'sensitive-address-or-secret' not in str(error.value)
     assert 'memory=NOT VERIFIED' in str(error.value)
+
+
+def test_install_approval_tracks_reviewed_source_migration(tmp_path, monkeypatch, capsys):
+    required = ('os architecture cpu_abi cpu_capacity memory disk_capacity filesystem docker compose systemd network time_sync ports existing_installation').split()
+    monkeypatch.setattr(lab, 'existing_install', lambda: None)
+    monkeypatch.setattr(lab, 'dependencies', lambda: None)
+    monkeypatch.setattr(lab.preflight, 'collect', lambda: {'failed': 0, 'checks': [
+        *({'check': k, 'status': 'PASS'} for k in required),
+        {'check': 'firewall', 'status': 'WARNING'},
+    ]})
+    monkeypatch.setattr(lab, 'protected_work', lambda _: tmp_path)
+    monkeypatch.setattr(lab, 'validate_evidence', lambda *a: {'images': {r: 'sha256:'+'a'*64 for r in lab.ROLES}})
+    monkeypatch.setattr(lab, 'run', lambda *a: None)
+    monkeypatch.setattr(lab.subprocess, 'run', lambda *a, **k: None)
+    (tmp_path/'lab.crt').touch(); (tmp_path/'lab.key').touch()
+    args = SimpleNamespace(work=str(tmp_path), commit='a'*40, tree='b'*40, password_stdin=False)
+    lab.install(args, authorization())
+    expected = lab.migration_inventory()[-1]['revision']
+    assert json.loads((tmp_path/'approval.json').read_text())['migration_head'] == expected
+    assert json.loads(capsys.readouterr().out)['migration'] == expected+' verified by installer'
