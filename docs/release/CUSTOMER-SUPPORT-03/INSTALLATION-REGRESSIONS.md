@@ -15,3 +15,7 @@ Local guided tests passed40cases; the focused PostgreSQL ACL case passed. Local 
 ## Exact static-review context
 
 Push1017/PR1018 correctly rejected a stale LOW B603 source fingerprint after the adjacent guided summary changed to the source-derived migration head. The reviewed subprocess remains fixed `verify.sh --controlled-test`, structured argv, checked status, trusted PATH and300-second deadline. Only this exact contextual fingerprint was replaced with an explicit review; no finding, severity, assertion or scan rule was suppressed. Historical fingerprints and failed workflows remain in Git/GitHub.
+
+## Independent second-host completion contract
+
+Push1019 reached source installation/reboot, exact-image scans, source shutdown and signed second-host recovery. The support SQL/decryption probe exited successfully, but its expanded human-readable completion text no longer matched the stable byte marker consumed by pilot_recovery.py. The harness therefore correctly failed its completion assertion before recovered-system reboot. Restore the existing marker and print the new channel/outbox/knowledge detail separately, after every original/new probe assertion. A producer/consumer AST contract regression now detects mismatched completion markers. This correction does not remove checks, infer success from an exit alone, or establish recovered reboot success; final independent VM acceptance must still complete.

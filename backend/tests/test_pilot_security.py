@@ -964,3 +964,22 @@ def test_recovery_verification_failure_evidence_never_exposes_values(variant):
         assert value['failed_checks']==(['file_permissions_and_storage'] if variant=='known' else [])
         assert value['unknown_failed_checks']==(1 if variant=='unknown' else 0)
         assert 'private-token' not in json.dumps(value)
+
+
+def test_support_recovery_completion_marker_matches_independent_consumer():
+    """The actual recovered probe must emit the marker required by the VM harness."""
+    import importlib.util
+    module_spec = importlib.util.spec_from_file_location('support_recovery_contract', ROOT/'tests/installer/support_preservation.py')
+    module = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(module)
+    consumer = ast.parse((ROOT/'tests/installer/pilot_recovery.py').read_text())
+    checks = [n for n in ast.walk(consumer) if isinstance(n, ast.Call)
+              and isinstance(n.func, ast.Name) and n.func.id == 'passed'
+              and n.args and isinstance(n.args[0], ast.Constant)
+              and n.args[0].value == 'preserved_encrypted_support_and_canonical_links']
+    assert len(checks) == 1
+    marker = checks[0].args[1].left.value.decode()
+    printed = [n.args[0].value for n in ast.walk(ast.parse(module.PROBE))
+               if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+               and n.func.id == 'print' and n.args and isinstance(n.args[0], ast.Constant)]
+    assert marker in printed

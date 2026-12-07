@@ -61,5 +61,7 @@ with SessionLocal() as db:
  assert db.scalar(select(SupportKnowledge).where(SupportKnowledge.source=='Synthetic recovery proof'))
  assert db.scalar(text("SELECT has_function_privilege(current_user,'public.noc_support_verify(text,text)','EXECUTE')"))
  assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=to_regprocedure('public.noc_support_verify(text,text)') AND a.grantee=0 AND a.privilege_type='EXECUTE')"))
-print('Encrypted support conversation, ticket, verification, channel binding, outbox, knowledge and canonical links preserved')
+# Stable completion marker consumed by independent second-host recovery.
+print('Encrypted support conversation, ticket, verification and canonical links preserved')
+print('Encrypted support channel binding, quarantined outbox and approved knowledge preserved')
 '''
