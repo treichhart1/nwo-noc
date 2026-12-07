@@ -989,5 +989,6 @@ def test_billing_and_person_requests_not_overridden_by_outage(topic, human, step
         Message(request_key=uuid4(), topic=topic, text="Please help", human=human),
         {"known_outage": True, "evidence_status": "fresh"},
     )
-    assert result["step"] == step and result["ai_status"] == "not_requested"
+    assert result["step"] == step
+    assert result["ai_status"] == ("disabled" if topic == "Billing" else "not_requested")
     assert "restoration" not in result["text"]

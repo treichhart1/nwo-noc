@@ -21,7 +21,7 @@ def reply(message, snapshot, *, provider=None, ai_allowed=False):
             "text": DOCUMENTS["billing"],
             "document": VERSION,
             "step": "billing",
-            "ai_status": "not_requested",
+            "ai_status": "disabled",
         }
     if snapshot.get("known_outage") is True and not message.human:
         return {
