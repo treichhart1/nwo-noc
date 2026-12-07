@@ -388,6 +388,7 @@ def test_verified_chat_ticket_dedup_and_restart(context):
         request_key=request,
         topic="No internet",
         text="Still unresolved",
+        answer="unresolved",
         human=True,
         confirm_ticket=True,
     )
@@ -429,6 +430,11 @@ def test_verified_chat_ticket_dedup_and_restart(context):
         )
         data = crypto.unseal(c, c.pii_ciphertext)
         assert ref in data["history"][-1]["text"]
+        linked = db.scalar(select(Ticket).where(Ticket.reference == ref))
+        prepared = crypto.unseal(linked, linked.pii_ciphertext)
+        assert prepared["troubleshooting_steps_reported"][0]["answer"] == "unresolved"
+        assert "not independently proven" in prepared["conversation_summary"]
+        assert data["history"][-2]["answer"] == "unresolved"
         assert "10.254.1.2" not in json.dumps(data)
 
 
@@ -700,6 +706,15 @@ def test_operator_and_technician_assignment_scope(context):
         )
         with pytest.raises(HTTPException):
             scoped(db, c.id, SimpleNamespace(id=i["user"], role="viewer"))
+        from app.customer_support.routes import conversations
+        from fastapi import Response
+        c.verification_attempts = 3
+        db.flush()
+        assigned = conversations(Response(), 0, db, SimpleNamespace(id=i["user"], role="technician"))
+        excluded = conversations(Response(), 0, db, SimpleNamespace(id=999999, role="technician"))
+        assert assigned["activity"]["verification_attempts"] == 3
+        assert excluded["activity"]["verification_attempts"] == 0 and excluded["items"] == []
+        assert assigned["activity"]["scope"] == "Visible assigned page only"
 
 
 def test_public_gateway_has_no_private_support_or_monitoring_routes():

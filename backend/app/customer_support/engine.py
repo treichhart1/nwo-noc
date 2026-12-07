@@ -105,15 +105,25 @@ def ticket(db, c, message, snapshot, private):
         c.ticket_reference = existing.reference
         return existing.reference
     reference = "NWO-" + uuid4().hex[:16].upper()
+    transcript = crypto.unseal(c, c.pii_ciphertext).get("history", [])
+    completed = [
+        {"topic": item.get("topic"), "answer": item["answer"], "at": item.get("at")}
+        for item in transcript if item.get("role") == "customer"
+        and item.get("answer") not in {None, "not_answered"}
+    ]
+    if message.answer != "not_answered":
+        completed.append({"topic": message.topic, "answer": message.answer, "at": now().isoformat()})
     payload = {
         "issue": message.topic,
+        "troubleshooting_steps_reported": completed,
+        "conversation_summary": "Verified customer requested staff review for " + message.topic + "; customer-reported steps are retained, not independently proven.",
         "notes": message.text,
         "troubleshooting": "attempted",
         "conversation_id": c.id,
         "verified_customer_id": c.customer_id,
         "service_id": c.service_id,
         "diagnostics": private,
-        "conversation": crypto.unseal(c, c.pii_ciphertext).get("history", [])[:40],
+        "conversation": transcript[:40],
         "outage_association": private.get("incident_id"),
         "suggested_priority": "normal",
         "phone": "",
@@ -273,6 +283,7 @@ def process_locked(db, c, at, *, provider=None):
                     "role": "customer",
                     "text": body.text,
                     "topic": body.topic,
+                    "answer": body.answer,
                     "at": at.isoformat(),
                 },
                 {"role": "assistant", "at": at.isoformat(), **answer},

@@ -27,3 +27,5 @@ The native local model receives only allowed enum/check IDs. Its output must pre
 ## Acceptance and remaining controls
 
 Tests use synthetic records and isolated PostgreSQL roles. Require positive and negative capability/RBAC/CSRF/CAPTCHA/expiry/replay/concurrency/rollback checks, actual browser screenshots, schema checks and the unchanged thirteen-job release workflow. Preserve the NOC140A six-hour failure and all original durable monitoring gates. All native integrations remain disabled. Vendor-native findings, licensing, production signing, actual VPN/MFA, scanner definitions, physical off-site recovery and real provider/hardware acceptance remain unresolved operator requirements.
+
+The operator's activity summary covers only the visible paginated scope (assigned conversations for technicians); it is not a global abuse total. Private audit metadata and rate-budget counters remain separate from message bodies. Planner outcomes are explicitly labeled in conversation detail. Escalation preserves structured customer answers and a deterministic summary; reported troubleshooting steps are not presented as independently verified device actions.

@@ -178,6 +178,13 @@ def conversations(
             for c in rows[:50]
         ],
         "next_offset": offset + 50 if len(rows) > 50 else None,
+        "activity": {
+            "scope": "Visible assigned page only" if user.role == "technician" else "Visible page only",
+            "verification_attempts": sum(c.verification_attempts for c in rows[:50]),
+            "pending_requests": sum(bool(c.pending) for c in rows[:50]),
+            "quarantined_conversations": sum(c.state == "human_required" for c in rows[:50]),
+            "message_requests": sum(c.message_count for c in rows[:50]),
+        },
     }
 
 
