@@ -961,3 +961,32 @@ def test_concurrent_workers_process_one_intent_once(context):
         c=db.get(Conversation,i['conversation']);assert not c.pending
         assert len(crypto.unseal(c,c.pii_ciphertext)['history'])==2
         assert len(db.scalars(select(Event).where(Event.conversation_id==c.id,Event.kind=='message',Event.processed_at.is_not(None))).all())==1
+
+
+def test_diagnostics_include_both_link_endpoints_and_stale_ap(context):
+    from app.customer_support.diagnostics import collect
+    from app.models.entities import Site,Device,NetworkLink
+    factory,i,_=context
+    with factory.begin() as db:
+        far=Site(name='Synthetic remote endpoint '+uuid4().hex);db.add(far);db.flush()
+        ap=Device(source='synthetic',external_id=uuid4().hex,name='Synthetic stale AP',monitor_status='up',monitor_last_checked_at=now()-timedelta(hours=1));db.add(ap);db.flush()
+        db.get(Device,i['device']).parent_device_id=ap.id
+        link=NetworkLink(name='Synthetic reverse link '+uuid4().hex,a_site_id=far.id,z_site_id=i['site']);db.add(link);db.flush()
+        public,private=collect(db,i['customer'],i['service'])
+        assert link.id in {row['id'] for row in private['backhaul_links']}
+        assert private['access_point']['freshness']=='stale_or_unavailable'
+        assert private['device_availability']['freshness']=='fresh'
+        assert 'access_point' not in public and 'backhaul_links' not in public
+
+
+def test_sql_null_verification_cannot_bypass_registered_code(context):
+    factory,i,_=context
+    with factory.begin() as db:
+        c=db.get(Conversation,i['conversation'])
+        code=engine.issue_code(db,c,i['service'],'registered_phone',i['user'])
+    with factory.begin() as db:
+        assert db.scalar(text('SELECT public.noc_support_verify(:h,NULL)'),{'h':i['hash']}) is False
+        db.refresh(db.get(Conversation,i['conversation']))
+        assert db.get(Conversation,i['conversation']).verified_at is None
+    with factory.begin() as db:
+        assert db.scalar(text('SELECT public.noc_support_verify(:h,:code)'),{'h':i['hash'],'code':crypto.digest('support_code',i['hash']+':'+code)}) is True

@@ -128,7 +128,7 @@ DECLARE c public.support_conversations; BEGIN
  SELECT * INTO c FROM public.support_conversations WHERE token_hash=$1 FOR UPDATE;
  IF NOT FOUND OR c.expires_at<=now() OR c.verified_at IS NOT NULL OR c.verification_attempts>=5 OR c.state='closed' THEN RETURN false; END IF;
  UPDATE public.support_conversations SET verification_attempts=verification_attempts+1 WHERE id=c.id;
- IF c.code_hash IS NULL OR c.code_expires_at IS NULL OR c.code_expires_at<=now() OR c.code_hash<>$2 OR c.customer_id IS NULL OR c.service_id IS NULL THEN
+ IF c.code_hash IS NULL OR c.code_expires_at IS NULL OR c.code_expires_at<=now() OR c.code_hash IS DISTINCT FROM $2 OR c.customer_id IS NULL OR c.service_id IS NULL THEN
  INSERT INTO public.support_events(conversation_id,request_key,kind) VALUES(c.id,'verification_attempt_'||(c.verification_attempts+1)::text,'verification_rejected'); RETURN false; END IF;
  UPDATE public.support_conversations SET verified_at=now(),code_hash=NULL,state='verified',pending=true WHERE id=c.id;
  INSERT INTO public.support_events(conversation_id,request_key,kind) VALUES(c.id,'identity_verified','identity_verified'); RETURN true;
