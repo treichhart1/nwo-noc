@@ -23,6 +23,10 @@ CATEGORIES = {
 class ProviderInput(SafeModel):
     sender: str = Field(max_length=20)
     approved_senders: list[str] = Field(min_length=1, max_length=20)
+    support_senders: list[str] = Field(default_factory=list, max_length=1)
+    support_help_response: Literal["provider_managed", "noc_reviewed"] = (
+        "provider_managed"
+    )
     account_sid: str = Field(min_length=1, max_length=80)
     service_id: str = Field(min_length=1, max_length=80)
     callback_url: str = Field(max_length=255)
@@ -32,7 +36,8 @@ class ProviderInput(SafeModel):
     )
     recipient_allowlist: list[str] = Field(default_factory=list, max_length=1000)
     categories: list[str] = Field(
-        default_factory=lambda: sorted(CATEGORIES - {"customer_cancellation"}), max_length=10
+        default_factory=lambda: sorted(CATEGORIES - {"customer_cancellation"}),
+        max_length=10,
     )
     currency: Literal["USD"] = "USD"
     price_per_segment_microunits: int | None = Field(None, ge=1, le=100000000)
@@ -46,10 +51,20 @@ class ProviderInput(SafeModel):
             not e164(self.sender)
             or self.sender not in self.approved_senders
             or any(
-                not e164(x) for x in self.approved_senders + self.recipient_allowlist
+                not e164(x)
+                for x in self.approved_senders
+                + self.recipient_allowlist
+                + self.support_senders
             )
         ):
             raise ValueError("Validated sender and recipient numbers required")
+        if any(
+            x not in self.approved_senders or x == self.sender
+            for x in self.support_senders
+        ):
+            raise ValueError(
+                "Support sender must be independently approved and separate from notification sender"
+            )
         u = urlsplit(self.callback_url)
         if (
             u.scheme != "https"

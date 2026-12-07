@@ -21,7 +21,12 @@ if settings.database_url.startswith("postgresql"):
             "tcp_user_timeout": 10000,
         },
     }
-engine = create_engine(settings.database_url, pool_pre_ping=True, **connection_options)
+engine = create_engine(
+    settings.database_url,
+    pool_pre_ping=True,
+    hide_parameters=True,
+    **connection_options,
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

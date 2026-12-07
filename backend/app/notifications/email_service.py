@@ -1,5 +1,7 @@
 """Email claims on NOC-96 outbox. Intent is committed before any network I/O."""
 
+from app.customer_support.channel_models import SupportEnvelope
+
 from datetime import timedelta, timezone
 import hashlib, hmac, json
 from uuid import uuid4
@@ -623,6 +625,7 @@ def run_batch(factory, *, mock=False, transport=None, smtp_factory=None, limit=2
                 select(Delivery)
                 .where(
                     Delivery.channel == "email",
+                ~Delivery.id.in_(select(SupportEnvelope.delivery_id)),
                     Delivery.state.in_(["queued", "retry"]),
                     Delivery.next_attempt_at <= ns.clock(),
                 )

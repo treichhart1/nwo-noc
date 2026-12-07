@@ -54,7 +54,10 @@ def verified_longrun_source(backend, *, full_clean=True):
             'verified_backend_source':True,'backend_source_sha256':actual}
 
 
-def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False):
+def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False):
+    if support_load and (stack_profile or extended or mature or longrun):raise ValueError('Support load is a separate acceptance condition, not a diagnostic override')
+    support_owned=False
+    support_name=None
     if mature and (soak or stack_profile or extended or longrun):
         raise ValueError('Mature diagnostics cannot replace acceptance')
     if longrun:
@@ -117,6 +120,24 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             if command(['docker','exec',database,'pg_isready','-h','127.0.0.1','-U','synthetic','-d','nwo_noc'],check=False).returncode==0:break
             time.sleep(1)
         else: raise RuntimeError('Disposable PostgreSQL unavailable')
+        if support_load:
+            command(['docker','exec',database,'psql','-U','synthetic','-d','nwo_noc','-c','CREATE DATABASE noc_support_load'])
+            support_name=prefix+'-support'
+            command(['docker','run','-d','--name',support_name,'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
+                '--cpus','0.25','--memory','256m','--pids-limit','64','--tmpfs','/tmp:rw,noexec,nosuid,size=16m',
+                '-e','DATABASE_URL=postgresql+psycopg://synthetic:synthetic-ci-only@db:5432/noc_support_load',
+                '-e','SECRET_KEY=synthetic-support-load-only-key','-e','ADMIN_PASSWORD=synthetic-fixture-only',
+                '-e','APP_ENV=staging','-e','OFFLINE_MODE=true','-e','SYNTHETIC_MONITORING_ENABLED=true','-e','CUSTOMER_SUPPORT_DELIVERY_FIXTURE=true',
+                '--entrypoint','python',backend,'-m','app.customer_support.load_fixture'])
+            support_owned=True
+            for _ in range(90):
+                logs=command(['docker','logs',support_name],check=False).stdout
+                if any(json.loads(line).get('support_load_ready') for line in logs.splitlines() if line.startswith('{')):break
+                state=command(['docker','inspect','--format','{{.State.Running}}',support_name],check=False).stdout.strip()
+                if state!='true':raise RuntimeError('Isolated support load failed before monitoring began')
+                time.sleep(1)
+            else:raise RuntimeError('Isolated support readiness timed out')
+            report['support_load_limits']={'cpus':0.25,'memory_mib':256,'interval_seconds':10,'provider_concurrency':1,'ai_concurrency':1,'database_pool_size':1,'ai_budget_reservation_connections':1}
         report['postgres_settings']=command(['docker','exec',database,'psql','-U','synthetic','-d','nwo_noc','-A','-t','-c',"SELECT name||'='||setting FROM pg_settings WHERE name IN('fsync','synchronous_commit','shared_buffers','max_connections','full_page_writes') ORDER BY name"]).stdout.splitlines()
         for repeat in (range(1,2) if soak or stack_profile or mature else range(1,4)):
             observation = {'repeat':repeat,'before':database_evidence(database)}
@@ -160,6 +181,13 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             report['target_status']='NOT TESTED'
             report['scope']='Diagnostic stack sampling execution only; not performance acceptance. Same per-round workload/resources; one diagnostic repeat.'
     finally:
+        if support_owned:
+            command(['docker','stop','--time','20',support_name],check=False)
+            logs=command(['docker','logs',support_name],check=False).stdout
+            rows=[json.loads(line) for line in logs.splitlines() if line.startswith('{')]
+            complete=[row for row in rows if row.get('support_load_complete')]
+            report['support_load']=complete[-1] if complete else {'status':'FAIL','reason':'No complete support evidence; process interruption or startup failure'}
+            command(['docker','rm',support_name],check=False)
         if (soak or mature) and owned_network:
             command(['docker','rm','-f',prefix+'-poller'],check=False)
         if (soak or mature) and owned_spool:
@@ -183,6 +211,8 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
 def require_durable_profile(report):
     limits = {'backend_cpus':2,'backend_memory_mib':768,'database_cpus':2,
               'database_memory_mib':1024,'polling_threads':8,'pool_size':10}
+    if 'support_load_limits' in report and report.get('support_load',{}).get('status')!='PASS':
+        raise ValueError('Concurrent support acceptance failed; all evidence retained')
     if report.get('limits') != limits:
         raise ValueError('Benchmark resource profile changed; evidence retained')
     filesystems = report.get('volume_filesystems', {})
@@ -275,14 +305,24 @@ def main(argv=None):
     p.add_argument('--mature-diagnostic',action='store_true',help='Separate0/60/100/1000/2000 retained-samples/device diagnostics')
     p.add_argument('--six-hour-diagnostic',action='store_true',help='Separate721-round six-hour diagnostic; never acceptance')
     p.add_argument('--extended-diagnostic',action='store_true',help='Separate120-round60-minute diagnostic; never an acceptance substitute')
+    p.add_argument('--support-load',action='store_true',help='Additional bounded synthetic support worker on the same durable PostgreSQL instance; original monitoring profile unchanged')
     a=p.parse_args(argv)
+    if a.support_load and (a.diagnostic_stacks or a.extended_diagnostic or a.mature_diagnostic or a.six_hour_diagnostic):p.error('Support load is an acceptance condition only')
     if (a.mature_diagnostic or a.six_hour_diagnostic) and (a.require_target or a.soak or a.diagnostic_stacks or a.extended_diagnostic or (a.mature_diagnostic and a.six_hour_diagnostic)):
         p.error('Choose one separate diagnostic; never combine with acceptance')
     if a.extended_diagnostic and (a.require_target or a.soak or a.diagnostic_stacks):
         p.error('Extended diagnostic cannot certify or replace original acceptance')
     if a.diagnostic_stacks and (a.require_target or a.soak):
         p.error('Diagnostic stack sampling cannot replace standard or sustained acceptance')
-    report=measure(a.backend,a.postgres,a.output,longrun=True) if a.six_hour_diagnostic else measure(a.backend,a.postgres,a.output,mature=True,verify_source=a.verify_source) if a.mature_diagnostic else measure(a.backend,a.postgres,a.output,extended=True) if a.extended_diagnostic else measure(a.backend,a.postgres,a.output,soak=True) if a.soak else measure(a.backend,a.postgres,a.output,stack_profile=True) if a.diagnostic_stacks else measure(a.backend,a.postgres,a.output)
+    options={}
+    if a.six_hour_diagnostic:options={'longrun':True}
+    elif a.mature_diagnostic:options={'mature':True,'verify_source':a.verify_source}
+    elif a.extended_diagnostic:options={'extended':True}
+    elif a.soak:options={'soak':True}
+    elif a.diagnostic_stacks:options={'stack_profile':True}
+    if a.support_load:options['support_load']=True
+    report=measure(a.backend,a.postgres,a.output,**options)
+
     if a.require_target:
         require_soak(report) if a.soak else require_acceptance(report)
 

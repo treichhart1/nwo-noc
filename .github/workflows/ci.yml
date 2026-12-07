@@ -245,7 +245,7 @@ jobs:
       - name: Validate customer support verification, isolated public role and canonical tickets
         env:
           SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
-        run: python -m pytest -q tests/test_support_conversations.py tests/test_customer_support.py
+        run: python -m pytest -q tests/test_support_conversations.py tests/test_support_channels.py tests/test_customer_support.py
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
@@ -267,6 +267,18 @@ jobs:
         with:
           name: nwo-noc-support-preview
           path: /tmp/nwo-support-preview
+          if-no-files-found: error
+      - name: Exercise two-way support, automatic verification and actual browser acceptance
+        working-directory: .
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python scripts/support/acceptance.py --isolated-synthetic --phase03 --output /tmp/nwo-support03-preview
+      - name: Retain two-way synthetic support GUI acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nwo-noc-support03-preview
+          path: /tmp/nwo-support03-preview
           if-no-files-found: error
       - name: Validate native SMS contracts, durable claims and least-privilege callbacks
         run: python -m pytest -q tests/test_sms_providers.py tests/test_sms_postgres.py
@@ -671,10 +683,10 @@ jobs:
           python3 scripts/release/pilot_benchmark.py --backend noc138a-monitoring-control --postgres noc117-postgres:rc --output pilot-performance-evidence/control-sampling.json --diagnostic-stacks
           python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/candidate-sampling.json --diagnostic-stacks
       - name: Repeat polling with explicit CPU and memory limits on an internal-only network
-        run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/benchmark.json --require-target
+        run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/benchmark.json --require-target --support-load
       - name: Sustained thirty-minute durable monitoring acceptance
         run: |
-          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/soak.json --soak --require-target
+          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/soak.json --soak --require-target --support-load
           python3 - <<'PY'
           import hashlib,json
           from pathlib import Path

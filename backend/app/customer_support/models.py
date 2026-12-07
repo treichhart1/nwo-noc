@@ -73,6 +73,9 @@ class Conversation(Base):
         DateTime(timezone=True), default=now, server_default=func.now()
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    control_revision: Mapped[int] = mapped_column(
+        Integer, default=1, server_default="1"
+    )
     diagnosed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

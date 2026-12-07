@@ -104,11 +104,25 @@ class UpdateConversation(BaseModel):
 class HumanReply(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     text: str = Field(min_length=1, max_length=2000)
+    send_sms: bool = False
+    review_fingerprint: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
 def scoped(db, ident, user, *, lock=False):
     statement = select(Conversation).where(Conversation.id == ident)
     if lock:
+        # Same namespace as delivery's session lock: staff takeover cannot race provider I/O.
+        import hashlib
+
+        value = int.from_bytes(
+            hashlib.sha256(ident.encode()).digest()[:4], "big", signed=True
+        )
+        if not db.scalar(
+            text("SELECT pg_try_advisory_xact_lock(74004,:key)"), {"key": value}
+        ):
+            raise HTTPException(
+                409, "Conversation delivery is in progress; retry takeover"
+            )
         statement = statement.with_for_update()
     row = db.scalar(statement)
     if not row or (
@@ -120,12 +134,12 @@ def scoped(db, ident, user, *, lock=False):
 
 
 def view(c, user):
-    payload = crypto.unseal(c, c.pii_ciphertext)
+    payload = crypto.unseal(c, c.pii_ciphertext) if c.wrapped_key else {}
     return {
         "id": c.id,
         "created_at": c.created_at,
         "expires_at": c.expires_at,
-        "verified": bool(c.verified_at),
+        "verified": bool(c.verified_at and c.wrapped_key),
         "verification_attempts": c.verification_attempts,
         "pending": c.pending,
         "state": c.state,
@@ -179,10 +193,14 @@ def conversations(
         ],
         "next_offset": offset + 50 if len(rows) > 50 else None,
         "activity": {
-            "scope": "Visible assigned page only" if user.role == "technician" else "Visible page only",
+            "scope": "Visible assigned page only"
+            if user.role == "technician"
+            else "Visible page only",
             "verification_attempts": sum(c.verification_attempts for c in rows[:50]),
             "pending_requests": sum(bool(c.pending) for c in rows[:50]),
-            "quarantined_conversations": sum(c.state == "human_required" for c in rows[:50]),
+            "quarantined_conversations": sum(
+                c.state == "human_required" for c in rows[:50]
+            ),
             "message_requests": sum(c.message_count for c in rows[:50]),
         },
     }
@@ -193,7 +211,24 @@ def detail(
     ident: str, response: Response, db=Depends(get_db), user=Depends(current_user)
 ):
     response.headers["Cache-Control"] = "no-store"
-    return view(scoped(db, ident, user), user)
+    c = scoped(db, ident, user)
+    value = view(c, user)
+    value["channels"] = [
+        {
+            "provider": r.provider,
+            "number": r.number,
+            "suppressed": channels.peer_blocked(
+                db, channels.unlock(r.ciphertext)["peer"]
+            ),
+        }
+        for r in db.scalars(
+            select(SupportBinding).where(
+                SupportBinding.conversation_id == c.id,
+                SupportBinding.ciphertext != "",
+            )
+        )
+    ]
+    return value
 
 
 @router.post("/conversations/{ident}/verification")
@@ -235,6 +270,7 @@ def update_conversation(
             or assignee.role not in {"admin", "operator", "technician"}
         ):
             raise HTTPException(422, "Invalid support assignment")
+    c.control_revision += 1
     c.assigned_to = body.assigned_to
     c.takeover = body.takeover
     if c.ticket_reference:
@@ -247,7 +283,9 @@ def update_conversation(
         )
         if linked:
             linked.assigned_to = body.assigned_to
-    if body.state == "verified" and not c.verified_at:
+    from app.services.rf_analytics_queries import utc
+
+    if body.state == "verified" and (not c.verified_at or utc(c.expires_at) <= now()):
         raise HTTPException(409, "Identity verification cannot be bypassed")
     c.state = body.state
     if body.state == "closed":
@@ -276,10 +314,51 @@ def human_reply(
     ident: str, body: HumanReply, db=Depends(get_db), user=Depends(current_user)
 ):
     c = scoped(db, ident, user, lock=True)
-    if not c.takeover or not c.verified_at or c.state == "closed":
+    from app.services.rf_analytics_queries import utc
+
+    if (
+        not c.takeover
+        or not c.verified_at
+        or c.state == "closed"
+        or utc(c.expires_at) <= now()
+    ):
         raise HTTPException(
             409, "Verified active conversation and human takeover required"
         )
+    if body.send_sms:
+        from .natural import approved_text
+
+        try:
+            approved_text(body.text)
+        except ValueError:
+            raise HTTPException(422, "Unsafe SMS text") from None
+        from .channel_models import SupportBinding
+        from .channels import enqueue, unlock
+
+        binding = db.scalar(
+            select(SupportBinding).where(SupportBinding.conversation_id == c.id)
+        )
+        expected = crypto.digest("support_manual", c.id + ":" + body.text)
+        if not binding or body.review_fingerprint != expected or len(body.text) > 640:
+            raise HTTPException(409, "Exact SMS preview and channel approval required")
+        did = enqueue(
+            db,
+            c,
+            source_key="staff:" + str(uuid4()),
+            purpose="human",
+            provider=binding.provider,
+            destination=unlock(binding.ciphertext)["peer"],
+            number=binding.number,
+            body=body.text,
+        )
+        from app.notifications.models import NotificationPlan
+
+        plan = db.get(NotificationPlan, db.get(NotificationDelivery, did).plan_id)
+        plan.evidence = {
+            **plan.evidence,
+            "reviewed_by": user.id,
+            "review_fingerprint": expected,
+        }
     data = crypto.unseal(c, c.pii_ciphertext)
     if len(data.get("history", [])) >= 60:
         raise HTTPException(409, "Conversation limit reached; use the ticket workflow")
@@ -374,6 +453,27 @@ def redact(ident: str, db=Depends(get_db), user=Depends(require_admin)):
     c.code_hash = None
     for event in db.scalars(select(Event).where(Event.conversation_id == c.id)):
         event.ciphertext = None
+    from .channel_models import SupportInbound
+    from app.notifications.email_models import EmailEnvelope
+    from app.notifications.sms_models import SMSWebhookEvent
+
+    for binding in db.scalars(
+        select(SupportBinding).where(SupportBinding.conversation_id == c.id)
+    ):
+        binding.ciphertext = ""
+    for envelope in db.scalars(
+        select(SupportEnvelope).where(SupportEnvelope.conversation_id == c.id)
+    ):
+        envelope.ciphertext = ""
+        email = db.get(EmailEnvelope, envelope.delivery_id)
+        if email:
+            email.ciphertext = ""
+    for inbound in db.scalars(
+        select(SupportInbound).where(SupportInbound.conversation_id == c.id)
+    ):
+        source = db.get(SMSWebhookEvent, inbound.event_key)
+        if source:
+            source.ciphertext = None
     engine.audit(db, c, "retention_redacted", user.id)
     db.commit()
     return {"status": "redacted", "audit_metadata_retained": True}
@@ -408,3 +508,376 @@ def ticket_detail(
         "closed_at": row.closed_at,
         "history": data.get("staff_history", []),
     }
+
+
+@router.post("/conversations/{ident}/sms-preview")
+def sms_preview(
+    ident: str, body: HumanReply, db=Depends(get_db), user=Depends(current_user)
+):
+    c = scoped(db, ident, user)
+    if not c.takeover or not c.verified_at or len(body.text) > 640:
+        raise HTTPException(409, "Verified human takeover and bounded SMS required")
+    return {
+        "text": body.text,
+        "fingerprint": crypto.digest("support_manual", c.id + ":" + body.text),
+        "submission": False,
+    }
+
+
+# Private configuration extends Customer Communications, never the public gateway.
+from .channel_contracts import SupportConfig
+from .channel_models import (
+    SupportPolicy,
+    SupportEnvelope,
+    SupportKnowledge,
+    SupportBinding,
+)
+from . import channels
+from app.notifications.models import (
+    NotificationDelivery,
+    NotificationAttempt,
+    NotificationCredential,
+)
+from app.notifications.sms_models import SMSProviderConfig
+from app.notifications.email_models import EmailProvider
+from sqlalchemy import func
+from pydantic import SecretStr
+
+
+@router.get("/settings")
+def support_settings(
+    response: Response, db=Depends(get_db), user=Depends(require_admin)
+):
+    response.headers["Cache-Control"] = "no-store"
+    row, cfg = channels.policy(db)
+    return {
+        "config": cfg.model_dump(),
+        "revision": row.revision if row else 0,
+        "fingerprint": crypto.digest(
+            "support_config", __import__("json").dumps(cfg.model_dump(), sort_keys=True)
+        ),
+        "authorized": bool(row and row.authorized_revision == row.revision),
+        "ai_credential_configured": db.get(NotificationCredential, "support.ai.openai")
+        is not None,
+        "providers": [
+            {
+                "provider": p.name,
+                "health": p.health,
+                "live_authorized": p.live_authorized,
+                "last_submission": p.last_submission_at,
+                "last_callback": p.last_callback_at,
+                "dedicated_number_approved": cfg.numbers.get(p.name)
+                in p.config.get("support_senders", []),
+            }
+            for p in db.scalars(select(SMSProviderConfig))
+        ],
+        "evidence_scope": "simulated offline fixtures"
+        if __import__(
+            "app.core.config", fromlist=["settings"]
+        ).settings.customer_support_delivery_fixture
+        else "Configured provider evidence; live compatibility requires separate acceptance",
+        "ai_scope": "Approved response selection only; raw customer text and private evidence never sent to models",
+        "live_delivery": "Disabled unless host, provider, recipient, support policy and emergency controls all authorize",
+        "six_hour_qualification": "BLOCKED — qualified NOC-140A six-hour evidence still required",
+    }
+
+
+@router.put("/settings")
+def save_support_settings(
+    body: SupportConfig, db=Depends(get_db), user=Depends(require_admin)
+):
+    row = db.get(SupportPolicy, 1)
+    if not row:
+        row = SupportPolicy(id=1, config=body.model_dump(), revision=1)
+        db.add(row)
+    else:
+        row.config = body.model_dump()
+        row.revision += 1
+    row.authorized_by = None
+    row.authorized_revision = None
+    row.authorization_reference = None
+    row.authorized_at = None
+    from app.models.entities import AuditLog
+
+    db.add(
+        AuditLog(
+            user_id=user.id,
+            action="support.settings_changed",
+            entity_type="support_policy",
+            entity_id="1",
+            details={"revision": row.revision},
+        )
+    )
+    db.commit()
+    return {"revision": row.revision, "authorization_revoked": True}
+
+
+class SupportApproval(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: Literal[True]
+    fingerprint: str = Field(pattern=r"^[a-f0-9]{64}$")
+    reference: str = Field(
+        min_length=3, max_length=120, pattern=r"^[A-Za-z0-9_.:/ -]+$"
+    )
+
+
+@router.post("/settings/authorize")
+def authorize_support(
+    body: SupportApproval, db=Depends(get_db), user=Depends(require_admin)
+):
+    import json
+
+    row, cfg = channels.policy(db)
+    if (
+        not row
+        or not cfg.enabled
+        or cfg.emergency_disabled
+        or body.fingerprint
+        != crypto.digest("support_config", json.dumps(cfg.model_dump(), sort_keys=True))
+    ):
+        raise HTTPException(
+            409,
+            "Review the exact enabled configuration before independent authorization",
+        )
+    p = db.get(SMSProviderConfig, cfg.provider)
+    if not p or cfg.numbers.get(cfg.provider) not in p.config.get(
+        "support_senders", []
+    ):
+        raise HTTPException(
+            409,
+            "Dedicated support number must be independently approved by provider configuration",
+        )
+    row.authorized_by = user.id
+    row.authorized_revision = row.revision
+    row.authorization_reference = body.reference
+    row.authorized_at = now()
+    policy_audit(
+        db, user, "policy_authorized", revision=row.revision, reference=body.reference
+    )
+    db.commit()
+    return {"authorized": True, "provider_activation": False}
+
+
+@router.post("/settings/emergency-disable")
+def disable_support(db=Depends(get_db), user=Depends(require_admin)):
+    row, cfg = channels.policy(db)
+    if row:
+        row.config = {**cfg.model_dump(), "emergency_disabled": True}
+        row.revision += 1
+        row.authorized_revision = None
+        policy_audit(db, user, "emergency_disabled", revision=row.revision)
+        db.commit()
+    return {"disabled": True, "stop_processing_preserved": True}
+
+
+class AISecret(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    value: SecretStr
+
+
+@router.put("/settings/ai-credential")
+def ai_credential(body: AISecret, db=Depends(get_db), user=Depends(require_admin)):
+    from app.notifications.secrets import seal
+    from app.core.config import settings
+
+    if not 10 <= len(body.value.get_secret_value()) <= 4096:
+        raise HTTPException(422, "Bounded write-only credential required")
+    row = db.get(NotificationCredential, "support.ai.openai")
+    ciphertext = seal(
+        settings.notifications_vault_key_file, body.value.get_secret_value()
+    )
+    if row:
+        row.ciphertext = ciphertext
+    else:
+        db.add(
+            NotificationCredential(provider="support.ai.openai", ciphertext=ciphertext)
+        )
+    p = db.get(SupportPolicy, 1)
+    if p:
+        p.revision += 1
+        p.authorized_revision = None
+    policy_audit(db, user, "ai_credential_rotated")
+    db.commit()
+    return {"configured": True, "authorization_revoked": True}
+
+
+class KnowledgeInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    topic: Literal["scope", "wired", "lights", "human", "billing", "resolved"]
+    text: str = Field(min_length=1, max_length=640)
+    source: str = Field(min_length=5, max_length=240)
+
+
+@router.get("/settings/knowledge")
+def knowledge(db=Depends(get_db), user=Depends(require_admin)):
+    rows = db.scalars(
+        select(SupportKnowledge).order_by(SupportKnowledge.id.desc()).limit(50)
+    )
+    return {
+        "items": [
+            {
+                "id": r.id,
+                "topic": r.topic,
+                "text": r.text,
+                "source": r.source,
+                "created_at": r.created_at,
+            }
+            for r in rows
+        ]
+    }
+
+
+@router.post("/settings/knowledge")
+def add_knowledge(
+    body: KnowledgeInput, db=Depends(get_db), user=Depends(require_admin)
+):
+    from .natural import approved_text
+
+    try:
+        approved_text(body.text)
+    except ValueError:
+        raise HTTPException(422, "Unsafe public support text") from None
+    row = SupportKnowledge(**body.model_dump(), approved_by=user.id)
+    db.add(row)
+    p = db.get(SupportPolicy, 1)
+    if p:
+        p.revision += 1
+        p.authorized_revision = None
+    policy_audit(db, user, "knowledge_revision_approved", topic=body.topic)
+    db.commit()
+    return {"revision": row.id, "authorization_revoked": True}
+
+
+@router.get("/usage")
+def support_usage(db=Depends(get_db), user=Depends(require_admin)):
+    from datetime import timedelta
+
+    since = now() - timedelta(days=1)
+    rows = db.execute(
+        select(NotificationDelivery.state, SupportEnvelope.provider, func.count())
+        .join(SupportEnvelope, SupportEnvelope.delivery_id == NotificationDelivery.id)
+        .where(NotificationDelivery.next_attempt_at >= since)
+        .group_by(NotificationDelivery.state, SupportEnvelope.provider)
+    ).all()
+    return {
+        "scope": "Last 24 hours of scheduled support deliveries; provider acceptance is not final delivery",
+        "rows": [{"state": s, "provider": p, "count": n} for s, p, n in rows],
+        "ai_usage": [
+            {"reserved_calls": x.count, "window": x.window}
+            for x in db.scalars(
+                select(
+                    __import__(
+                        "app.signup.models", fromlist=["PublicBudget"]
+                    ).PublicBudget
+                ).where(
+                    __import__(
+                        "app.signup.models", fromlist=["PublicBudget"]
+                    ).PublicBudget.key
+                    == crypto.digest(
+                        "support_language_day",
+                        now()
+                        .replace(hour=0, minute=0, second=0, microsecond=0)
+                        .isoformat(),
+                    )
+                )
+            )
+        ],
+        "monitoring_qualification": "NO-GO: six-hour qualified acceptance remains blocked",
+    }
+
+
+@router.get("/conversations/{ident}/deliveries")
+def support_deliveries(ident: str, db=Depends(get_db), user=Depends(current_user)):
+    c = scoped(db, ident, user)
+    rows = db.execute(
+        select(NotificationDelivery, SupportEnvelope)
+        .join(SupportEnvelope, SupportEnvelope.delivery_id == NotificationDelivery.id)
+        .where(SupportEnvelope.conversation_id == c.id)
+        .order_by(NotificationDelivery.id.desc())
+        .limit(50)
+    ).all()
+    return {
+        "items": [
+            {
+                "id": d.id,
+                "purpose": e.purpose,
+                "provider": e.provider,
+                "state": d.state,
+                "simulated": e.simulated,
+                "attempts": d.attempts,
+                "error": d.last_error,
+                "provider_status": d.provider_status,
+                "receipt": d.provider_receipt,
+                "expires_at": e.expires_at,
+            }
+            for d, e in rows
+        ]
+    }
+
+
+class DeliveryReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: Literal["keep_quarantined", "abandon_without_resend"]
+    reference: str = Field(min_length=10, max_length=240)
+
+
+@router.post("/conversations/{ident}/deliveries/{delivery_id}/review")
+def review_support_delivery(
+    ident: str,
+    delivery_id: int,
+    body: DeliveryReview,
+    db=Depends(get_db),
+    user=Depends(current_user),
+):
+    c = scoped(db, ident, user, lock=True)
+    if user.role not in {"admin", "operator"}:
+        raise HTTPException(403, "Operator reconciliation review required")
+    envelope = db.get(SupportEnvelope, delivery_id)
+    d = db.get(NotificationDelivery, delivery_id)
+    if (
+        not envelope
+        or envelope.conversation_id != c.id
+        or not d
+        or d.state not in {"reconciliation_required", "dead_letter", "failed"}
+    ):
+        raise HTTPException(
+            409, "A quarantined delivery in this conversation is required"
+        )
+    # An operator note is not evidence that a provider rejected a request. Never clear acceptance.
+    d.state = (
+        "dead_letter"
+        if body.decision == "abandon_without_resend"
+        else "reconciliation_required"
+    )
+    private = engine.operator_data(c)
+    private.setdefault("delivery_reviews", []).append(
+        {
+            "delivery": delivery_id,
+            "decision": body.decision,
+            "reference": body.reference,
+            "actor": user.id,
+            "at": now().isoformat(),
+        }
+    )
+    engine.save_operator(c, private)
+    engine.audit(db, c, "delivery_reviewed", user.id)
+    db.commit()
+    return {
+        "state": d.state,
+        "retry_authorized": False,
+        "provider_acceptance_unchanged": True,
+    }
+
+
+def policy_audit(db, user, action, **details):
+    from app.models.entities import AuditLog
+
+    db.add(
+        AuditLog(
+            user_id=user.id,
+            action="support." + action,
+            entity_type="support_policy",
+            entity_id="1",
+            details=details,
+        )
+    )

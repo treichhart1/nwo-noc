@@ -4,6 +4,8 @@ Every external submission has a committed claim BEFORE I/O. A worker crash,
 malformed response or timeout quarantines the claim; none is automatically resent.
 """
 
+from app.customer_support.channel_models import SupportEnvelope
+
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -391,6 +393,7 @@ def reserve(db, now):
             .where(
                 Delivery.channel == "sms",
                 Delivery.sms_authorization.is_not(None),
+                ~Delivery.id.in_(select(SupportEnvelope.delivery_id)),
                 Delivery.state.in_(["queued", "retry"]),
                 Delivery.next_attempt_at <= now,
             )
@@ -551,7 +554,7 @@ def record_provider_opt_out(db, attempt, delivery, code, now):
     attempt.outcome = "suppressed"
 
 
-def finish(db, attempt_id, result=None, failure=None, now=None):
+def finish(db, attempt_id, result=None, failure=None, now=None, *, allow_failover=True):
     now = now or clock()
     lock(db)
     a = db.scalar(select(Attempt).where(Attempt.id == attempt_id).with_for_update())
@@ -577,7 +580,7 @@ def finish(db, attempt_id, result=None, failure=None, now=None):
                 .limit(1)
             )
             can_failover = (
-                r.get("failover")
+                allow_failover and r.get("failover")
                 and a.provider_name == r["primary"]
                 and secondary
                 and not used_secondary

@@ -1,0 +1,78 @@
+{
+  "repository": "treichhart1/nwo-noc",
+  "commit": "7c0a7875a2a34d9ad333cdecd536ddfdfa46491f",
+  "push_run": 47869241832,
+  "pr_run": 47869255417,
+  "push_jobs": [
+    {
+      "name": "backend",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "frontend",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "WordPress signup and acquisition acceptance",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "compose-validation",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Ubuntu 24.04 isolated installation and recovery",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "rf-postgres-integration",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Ubuntu 24.04 approved host package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "WordPress public status acceptance",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "dependency-security",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "database-migrations",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "WordPress cancellation and retention acceptance",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Independent Ubuntu VM reboot and second-host recovery",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "RF offline release acceptance",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "performance_artifact": {
+    "id": 16095926826,
+    "sha256": "4a0bfa389e742bdd8947098c53327042ff45cb2f3edb1ed7d6c17f7b1bec6237"
+  },
+  "production_decision": "NO-GO: qualified NOC-140A six-hour acceptance remains blocked"
+}

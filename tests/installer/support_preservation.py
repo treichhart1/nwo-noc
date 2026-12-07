@@ -5,6 +5,7 @@ from uuid import uuid4
 import secrets
 from sqlalchemy import select
 from app.core.database import SessionLocal
+from app.models import entities  # register every canonical foreign-key target before flush
 from app.signup import crypto
 from app.customer_support.models import Conversation,Ticket,Event,now
 from app.customers.models import CustomerAccount,CustomerService
@@ -13,13 +14,35 @@ with SessionLocal() as db:
  service=CustomerService(customer_id=account.id,external_id='SYN-SUPPORT-SERVICE-RECOVERY',status='active',service_type='wireless',mapping_state='unknown',source_updated_at=now(),last_synced_at=now());db.add(service);db.flush()
  ticket=Ticket(submission_key=str(uuid4()),digest=crypto.digest('support_recovery','sentinel'),reference='NWO-SUPPORT-RECOVERY',customer_id=account.id,service_id=service.id,status='open',priority='normal');crypto.initialize(ticket,{'notes':'Synthetic support recovery sentinel'});db.add(ticket);db.flush()
  conv=Conversation(id='00000000-0000-4000-a000-000000000040',token_hash=crypto.digest('support_session',secrets.token_urlsafe(32)),customer_id=account.id,service_id=service.id,ticket_reference=ticket.reference,expires_at=now()+timedelta(minutes=30),verified_at=now(),state='ticket_open',public_snapshot={'evidence_status':'unavailable'},pending=False);crypto.initialize(conv,{'history':[{'role':'customer','text':'Synthetic support recovery sentinel'}]});db.add(conv);db.flush()
- event=Event(conversation_id=conv.id,request_key=str(uuid4()),kind='message',ciphertext=crypto.seal(conv,{'text':'Synthetic preserved transcript'}),processed_at=now());db.add(event);db.commit()
+ event=Event(conversation_id=conv.id,request_key=str(uuid4()),kind='message',ciphertext=crypto.seal(conv,{'text':'Synthetic preserved transcript'}),processed_at=now());db.add(event)
+ from app.customer_support.channel_models import SupportPolicy,SupportBinding,SupportEnvelope,SupportKnowledge
+ from app.customer_support.channel_contracts import SupportConfig
+ from app.customer_support.channels import protected
+ from app.notifications.models import NotificationPlan,NotificationDelivery
+ from app.notifications.sms_models import SMSProviderConfig
+ from app.models.entities import User
+ actor=db.scalar(select(User).where(User.role=='admin'));assert actor
+ if not db.get(SMSProviderConfig,'twilio'):
+  from app.notifications.sms_contracts import ProviderInput
+  cfg=ProviderInput(sender='+14195550101',approved_senders=['+14195550101'],account_sid='AC'+'1'*32,service_id='MG'+'2'*32,callback_url='https://callbacks.example.invalid/callbacks/sms/twilio',registration_reference='SYNTHETIC RECOVERY ONLY').model_dump(exclude={'enabled','recipient_allowlist'})
+  cfg['recipient_hashes']=[]
+  db.add(SMSProviderConfig(name='twilio',config=cfg,enabled=False))
+ db.flush()
+ db.add(SupportPolicy(id=1,config=SupportConfig().model_dump(),revision=1))
+ db.add(SupportBinding(provider='twilio',number='+14195550103',contact_hash=crypto.digest('recovery_peer','synthetic'),conversation_id=conv.id,ciphertext=protected({'peer':'+14195550199'})))
+ plan=NotificationPlan(dedupe_key='support-recovery',kind='support_reply',severity='info',confidence='synthetic',status='approved',target={},evidence={},snapshot={'support_revision':1},fingerprint='0'*64,created_by=actor.id,due_at=now(),message='[Encrypted support content]',slack_payload={});db.add(plan);db.flush()
+ delivery=NotificationDelivery(plan_id=plan.id,channel='sms',recipient_key='synthetic-support-recovery',state='reconciliation_required',next_attempt_at=now());db.add(delivery);db.flush()
+ db.add(SupportEnvelope(delivery_id=delivery.id,conversation_id=conv.id,source_key='synthetic-recovery-envelope',purpose='reply',provider='twilio',ciphertext=protected({'body':'Synthetic support delivery recovery sentinel','destination':'+14195550199','number':'+14195550103'}),content_hash='0'*64,policy_revision=1,provider_revision=1,control_revision=1,expires_at=now()+timedelta(minutes=5),simulated=True))
+ db.add(SupportKnowledge(topic='scope',text='Are all your devices affected?',source='Synthetic recovery proof',approved_by=actor.id))
+ db.commit()
 '''
 PROBE = '''
 from sqlalchemy import select
 from app.core.database import SessionLocal
+from app.models import entities  # register every canonical foreign-key target before flush
 from app.signup import crypto
 from app.customer_support.models import Conversation,Ticket,Event
+from sqlalchemy import text
 from app.customers.models import CustomerService
 with SessionLocal() as db:
  conv=db.get(Conversation,'00000000-0000-4000-a000-000000000040');assert conv and conv.verified_at and not conv.pending
@@ -28,5 +51,15 @@ with SessionLocal() as db:
  assert db.get(CustomerService,conv.service_id).customer_id==conv.customer_id
  assert crypto.unseal(ticket,ticket.pii_ciphertext)['notes']=='Synthetic support recovery sentinel'
  event=db.scalar(select(Event).where(Event.conversation_id==conv.id));assert event.processed_at and crypto.unseal(conv,event.ciphertext)['text']=='Synthetic preserved transcript'
-print('Encrypted support conversation, ticket, verification and canonical links preserved')
+ from app.customer_support.channel_models import SupportBinding,SupportEnvelope,SupportPolicy,SupportKnowledge
+ from app.customer_support.channels import unlock
+ from app.notifications.models import NotificationDelivery
+ binding=db.scalar(select(SupportBinding).where(SupportBinding.conversation_id==conv.id));assert binding and unlock(binding.ciphertext)['peer']=='+14195550199'
+ envelope=db.scalar(select(SupportEnvelope).where(SupportEnvelope.source_key=='synthetic-recovery-envelope'));assert envelope and envelope.conversation_id==conv.id and unlock(envelope.ciphertext)['body']=='Synthetic support delivery recovery sentinel'
+ assert db.get(NotificationDelivery,envelope.delivery_id).state=='reconciliation_required'
+ policy=db.get(SupportPolicy,1);assert policy and policy.config['emergency_disabled'] and not policy.config['enabled']
+ assert db.scalar(select(SupportKnowledge).where(SupportKnowledge.source=='Synthetic recovery proof'))
+ assert db.scalar(text("SELECT has_function_privilege(current_user,'public.noc_support_verify(text,text)','EXECUTE')"))
+ assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=to_regprocedure('public.noc_support_verify(text,text)') AND a.grantee=0 AND a.privilege_type='EXECUTE')"))
+print('Encrypted support conversation, ticket, verification, channel binding, outbox, knowledge and canonical links preserved')
 '''

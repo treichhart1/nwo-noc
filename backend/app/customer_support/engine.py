@@ -108,15 +108,20 @@ def ticket(db, c, message, snapshot, private):
     transcript = crypto.unseal(c, c.pii_ciphertext).get("history", [])
     completed = [
         {"topic": item.get("topic"), "answer": item["answer"], "at": item.get("at")}
-        for item in transcript if item.get("role") == "customer"
+        for item in transcript
+        if item.get("role") == "customer"
         and item.get("answer") not in {None, "not_answered"}
     ]
     if message.answer != "not_answered":
-        completed.append({"topic": message.topic, "answer": message.answer, "at": now().isoformat()})
+        completed.append(
+            {"topic": message.topic, "answer": message.answer, "at": now().isoformat()}
+        )
     payload = {
         "issue": message.topic,
         "troubleshooting_steps_reported": completed,
-        "conversation_summary": "Verified customer requested staff review for " + message.topic + "; customer-reported steps are retained, not independently proven.",
+        "conversation_summary": "Verified customer requested staff review for "
+        + message.topic
+        + "; customer-reported steps are retained, not independently proven.",
         "notes": message.text,
         "troubleshooting": "attempted",
         "conversation_id": c.id,
@@ -150,7 +155,7 @@ def ticket(db, c, message, snapshot, private):
     return reference
 
 
-def process_one(db, *, provider=None):
+def process_one(db, *, provider=None, language_provider=None):
     at = now()
     c = db.scalar(
         select(Conversation)
@@ -176,7 +181,9 @@ def process_one(db, *, provider=None):
         return False
     try:
         with db.begin_nested():
-            return process_locked(db, c, at, provider=provider)
+            return process_locked(
+                db, c, at, provider=provider, language_provider=language_provider
+            )
     except (ValueError, OSError):
         # Preserve encrypted input as quarantined evidence; do not poison other sessions.
         c.pending = False
@@ -207,7 +214,7 @@ def process_one(db, *, provider=None):
         return True
 
 
-def process_locked(db, c, at, *, provider=None):
+def process_locked(db, c, at, *, provider=None, language_provider=None):
     safe, private = collect(db, c.customer_id, c.service_id, at=at)
     c.diagnosed_at = at
     c.public_snapshot = safe
@@ -231,6 +238,8 @@ def process_locked(db, c, at, *, provider=None):
             settings.customer_support_ai_enabled
             and settings.customer_support_ai_provider == "local_ollama"
             and not c.takeover
+            and not body.human
+            and c.state not in {"human_requested", "human_required"}
         ):
             # Global per-day reservations reuse the existing public budget table.
             from sqlalchemy.dialects.postgresql import insert
@@ -255,6 +264,15 @@ def process_locked(db, c, at, *, provider=None):
                 )
                 allowed = count <= settings.customer_support_ai_daily_calls
         answer = reply(body, safe, provider=provider, ai_allowed=allowed)
+        from .natural import rewrite
+
+        if (
+            not c.takeover
+            and not body.human
+            and not body.confirm_ticket
+            and c.state not in {"human_requested", "human_required"}
+        ):
+            answer = rewrite(db, answer, provider=language_provider)
         if c.takeover:
             answer = {
                 "text": "A human support team member has taken over. Your message is retained for review.",
@@ -290,14 +308,76 @@ def process_locked(db, c, at, *, provider=None):
             ]
         )
         c.pii_ciphertext = crypto.seal(c, history)
+        # Reply only to the authenticated channel of this event; web events never authorize SMS.
+        from .channel_models import SupportInbound, SupportBinding
+
+        inbound = db.get(SupportInbound, event.request_key)
+        if inbound and not c.takeover:
+            from .channels import policy, enqueue, unlock
+            from zoneinfo import ZoneInfo
+
+            cfg = policy(db)[1]
+            local = at.astimezone(ZoneInfo(cfg.timezone))
+            after_hours = not (
+                local.weekday() < 5
+                and cfg.business_start_hour <= local.hour < cfg.business_end_hour
+            )
+            if answer.get("step") in {"ticket_confirmed", "known_outage"}:
+                answer = {**answer, "text": answer["text"] + " " + cfg.support_contact}
+                history["history"][-1] = {
+                    "role": "assistant",
+                    "at": at.isoformat(),
+                    **answer,
+                }
+                c.pii_ciphertext = crypto.seal(c, history)
+            elif (after_hours and cfg.after_hours == "human_review") or c.state in {
+                "human_requested",
+                "human_required",
+            }:
+                answer = {
+                    "text": "Your message is retained for staff review. No response or restoration time is promised. "
+                    + cfg.support_contact,
+                    "step": "human",
+                    "ai_status": "disabled",
+                }
+                history["history"][-1] = {
+                    "role": "assistant",
+                    "at": at.isoformat(),
+                    **answer,
+                }
+                c.pii_ciphertext = crypto.seal(c, history)
+            binding = db.scalar(
+                select(SupportBinding).where(SupportBinding.conversation_id == c.id)
+            )
+            if binding:
+                enqueue(
+                    db,
+                    c,
+                    source_key="engine:" + str(event.id),
+                    purpose="reply",
+                    provider=binding.provider,
+                    destination=unlock(binding.ciphertext)["peer"],
+                    number=binding.number,
+                    body=answer["text"][:640],
+                )
         event.processed_at = at
-        c.state = (
-            "human_requested"
-            if body.human or c.takeover
-            else "ticket_open"
-            if c.ticket_reference
-            else "verified"
-        )
+        if c.state == "human_required":
+            c.state = "human_required"
+        elif body.human or c.takeover or c.state == "human_requested":
+            c.state = "human_requested"
+        else:
+            c.state = "ticket_open" if c.ticket_reference else "verified"
         audit(db, c, "message_processed")
-    c.pending = False
+    db.flush()
+    c.pending = bool(
+        db.scalar(
+            select(Event.id)
+            .where(
+                Event.conversation_id == c.id,
+                Event.kind == "message",
+                Event.processed_at.is_(None),
+            )
+            .limit(1)
+        )
+    )
     return True

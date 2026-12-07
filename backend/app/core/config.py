@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     customer_support_enabled: bool = False
     customer_support_worker_enabled: bool = False
     customer_support_ai_enabled: bool = False
+    customer_support_cloud_ai_approved: bool = False
+    customer_support_delivery_fixture: bool = False
     customer_support_ai_provider: Literal['disabled', 'local_ollama'] = 'disabled'
     customer_support_ai_model: str = 'operator-provisioned-model'
     customer_support_ai_daily_calls: int = Field(default=100, ge=0, le=1000)

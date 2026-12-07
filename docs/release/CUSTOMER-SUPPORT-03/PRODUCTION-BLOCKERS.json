@@ -1,0 +1,82 @@
+{
+  "milestone": "NOC-CUSTOMER-SUPPORT-03",
+  "decision": "NO-GO",
+  "scope": "Software contracts and synthetic evidence are distinct from operational authorization. Final-commit CI and artifact conclusions are recorded in the draft PR acceptance ledger.",
+  "rows": [
+    {
+      "id": "NOC-140A qualified six-hour monitoring",
+      "status": "BLOCKED",
+      "operator_action": "Complete the existing qualified six-hour persistent-storage performance requirement; do not substitute18/60 or120-round diagnostics."
+    },
+    {
+      "id": "Native Powercode",
+      "status": "BLOCKED",
+      "operator_action": "Supply authoritative read-only API documentation and sanitized ownership/service fixtures; use only verified local synchronized records meanwhile."
+    },
+    {
+      "id": "Twilio support sender",
+      "status": "OPERATOR ACTION REQUIRED",
+      "operator_action": "Provide approved separate support number, sender ownership, account/service/signature mode, current registration and allowlisted live acceptance authorization. No number purchase/activation performed."
+    },
+    {
+      "id": "Telnyx support sender",
+      "status": "OPERATOR ACTION REQUIRED",
+      "operator_action": "Verify organization/profile schema, number ownership, public signing key, timestamp/retry and HELP behavior against the approved account; complete registration and allowlisted acceptance."
+    },
+    {
+      "id": "Registered-contact identity source",
+      "status": "OPERATOR ACTION REQUIRED",
+      "operator_action": "Review freshness, phone/email ownership and service mappings. Multiple-service or ambiguous records require staff selection; no replacement contact OTPs."
+    },
+    {
+      "id": "Email verification",
+      "status": "OPERATOR ACTION REQUIRED",
+      "operator_action": "Verify SendGrid sender/domain/signed events or approved TLS SMTP server, suppression and recipient eligibility. Acceptance is not final delivery."
+    },
+    {
+      "id": "AI knowledge/model/provider",
+      "status": "OPERATOR ACTION REQUIRED",
+      "operator_action": "Approve company-safe response variants, model, host/egress, privacy/terms/pricing/budgets and provider acceptance. Restricted language selection is not autonomous generative support."
+    },
+    {
+      "id": "Public callback ingress",
+      "status": "OPERATOR ACTION REQUIRED",
+      "operator_action": "Deploy reviewed HTTPS restricted gateway, trusted key custody, rate limits and synchronized time; keep private NOC APIs/dashboard isolated."
+    },
+    {
+      "id": "Messaging legal/carrier acceptance",
+      "status": "OPERATOR ACTION REQUIRED",
+      "operator_action": "Review current A2P10DLC/toll-free, consent/STOP/HELP and transactional support restrictions. Software does not grant legal/provider approval."
+    },
+    {
+      "id": "Uncertain external submissions",
+      "status": "OPERATOR ACTION REQUIRED",
+      "operator_action": "No real submissions were performed. If a real submission is ambiguous, reconcile authoritative provider evidence before a new communication; review notes never prove rejection or authorize automatic resend."
+    },
+    {
+      "id": "Hardware/vendor compatibility",
+      "status": "BLOCKED",
+      "operator_action": "Retain all existing equipment/Wave/vendor-documentation and actual read-only acceptance requirements; no equipment access performed."
+    },
+    {
+      "id": "Native security, licensing and release signing",
+      "status": "OPERATOR ACTION REQUIRED",
+      "operator_action": "Retain vendor-native risk review, Redis/dependency/GIS/Fabric licensing, production signing, registry publication and existing NO-GO decisions. Inspect exact final image scans, not historical counts."
+    },
+    {
+      "id": "Server VPN/MFA/TLS/scanner",
+      "status": "OPERATOR ACTION REQUIRED",
+      "operator_action": "Separately authorize actual Ubuntu/Proxmox lab preparation, VPN/MFA/SSH/firewall/TLS and current malware definitions. No server changes performed."
+    },
+    {
+      "id": "Physical off-site disaster recovery",
+      "status": "NOT TESTED",
+      "operator_action": "Perform independently authorized physical off-site recovery and key custody acceptance. CI second-host VMs are not physical off-site evidence."
+    },
+    {
+      "id": "FCC and public communications",
+      "status": "BLOCKED",
+      "operator_action": "Retain certification, Fabric restrictions, publication/channel approvals and all actual filing/deployment prohibitions."
+    }
+  ]
+}

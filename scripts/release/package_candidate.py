@@ -95,7 +95,7 @@ def assemble(root, evidence, output, *, qualification=None):
     if proof is not None:
         files['qualification.json']=(json.dumps(proof,indent=2,sort_keys=True)+'\n').encode()
     manifest={'format':1,'version':version,'archive':f'nwo-noc-{version}-{commit[:12]}.tar.gz','purpose':'controlled-test candidate','production_authorized':False,
-              'repository':'treichhart1/nwo-noc','commit':commit,'tree':tree,'migration_head':'0040_support_conversations',
+              'repository':'treichhart1/nwo-noc','commit':commit,'tree':tree,'migration_head':'0041_support_channels',
               'build_material_image_references':json.loads((root/'deploy/image-lock.json').read_text()),
               'tested_runtime_image_identities':[{'image_id':r['image_id'],'high':r['high'],'critical':r['critical'],'total':r['total']} for r in summaries],
               'sboms':sboms,'images_included':False,

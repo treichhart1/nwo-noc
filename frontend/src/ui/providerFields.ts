@@ -2,6 +2,8 @@ import {ConfigField} from './StructuredConfiguration'
 export const smsFields=(provider:string):ConfigField[]=>[
  {key:'sender',label:'Registered sending number',required:true,pattern:'\\+[1-9][0-9]{7,14}'},
  {key:'approved_senders',label:'Approved sending numbers',kind:'list',required:true},
+ {key:'support_senders',label:'Dedicated approved support number (one, separate from notification sender)',kind:'list'},
+ {key:'support_help_response',label:'HELP response ownership (verify provider configuration first)',options:['provider_managed','noc_reviewed']},
  {key:'account_sid',label:provider==='twilio'?'Twilio Account SID':'Telnyx organization UUID',required:true},
  {key:'service_id',label:provider==='twilio'?'Messaging Service SID':'Messaging Profile UUID',required:true},
  {key:'callback_url',label:'Isolated HTTPS callback URL',required:true,pattern:'https://.+',help:'Use /callbacks/sms/'+provider+'; never a private administrator route.'},

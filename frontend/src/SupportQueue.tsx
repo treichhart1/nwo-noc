@@ -1,3 +1,4 @@
+import SupportChannels from "./SupportChannels";
 import SupportConversations from "./SupportConversations";
 import React, { useEffect, useState } from "react";
 import { request } from "./lib/api";
@@ -42,6 +43,7 @@ export default function SupportQueue() {
   }
 
   return <section aria-label="Customer support queue">
+    <SupportChannels />
     <SupportConversations />
     <h2>Customer support tickets</h2>
     <button onClick={() => {setError(""); setOffset(0); reload(value => value + 1);}}>Refresh tickets</button>

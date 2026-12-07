@@ -77,12 +77,16 @@ def main():
     ):
         raise SystemExit("Support worker requires explicit configuration")
     from app.signup.crypto import master
+
     try:
         master()
-    except (OSError,ValueError):
-        raise SystemExit('Support key unavailable; verify shared protected key configuration') from None
+    except (OSError, ValueError):
+        raise SystemExit(
+            "Support key unavailable; verify shared protected key configuration"
+        ) from None
     engine = create_engine(
         settings.database_url,
+        hide_parameters=True,
         pool_size=1,
         max_overflow=0,
         pool_timeout=1,
@@ -95,7 +99,28 @@ def main():
     while True:
         try:
             with factory.begin() as db:
-                process_one(db)
+                from .channels import policy, process_verification, process_inbound
+                from .delivery import recover
+
+                recover(db)
+                row, cfg = policy(db)
+                if row and cfg.enabled and not cfg.emergency_disabled:
+                    process_verification(db)
+                    process_inbound(db)
+                language = None
+                if settings.customer_support_delivery_fixture:
+                    from .fixture_transport import language_provider
+
+                    language = language_provider(cfg.ai_model)
+                process_one(db, language_provider=language)
+            from .delivery import run_one
+
+            if settings.customer_support_delivery_fixture:
+                from .fixture_transport import transports
+
+                run_one(factory, fixture=True, transports=transports())
+            else:
+                run_one(factory)
             heartbeat()
         except Exception:
             # No SQL, contact data, prompts, credentials or exception strings.
