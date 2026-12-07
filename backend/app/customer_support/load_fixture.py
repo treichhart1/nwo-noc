@@ -14,6 +14,7 @@ from sqlalchemy import create_engine, select, func
 from sqlalchemy.orm import sessionmaker
 from cryptography.fernet import Fernet
 from app.core.config import settings
+from app.core.security import hash_password
 from app.core.database import Base
 from app.models.entities import User, Site, Device, TelemetrySample
 from app.customers.models import CustomerAccount, CustomerService
@@ -84,7 +85,7 @@ def main():
         actor = User(
             username="support-load",
             email="support-load@example.invalid",
-            password_hash="synthetic-no-login",
+            password_hash=hash_password(secrets.token_urlsafe(32)),
             role="admin",
         )
         db.add(actor)
