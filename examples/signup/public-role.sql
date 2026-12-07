@@ -21,3 +21,7 @@ GRANT EXECUTE ON FUNCTION public.noc_cancel_config(), public.noc_cancel_replay(t
 GRANT EXECUTE ON FUNCTION public.noc_support_submit(text,text,text,text,text) TO noc_signup;
 -- Apply after 0040; public access remains capability-scoped functions, never table reads.
 GRANT EXECUTE ON FUNCTION public.noc_support_start(text,text,text,text), public.noc_support_session(text), public.noc_support_verify(text,text), public.noc_support_message(text,text,text,text) TO noc_signup;
+
+GRANT EXECUTE ON FUNCTION public.noc_support_request_code(text,text) TO noc_signup;
+
+GRANT EXECUTE ON FUNCTION public.noc_support_handoff(text,text,text) TO noc_signup;

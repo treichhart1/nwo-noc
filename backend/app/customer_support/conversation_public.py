@@ -189,3 +189,47 @@ def message(body: Message, request: Request, db=Depends(get_db)):
         }
 
     return execute(db, write)
+
+
+@app.post("/public/support/request-code")
+def request_code(request: Request, db=Depends(get_db)):
+    def write():
+        guard(db, request, "support_verify")
+        db.scalar(
+            text("SELECT public.noc_support_request_code(:key,:request)"),
+            {"key": token_hash(request), "request": str(uuid4())},
+        )
+        return {
+            "message": "If the registered details can be verified and delivery is authorized, a code will be sent to the registered contact. You may use staff-assisted verification instead.",
+            "resend_after_seconds": 60,
+        }
+
+    return execute(db, write)
+
+
+@app.post("/public/support/sms-handoff")
+def sms_handoff(request: Request, response: Response, db=Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+
+    def write():
+        guard(db, request, "support_verify")
+        code = secrets.token_hex(8).upper()
+        ok = db.scalar(
+            text("SELECT public.noc_support_handoff(:key,:request,:hash)"),
+            {
+                "key": token_hash(request),
+                "request": str(uuid4()),
+                "hash": crypto.digest("support_handoff", code),
+            },
+        )
+        if not ok:
+            raise HTTPException(
+                409, "Verified active session and resend cooldown required"
+            )
+        return {
+            "code": code,
+            "expires_in_seconds": 180,
+            "instructions": "From your currently registered telephone only, text LINK followed by this one-use code to the separately approved support number. Never share the code.",
+        }
+
+    return execute(db, write)

@@ -1,0 +1,18 @@
+[
+  {
+    "url": "https://www.twilio.com/docs/usage/security",
+    "result": "ProxyError"
+  },
+  {
+    "url": "https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks",
+    "result": "ProxyError"
+  },
+  {
+    "url": "https://platform.openai.com/docs/api-reference/responses",
+    "result": "ProxyError"
+  },
+  {
+    "url": "https://docs.ollama.com/api/chat",
+    "result": "ProxyError"
+  }
+]

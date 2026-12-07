@@ -7,11 +7,32 @@ from validate_config import validate
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def support_function_acl_sql():
+    # pg_restore --no-privileges recreates default PUBLIC function execution.
+    # Restore only the existing capability boundaries, never broad function grants.
+    signatures = [
+        "noc_support_submit(text,text,text,text,text)",
+        "noc_support_start(text,text,text,text)",
+        "noc_support_session(text)",
+        "noc_support_verify(text,text)",
+        "noc_support_message(text,text,text,text)",
+        "noc_support_request_code(text,text)",
+        "noc_support_handoff(text,text,text)",
+    ]
+    support_acl = "\n".join(
+        f"DO $$ BEGIN IF to_regprocedure('public.{signature}') IS NOT NULL THEN REVOKE ALL ON FUNCTION public.{signature} FROM PUBLIC; IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='noc_signup') THEN GRANT EXECUTE ON FUNCTION public.{signature} TO noc_signup; END IF; END IF; END $$;"
+        for signature in signatures
+    )
+    support_acl += "\nDO $$ BEGIN IF to_regprocedure('public.noc_support_verify(text,text)') IS NOT NULL THEN GRANT EXECUTE ON FUNCTION public.noc_support_verify(text,text) TO noc_app; END IF; END $$;"
+    return support_acl
+
+
 def runtime_role_sql(password, owner="noc_test"):
     if not re.fullmatch("[a-f0-9]{48}", password):
         raise ValueError("Generated isolated runtime password required")
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", owner):
         raise ValueError("Validated migration owner required")
+    support_acl = support_function_acl_sql()
     # Generated hex is validated before literal interpolation; never put it in argv/logs.
     return f"""DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='noc_app') THEN CREATE ROLE noc_app LOGIN; END IF; END $$;
 DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member WHERE r.rolname='noc_app') THEN RAISE EXCEPTION 'Unexpected runtime role membership'; END IF; END $$;
@@ -26,6 +47,7 @@ GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO noc_app;
 -- pg_restore --no-privileges intentionally omits ACLs; reapply the one-way boundary.
 DO $$ BEGIN IF to_regprocedure('public.noc_sms_enforce_opt_out(text,timestamptz)') IS NOT NULL THEN REVOKE ALL ON FUNCTION public.noc_sms_enforce_opt_out(text,timestamptz) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.noc_sms_enforce_opt_out(text,timestamptz) TO noc_app; END IF; END $$;
 DO $$ BEGIN IF to_regprocedure('public.noc_slack_interaction_allowed(text,text,text,integer)') IS NOT NULL THEN REVOKE ALL ON FUNCTION public.noc_slack_interaction_allowed(text,text,text,integer) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.noc_slack_interaction_allowed(text,text,text,integer) TO noc_app; END IF; END $$;
+{support_acl}
 ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO noc_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE {owner} IN SCHEMA public GRANT USAGE,SELECT ON SEQUENCES TO noc_app;
 """

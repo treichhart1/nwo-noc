@@ -3,7 +3,7 @@ services:
     image: ${NOC_BACKEND_IMAGE:?Approved immutable backend image required}
     profiles: [support]
     entrypoint: [python, -m, app.customer_support.worker]
-    env_file: [ /etc/nwo-noc/nwo-noc.env ]
+    env_file: [ /etc/nwo-noc/runtime.env ]
     environment:
       CUSTOMER_SUPPORT_ENABLED: 'true'
       CUSTOMER_SUPPORT_WORKER_ENABLED: 'true'
@@ -26,7 +26,7 @@ services:
     restart: unless-stopped
     networks: [support-private]
     volumes:
-      - /etc/nwo-noc/secrets:/run/nwo-noc-secrets:ro
+      - /etc/nwo-noc/keys:/run/nwo-noc-keys:ro
 networks:
   support-private:
     external: true

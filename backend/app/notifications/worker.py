@@ -4,6 +4,8 @@ Actual providers remain unavailable: real external send ambiguity would require
 provider idempotency/status reconciliation, not an exactly-once assertion.
 """
 
+from app.customer_support.channel_models import SupportEnvelope
+
 from datetime import timedelta
 from sqlalchemy import select, func, or_, case
 from app.core.config import settings
@@ -62,6 +64,7 @@ def run_batch(db, *, sms=None, slack=None, now=None, limit=20):
             .where(
                 NotificationDelivery.state.in_(["queued", "retry"]),
                 NotificationDelivery.channel != "email",
+                ~NotificationDelivery.id.in_(select(SupportEnvelope.delivery_id)),
                 NotificationDelivery.sms_authorization.is_(None),
                 NotificationDelivery.slack_authorization.is_(None),
                 NotificationDelivery.next_attempt_at <= now,

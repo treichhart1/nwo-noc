@@ -90,7 +90,10 @@ def collect(db, customer_id, service_id, *, at=None):
     if device:
         private["device_availability"] = {
             "status": device.monitor_status,
-            "freshness": "fresh" if device.monitor_last_checked_at and 0 <= (at - utc(device.monitor_last_checked_at)).total_seconds() <= 300 else "stale_or_unavailable",
+            "freshness": "fresh"
+            if device.monitor_last_checked_at
+            and 0 <= (at - utc(device.monitor_last_checked_at)).total_seconds() <= 300
+            else "stale_or_unavailable",
             "at": device.monitor_last_checked_at.isoformat()
             if device.monitor_last_checked_at
             else None,
@@ -102,7 +105,12 @@ def collect(db, customer_id, service_id, *, at=None):
             private["access_point"] = {
                 "id": parent.id,
                 "status": parent.monitor_status,
-                "freshness": "fresh" if parent.monitor_last_checked_at and 0 <= (at - utc(parent.monitor_last_checked_at)).total_seconds() <= 300 else "stale_or_unavailable",
+                "freshness": "fresh"
+                if parent.monitor_last_checked_at
+                and 0
+                <= (at - utc(parent.monitor_last_checked_at)).total_seconds()
+                <= 300
+                else "stale_or_unavailable",
                 "at": parent.monitor_last_checked_at.isoformat()
                 if parent.monitor_last_checked_at
                 else None,
@@ -157,7 +165,12 @@ def collect(db, customer_id, service_id, *, at=None):
             {"id": r.id, "status": "unavailable_without_fresh_link_evidence"}
             for r in db.scalars(
                 select(NetworkLink)
-                .where(or_(NetworkLink.a_site_id == service.site_id, NetworkLink.z_site_id == service.site_id))
+                .where(
+                    or_(
+                        NetworkLink.a_site_id == service.site_id,
+                        NetworkLink.z_site_id == service.site_id,
+                    )
+                )
                 .order_by(NetworkLink.id)
                 .limit(10)
             )

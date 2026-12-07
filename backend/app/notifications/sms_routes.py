@@ -396,6 +396,9 @@ def review(key: str, db=Depends(get_db), user=Depends(require_admin)):
             if row.ciphertext
             else {"body": None}
         )
+        import re
+        text = content.get('body') or ''
+        content = {'body':'[Verification protocol redacted]' if re.fullmatch(r'\s*\d{6}\s*',text) or text.upper().startswith(('VERIFY ','TICKET ')) else text}
         row.reviewed_by = user.id
         audit(
             db,

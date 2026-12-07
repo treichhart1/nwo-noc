@@ -128,7 +128,7 @@ def normalize(name, cfg, body, headers, secret, now):
     owned = destination if inbound else sender
     if owned not in cfg["approved_senders"]:
         raise ValueError("Callback sender ownership mismatch")
-    if not inbound and owned != cfg["sender"]:
+    if not inbound and owned not in [cfg["sender"], *cfg.get("support_senders", [])]:
         raise ValueError("Outbound callback sender mismatch")
     keyword = opt or text.strip().upper()
     kind = (
@@ -159,6 +159,8 @@ def normalize(name, cfg, body, headers, secret, now):
         "body_hash": canonical,
         "contact_hash": contact_hash(sender if inbound else destination),
         "text": text,
+        "_peer": sender if inbound else destination,
+        "_number": destination if inbound else sender,
         "received_at": occurred,
     }
 
@@ -194,12 +196,13 @@ def apply_callback(db, name, body, headers, *, now=None):
         return {"duplicate": True}
     opted_out = event.pop("_opt_out")
     text = event.pop("text")
+    peer, number = event.pop("_peer"), event.pop("_number")
     entry = Event(**event)
     if entry.kind != "status":
         entry.ciphertext = (
             seal(
                 settings.sms_callback_key_file,
-                json.dumps({"body": text}, ensure_ascii=False),
+                json.dumps({"body": text, "peer": peer, "number": number}, ensure_ascii=False),
             )
             if text
             else None

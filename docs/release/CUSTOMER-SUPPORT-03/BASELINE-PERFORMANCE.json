@@ -1,0 +1,34 @@
+{
+  "benchmark": {
+    "min_seconds": 7.22,
+    "median_seconds": 7.734,
+    "max_seconds": 8.515,
+    "measured_rounds": 18,
+    "target_status": "PASS",
+    "scope": "Synthetic2ms transport; no live equipment; process CPU/RSS exclude PostgreSQL"
+  },
+  "soak": {
+    "min_seconds": 7.12,
+    "median_seconds": 8.863,
+    "max_seconds": 9.66,
+    "measured_rounds": 60,
+    "target_status": "PASS",
+    "scope": "Synthetic2ms transport; no live equipment; process CPU/RSS exclude PostgreSQL"
+  },
+  "extended": {
+    "min_seconds": 7.478,
+    "median_seconds": 9.715,
+    "max_seconds": 11.474,
+    "measured_rounds": 120,
+    "target_status": "NOT TESTED",
+    "scope": "Separate120-round real-clock60-minute diagnostic; full workload, history and durability retained. Not performance acceptance; every slow round retained."
+  },
+  "mature": {
+    "min_seconds": 7.148,
+    "median_seconds": 10.5705,
+    "max_seconds": 12.392,
+    "measured_rounds": 30,
+    "target_status": "NOT TESTED",
+    "scope": "Synthetic2ms transport; no live equipment; process CPU/RSS exclude PostgreSQL"
+  }
+}

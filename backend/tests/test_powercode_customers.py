@@ -256,7 +256,8 @@ def test_multiple_services_one_account_and_inactive_status(postgres_db):
     result = analyze(
         postgres_db,
         Target(site_id=1),
-        list(postgres_db.scalars(select(CustomerService))),
+        # SQL row order is unspecified; preserve the exact per-service expectations.
+        list(postgres_db.scalars(select(CustomerService).order_by(CustomerService.external_id))),
     )
     assert [r["classification"] for r in result] == [
         "unknown",

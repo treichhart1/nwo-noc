@@ -1,0 +1,59 @@
+{
+  "retrieved_date": "2026-12-07",
+  "sources": [
+    {
+      "repository": "twilio/twilio-python",
+      "commit": "249b365dd7c0d4a8b9796c5e7314c2ec013f840d",
+      "file": "twilio/request_validator.py",
+      "url": "https://raw.githubusercontent.com/twilio/twilio-python/249b365dd7c0d4a8b9796c5e7314c2ec013f840d/twilio/request_validator.py",
+      "status": 200,
+      "sha256": "8b34595f84ff65a64129f3683cb91153eac88d67d673285bde161f84d65beef4",
+      "bytes": 6314
+    },
+    {
+      "repository": "team-telnyx/telnyx-python",
+      "commit": "1a4c643a2926440b19e6a6af39723f79f5a8d9cf",
+      "file": "src/telnyx/resources/webhooks.py",
+      "url": "https://raw.githubusercontent.com/team-telnyx/telnyx-python/1a4c643a2926440b19e6a6af39723f79f5a8d9cf/src/telnyx/resources/webhooks.py",
+      "status": 200,
+      "sha256": "9961fc78d9cf50b5a90cfb1adc93069648fc04fef6df0e63511c9f1e5dfb6d78",
+      "bytes": 6090
+    },
+    {
+      "repository": "team-telnyx/telnyx-python",
+      "commit": "1a4c643a2926440b19e6a6af39723f79f5a8d9cf",
+      "file": "src/telnyx/resources/messages/messages.py",
+      "url": "https://raw.githubusercontent.com/team-telnyx/telnyx-python/1a4c643a2926440b19e6a6af39723f79f5a8d9cf/src/telnyx/resources/messages/messages.py",
+      "status": 200,
+      "sha256": "b5bd58d549f3bf1d3edfce003438ebed8a9f38721712aa1241279fdf605fc029",
+      "bytes": 82737
+    },
+    {
+      "repository": "openai/openai-python",
+      "commit": "bad7d98b0ae4702a5ce4c7db48552fca25637095",
+      "file": "src/openai/resources/responses/responses.py",
+      "url": "https://raw.githubusercontent.com/openai/openai-python/bad7d98b0ae4702a5ce4c7db48552fca25637095/src/openai/resources/responses/responses.py",
+      "status": 200,
+      "sha256": "7ab4e8241b8e8e7c261d805fc092970c5d5b37cf28a4e83a962dd96ab1d9d1d2",
+      "bytes": 266847
+    },
+    {
+      "repository": "openai/openai-python",
+      "commit": "bad7d98b0ae4702a5ce4c7db48552fca25637095",
+      "file": "src/openai/_client.py",
+      "url": "https://raw.githubusercontent.com/openai/openai-python/bad7d98b0ae4702a5ce4c7db48552fca25637095/src/openai/_client.py",
+      "status": 200,
+      "sha256": "4ed7e53a2a8282ca001358386a6e6cd689cb1c42e9d31ea01828399fbd4a0ee8",
+      "bytes": 69285
+    },
+    {
+      "repository": "ollama/ollama",
+      "commit": "d67beda5b3be6c0b420193271c8bb955f681c7b2",
+      "file": "docs/api.md",
+      "url": "https://raw.githubusercontent.com/ollama/ollama/d67beda5b3be6c0b420193271c8bb955f681c7b2/docs/api.md",
+      "status": 200,
+      "sha256": "ff5b0825397597bc07dc6c8e3ba3b23a0b658afa61e4f415d246694b6825eff2",
+      "bytes": 54888
+    }
+  ]
+}

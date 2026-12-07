@@ -93,6 +93,8 @@ class EmailTemplate(Base):
 
 class EmailEnvelope(Base):
     __tablename__ = "notification_email_envelopes"
+    __table_args__ = (CheckConstraint("(support_delivery_id IS NULL AND template_id IS NOT NULL AND preference_id IS NOT NULL) OR (support_delivery_id IS NOT NULL AND support_delivery_id = delivery_id AND template_id IS NULL AND preference_id IS NULL)", name="ck_email_support_or_preference"),)
+    support_delivery_id: Mapped[int | None] = mapped_column(ForeignKey("support_delivery_envelopes.delivery_id"), nullable=True)
     delivery_id: Mapped[int] = mapped_column(
         ForeignKey("notification_deliveries.id"), primary_key=True
     )
@@ -100,11 +102,11 @@ class EmailEnvelope(Base):
         ForeignKey("notification_email_providers.name")
     )
     source: Mapped[dict] = mapped_column(JSON)
-    template_id: Mapped[int] = mapped_column(
-        ForeignKey("notification_email_templates.id")
+    template_id: Mapped[int | None] = mapped_column(
+        ForeignKey("notification_email_templates.id"), nullable=True
     )
-    preference_id: Mapped[int] = mapped_column(
-        ForeignKey("notification_email_preferences.id")
+    preference_id: Mapped[int | None] = mapped_column(
+        ForeignKey("notification_email_preferences.id"), nullable=True
     )
     contact_hash: Mapped[str] = mapped_column(String(64), index=True)
     ciphertext: Mapped[str] = mapped_column(Text)

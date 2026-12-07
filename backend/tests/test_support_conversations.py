@@ -482,6 +482,11 @@ def test_public_role_cannot_read_customer_ticket_or_conversation_tables(context)
             "customer_support_tickets",
             "support_conversations",
             "support_events",
+            "support_channel_policy",
+            "support_channel_bindings",
+            "support_channel_inbound",
+            "support_delivery_envelopes",
+            "support_knowledge_revisions",
             "users",
             "telemetry_samples",
         ]:

@@ -532,3 +532,4 @@ from app.cellular import models as cellular_models  # noqa: E402,F401
 from app.bdc import models as bdc_models  # register private regulatory metadata
 
 from app.customer_support import models as customer_support_models  # register private support metadata
+from app.customer_support import channel_models as support_channel_models  # register private outbox extensions

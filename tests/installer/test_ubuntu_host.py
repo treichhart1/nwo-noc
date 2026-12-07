@@ -352,7 +352,7 @@ def main():
             "approval_reference": "synthetic-disposable-acceptance",
             "commit": revision,
             "tree": git("rev-parse", "HEAD^{tree}"),
-            "migration_head": "0040_support_conversations",
+            "migration_head": "0041_support_channels",
             "upgrade_from": list(previous),
             "images": {
                 "backend": image("backend", revision, bad),
@@ -813,6 +813,13 @@ print(json.dumps({'scheme':pwd_context.identify(hashed),'policy_rounds':pwd_cont
                 "GRANT USAGE ON SCHEMA public TO noc_app; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO noc_app; GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO noc_app;",
             ]
         )
+        # The independent clone uses pg_restore --no-privileges just like recovery.
+        # Reuse the runtime ACL policy rather than leaving default PUBLIC execution.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/release"))
+        from bootstrap_runtime_db import support_function_acl_sql
+        command([*compose, "exec", "-T", "db", "psql", "-U", "postgres",
+                 "-d", restore, "-v", "ON_ERROR_STOP=1"],
+                data=support_function_acl_sql().encode())
         runtime = dict(
             line.split("=", 1)
             for line in (root / "etc/nwo-noc/runtime.env").read_text().splitlines()

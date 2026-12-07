@@ -1,0 +1,16 @@
+# Local verification checkpoints
+
+All records are synthetic. These checkpoints supplement final-commit CI; they do not establish native provider or production acceptance.
+
+- Baseline push1009 and PR1010: all13 jobs successful; raw baseline artifact verified as recorded in `BASELINE-CI.json`.
+- Support and native SMS/email contracts:226 passed at the local checkpoint. Subsequent focused cases (including explicit support failover isolation and Telnyx dedicated sender) passed8tests. Test counts overlap and must not be added.
+- Complete backend suite from its documented backend working directory:1892passed,1339skipped. PostgreSQL-specific cases skipped without their explicit controller variables; the separate support PostgreSQL suite did execute against disposable databases. Final CI must execute the RF/PostgreSQL gates.
+- Actual compiled browser acceptance: existing Phase2 checks9/PNGs20; new Phase3 checks15/PNGs44, including configuration PUT/revocation, explicit re-authorization, automatic mocked delivery, handoff, troubleshooting, ticket, human reply, STOP and emergency disable. Both desktop/mobile viewport/full-page images have checksums. Final workflow captures replace intermediate gallery links in the PR ledger.
+- Both frontend production builds/typechecking passed; package/lockfile unchanged. npm audit is retained separately and CI repeats its complete dependency audit.
+- Local bounded support smoke:4requests/4inbound records/4attempts/4simulated results,0errors,133116KiB maximum RSS,0checked-out connections after the final read. Duration35.427s; this is a smoke test, not the required18/60 monitoring qualification. It used a cached PostgreSQL fixture and is not final-image security evidence.
+- Fresh PostgreSQL16 migration, `alembic check`, idempotent upgrade and actual `noc_app` encrypted support/canonical/outbox probe passed. Simulated restore ACL loss was reapplied and verified: private verification execution available, PUBLIC execution revoked. This was **not** a local backup/restore, VM reboot or physical off-site test. Existing CI performs actual installation/recovery.
+- Bandit retains all77existing reviewed findings without new/HIGH findings; installer review retains25. A new LOW alert for a literal fake fixture password hash was corrected by generating an unrevealed random credential and hashing it. No ignore was added.
+
+Historical local failures were retained in the workspace: shared test-phone STOP contamination (corrected by independent disposable test databases), an incomplete mock response (corrected to satisfy original ownership checks), unflushed test verification state, stale migration count/parent expectations, a backward-compatible CLI keyword issue, a repository-root-only path assumption, and missing metadata registration in the recovery seed. Production security/benchmark assertions were not relaxed. The current migration chain contains41migrations; historical migration bytes remain unchanged.
+
+Final source SHA, all final workflow conclusions, exact-image scan counts, standard/sustained rounds and independent VM results belong to the final PR acceptance ledger and retained CI artifacts. No result from an older image or checkpoint is represented as final-image evidence.
