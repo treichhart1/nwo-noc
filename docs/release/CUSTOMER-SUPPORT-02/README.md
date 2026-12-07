@@ -18,3 +18,21 @@ PR148's backend/release checks expected migration0038, while0039 existed. Its ti
 - Synthetic encrypted support records are included in the existing Ubuntu backup/restore and independent second-host recovery harness.
 
 See [operator guide](OPERATOR-GUIDE.md), [security and diagnostic inventory](SECURITY.md), and `BLOCKERS.json`. Current local tests and browser evidence are checkpoints; exact final source/CI/artifact results belong in the draft PR's final ledger. Do not infer executed tests from a configured workflow.
+
+## Executed local evidence
+
+On the support02 implementation:47 focused PostgreSQL tests passed (15.11s), including actual worker-process interruption/restart and concurrent claim processing; the full no-optional-database suite passed1,876 tests with1,303 explicitly skipped (34.20s). Private and public frontend typecheck/production builds passed. The actual Chromium flow passed9 checks and captured20 desktop/mobile viewport/full-page PNGs, searchable HTML, ZIP and SHA256SUMS. No browser responses or DOM were substituted. The harness creates and drops only its own database and a restricted public LOGIN role; runtime credentials and keys are removed before artifact upload.
+
+Local complete npm audit (including development dependencies) found0 vulnerabilities; frontend package/lock files are unchanged. Ruff undefined-name checks pass. Bandit retains77 reviewed application findings and25 reviewed installer findings, with0 unreviewed and0 high findings. Initial CI1003/1004 failed the installer static fingerprint gate because an adjacent JSON summary changed migration0038→0040. The fixed verify.sh command and security controls were unchanged; the exact LOW B603 fingerprint was individually re-reviewed, not ignored. All historical failures remain in Actions/Git history. Final CI, image scan, monitoring and independent recovery conclusions must be taken from the exact final PR ledger, not inferred from these local checkpoints.
+
+One local broad PostgreSQL invocation was stopped because the existing RF fixture correctly rejects any database not named`nwo_noc`. That safety assertion was retained. The corrected run uses a separate disposable PostgreSQL container with its own`nwo_noc` database, leaving all pre-existing databases untouched. Its final result is recorded separately in the PR ledger.
+
+Reproduce browser evidence after building the frontend entries:
+
+```bash
+# Explicit loopback disposable PostgreSQL controller only; never a production DSN.
+SUPPORT_INTEGRATION_DB_URL="$DISPOSABLE_SUPPORT_CONTROLLER" \
+  python scripts/support/acceptance.py --isolated-synthetic --output /tmp/nwo-support-preview
+```
+
+CI retains `nwo-noc-support-preview`, including `index.html`, `support-gui-preview.zip`, twenty PNGs, `results.json` and `SHA256SUMS`. The existing thirteen-job workflow retains the original standard/sustained performance, security, WordPress, installation and independent recovery gates. The new support browser processes finish and terminate before monitoring benchmarks start.
