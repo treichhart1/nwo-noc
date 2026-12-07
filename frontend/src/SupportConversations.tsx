@@ -1,6 +1,7 @@
 import './support-operations.css';
 import React,{useEffect,useState} from 'react';
-import {request} from './lib/api';
+import {request as apiRequest} from './lib/api';
+function request(path:string,init:RequestInit={}){const headers=new Headers(init.headers);if(typeof init.body==='string')headers.set('Content-Type','application/json');return apiRequest(path,{...init,headers});}
 type Summary={id:string;state:string;verified:boolean;pending:boolean;takeover:boolean;ticket_reference:string|null;assigned_to:number|null;attempts:number};
 type Detail=Summary&{can_issue_verification:boolean;history:{role:string;text:string}[];snapshot:{evidence_status?:string};identity_claim?:{account_reference:string;contact_method:string};operator:{diagnostics?:{capabilities?:Record<string,string>}}};
 export default function SupportConversations(){
