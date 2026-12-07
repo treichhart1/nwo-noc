@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     signup_public_origin: str = ''
     retention_public_enabled: bool = False
     customer_support_enabled: bool = False
+    customer_support_worker_enabled: bool = False
+    customer_support_ai_enabled: bool = False
+    customer_support_ai_provider: Literal['disabled', 'local_ollama'] = 'disabled'
+    customer_support_ai_model: str = 'operator-provisioned-model'
+    customer_support_ai_daily_calls: int = Field(default=100, ge=0, le=1000)
+    customer_support_source_max_age_seconds: int = Field(default=86400, ge=300, le=86400)
+    customer_support_request_limit: int = Field(default=20, ge=1, le=60)
+
     signup_public_enabled: bool = False
     signup_public_test_mode: bool = False
     signup_turnstile_mode: Literal['disabled','turnstile','fixture'] = 'disabled'

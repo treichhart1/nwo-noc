@@ -101,6 +101,10 @@ def budget(db, request, kind, *, contact_key=None):
             "lookup": 15,
             "support_config": 120,
             "support_submit": 60,
+            "support_start": 8,
+            "support_verify": 15,
+            "support_chat": settings.customer_support_request_limit,
+            "support_read": 120,
         }[kind]
         keys = [
             (crypto.digest("rate:" + kind, client_ip(request)), per_ip_limit),

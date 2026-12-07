@@ -1,4 +1,5 @@
 """Customer trouble-ticket intake on the restricted public gateway."""
+
 import json
 import re
 from types import SimpleNamespace
@@ -26,7 +27,6 @@ class TicketInput(BaseModel):
     notes: str = Field(default="", max_length=1000)
     turnstile_token: str = Field(min_length=1, max_length=2048)
 
-
     @field_validator("phone")
     @classmethod
     def normalize_phone(cls, value):
@@ -41,7 +41,9 @@ class TicketInput(BaseModel):
 def enabled():
     shared.enabled()
     if not settings.customer_support_enabled:
-        raise HTTPException(503, "Online support is unavailable. Please call the office.")
+        raise HTTPException(
+            503, "Online support is unavailable. Please call the office."
+        )
 
 
 @app.get("/public/support/config")
@@ -52,12 +54,19 @@ def config(request: Request, response: Response, db=Depends(get_db)):
         token = shared.csrf_issue()
         fixture = settings.signup_public_test_mode and providers.isolated()
         response.set_cookie(
-            "signup_csrf", token, httponly=True, secure=not fixture,
-            samesite="strict", max_age=900, path="/",
+            "signup_csrf",
+            token,
+            httponly=True,
+            secure=not fixture,
+            samesite="strict",
+            max_age=900,
+            path="/",
         )
         return {
             "csrf_token": token,
-            "site_key": settings.signup_turnstile_site_key if settings.signup_turnstile_mode == "turnstile" else None,
+            "site_key": settings.signup_turnstile_site_key
+            if settings.signup_turnstile_mode == "turnstile"
+            else None,
             "fixture_mode": fixture,
         }
 
@@ -78,7 +87,9 @@ def submit(body: TicketInput, request: Request, db=Depends(get_db)):
             raise PermissionError()
         shared.budget(db, request, "support_submit", contact_key=body.phone)
         payload = body.model_dump(exclude={"turnstile_token", "submission_key"})
-        digest = crypto.digest("support_submission", json.dumps(payload, sort_keys=True))
+        digest = crypto.digest(
+            "support_submission", json.dumps(payload, sort_keys=True)
+        )
         record = SimpleNamespace()
         crypto.initialize(record, payload)
         db.execute(text("SET LOCAL statement_timeout='5000ms'"))
@@ -97,3 +108,8 @@ def submit(body: TicketInput, request: Request, db=Depends(get_db)):
         return {"reference": reference}
 
     return execute(db, write)
+
+
+from . import (
+    conversation_public as _conversation_public,
+)  # capability-scoped endpoints only

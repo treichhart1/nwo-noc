@@ -538,8 +538,8 @@ def test_reviewed_integration_manifest_is_complete_and_single_head():
         and result["baseline_commits_beyond_default"] == 298
     )
     assert not any(p["default_contains_tip"] for p in result["pull_requests"])
-    assert len(result["migrations"]) == 38
-    assert result["migrations"][-1]["revision"] == "0038_monitoring_projection"
+    assert len(result["migrations"]) == 40
+    assert result["migrations"][-1]["revision"] == "0040_support_conversations"
     assert result["migrations"][-1]["parent"] == "0037_fcc_bdc"
     assert len({c["environment"] for c in result["configuration"]}) == len(
         result["configuration"]

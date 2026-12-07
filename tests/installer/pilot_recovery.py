@@ -484,7 +484,9 @@ def restore(folder, expected):
             from bdc_preservation import PROBE as BDC_PROBE
             from cellular_preservation import PROBE as CELLULAR_PROBE
             from email_preservation import PROBE as EMAIL_PROBE
-            email_preservation=h.compose(release,state,'exec','-T','backend','python','-c',EMAIL_PROBE+'\n'+CELLULAR_PROBE+'\n'+BDC_PROBE)
+            from support_preservation import PROBE as SUPPORT_PROBE
+            email_preservation=h.compose(release,state,'exec','-T','backend','python','-c',EMAIL_PROBE+'\n'+CELLULAR_PROBE+'\n'+BDC_PROBE+'\n'+SUPPORT_PROBE)
+            passed('preserved_encrypted_support_and_canonical_links',b'Encrypted support conversation, ticket, verification and canonical links preserved' in email_preservation.stdout)
             passed('preserved_fcc_snapshot_and_digest',b'Encrypted FCC snapshot, license metadata and immutable digest preserved' in email_preservation.stdout)
             passed('preserved_cellular_dataset_and_history',b'Cellular dataset attribution and recorded history preserved' in email_preservation.stdout)
             passed('preserved_encrypted_email_and_suppression',b'Encrypted email evidence and shared suppression preserved' in email_preservation.stdout)
