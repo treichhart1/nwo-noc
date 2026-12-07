@@ -86,11 +86,11 @@
       "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
     },
     {
-      "fingerprint": "a56f932065951217b95e143cea7896a1c65297e0a8535ef95a2a3675d8e7b7dc",
+      "fingerprint": "f02241d8a30fa419154d6c9da1891893999913996855c9f4f4038188e957de28",
       "test_id": "B603",
       "severity": "LOW",
       "file": "scripts/host/lab.py",
-      "justification": "Existing controlled-test installer verification subprocess is unchanged: Git-verified SOURCE path, fixed verify.sh --controlled-test arguments, checked return code and trusted system PATH. Fingerprint changes only because the adjacent accurately reported migration head advances37\u219238. Separate existing operator authorizations and fail-closed production signatures remain intact."
+      "justification": "Reviewed unchanged fixed verify.sh --controlled-test subprocess: Git-verified SOURCE, fixed arguments, checked result, 300-second deadline and trusted system PATH. Only adjacent non-executed JSON summary migration head changes from0038 to0040. No shell, new executable, expanded trust or signature bypass. Historical fingerprint a56f932065951217b95e143cea7896a1c65297e0a8535ef95a2a3675d8e7b7dc remains in Git history; new/high/stale findings still fail."
     },
     {
       "fingerprint": "dc8a1845b21754163ab56e3390d628e851257e04e52aa59b60a82ab41e2b6a80",

@@ -1,0 +1,33 @@
+services:
+  support-worker:
+    image: ${NOC_BACKEND_IMAGE:?Approved immutable backend image required}
+    profiles: [support]
+    entrypoint: [python, -m, app.customer_support.worker]
+    env_file: [ /etc/nwo-noc/nwo-noc.env ]
+    environment:
+      CUSTOMER_SUPPORT_ENABLED: 'true'
+      CUSTOMER_SUPPORT_WORKER_ENABLED: 'true'
+      CUSTOMER_SUPPORT_AI_ENABLED: 'false'
+      CUSTOMER_SUPPORT_AI_PROVIDER: disabled
+    user: '10001:10001'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.25
+    mem_limit: 256m
+    pids_limit: 64
+    tmpfs: [/tmp:rw,noexec,nosuid,size=16m]
+    healthcheck:
+      test: [CMD, python, -m, app.customer_support.worker, --health]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    networks: [support-private]
+    volumes:
+      - /etc/nwo-noc/secrets:/run/nwo-noc-secrets:ro
+networks:
+  support-private:
+    external: true
+    name: ${NOC_PRIVATE_NETWORK:?Reviewed existing internal database network required}

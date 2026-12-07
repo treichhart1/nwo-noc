@@ -1,3 +1,4 @@
+import SupportConversations from './SupportConversations'
 import UnifiedFieldContext from './UnifiedFieldContext'
 import ApplicationFieldContext from './ApplicationFieldContext'
 import React,{useEffect,useState,useRef} from 'react'
@@ -64,5 +65,6 @@ export default function FieldManagement(){
  <h3>Revocable QR labels</h3><p>Printing requires the administrator-configured FIELD_PUBLIC_BASE_URL HTTPS origin. Labels contain an opaque identifier only.</p><button disabled={!safe} onClick={()=>act(async()=>{await submit('/labels/provision-towers',{});await loadLabels(tower?'site_id='+tower.id:'')})}>Provision labels for all towers</button>{tower&&<button disabled={!safe} onClick={()=>act(async()=>{await submit('/labels',{site_id:tower.id,regenerate:true});await loadLabels('site_id='+tower.id)})}>Regenerate selected tower QR</button>}{asset&&<button disabled={!safe} onClick={()=>act(async()=>{await submit('/labels',{asset_id:asset.id,regenerate:true});await loadLabels('asset_id='+asset.id)})}>Regenerate selected equipment QR</button>}<button disabled={busy} onClick={()=>act(()=>loadLabels())}>Browse all QR labels</button>{labels.map(l=><article key={l.id}><p>Label#{l.id} · {l.site_id?'tower#'+l.site_id:'asset#'+l.asset_id} · {l.revoked_at?'Revoked':'Active'}</p><button disabled={!!l.revoked_at||busy} onClick={()=>act(async()=>setPrint(await api('/labels/'+l.id+'/print')))}>Prepare printable label #{l.id}</button><button disabled={!safe||!!l.revoked_at} onClick={()=>act(async()=>{await submit('/labels/'+l.id+'/revoke',{});await loadLabels(labelQuery,labelOffset)})}>Revoke label #{l.id}</button></article>)}<button disabled={!labelOffset||busy} onClick={()=>act(()=>loadLabels(labelQuery,Math.max(0,labelOffset-50)))}>Previous QR labels</button><button disabled={labelMore===null||busy} onClick={()=>act(()=>loadLabels(labelQuery,labelMore!))}>Next QR labels</button>
  </section>}
  {print&&<section className="fieldPrint" aria-label="Printable QR label"><h2>NWO Broadband — {print.target_kind}#{print.target_id}</h2>{image&&<img src={image} alt="Authenticated NOC QR code" width="240" height="240"/>}<p>{print.url}</p><p>Authorized technicians only. Scan, authenticate, verify tower/equipment identity.</p><button onClick={()=>window.print()}>Print this label</button></section>}
+ {me?.role==='technician'&&<SupportConversations/>}
  </main>
 }

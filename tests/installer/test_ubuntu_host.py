@@ -352,7 +352,7 @@ def main():
             "approval_reference": "synthetic-disposable-acceptance",
             "commit": revision,
             "tree": git("rev-parse", "HEAD^{tree}"),
-            "migration_head": "0038_monitoring_projection",
+            "migration_head": "0040_support_conversations",
             "upgrade_from": list(previous),
             "images": {
                 "backend": image("backend", revision, bad),
@@ -685,7 +685,8 @@ print(json.dumps({'scheme':pwd_context.identify(hashed),'policy_rounds':pwd_cont
     from bdc_preservation import SEED as BDC_SEED
     from cellular_preservation import SEED as CELLULAR_SEED
     from email_preservation import SEED as EMAIL_SEED
-    command([*compose,'exec','-T','backend','python','-c',EMAIL_SEED+'\n'+CELLULAR_SEED+'\n'+BDC_SEED])
+    from support_preservation import SEED as SUPPORT_SEED
+    command([*compose,'exec','-T','backend','python','-c',EMAIL_SEED+'\n'+CELLULAR_SEED+'\n'+BDC_SEED+'\n'+SUPPORT_SEED])
     passed('encrypted_email_suppression_seeded',True)
     if args.pilot_checkpoint:
         command([*compose, 'exec', '-T', 'redis', 'redis-cli', 'SET', 'noc119:preservation', 'synthetic'])
@@ -821,7 +822,8 @@ print(json.dumps({'scheme':pwd_context.identify(hashed),'policy_rounds':pwd_cont
         from bdc_preservation import PROBE as BDC_PROBE
         from cellular_preservation import PROBE as CELLULAR_PROBE
         from email_preservation import PROBE as EMAIL_PROBE
-        script = "import asyncio,httpx; from app.main import app; from app.core.database import SessionLocal; from sqlalchemy import text; db=SessionLocal(); assert db.execute(text(\"SELECT count(*) FROM audit_logs WHERE action='installer.synthetic_sentinel'\")).scalar()==1; db.close(); exec(\"async def check():\\n async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://restored.invalid') as c:\\n  assert (await c.get('/health')).status_code==200\\n\"); asyncio.run(check())" + "\n" + PROBE + "\n" + EMAIL_PROBE + "\n" + CELLULAR_PROBE + "\n" + BDC_PROBE
+        from support_preservation import PROBE as SUPPORT_PROBE
+        script = "import asyncio,httpx; from app.main import app; from app.core.database import SessionLocal; from sqlalchemy import text; db=SessionLocal(); assert db.execute(text(\"SELECT count(*) FROM audit_logs WHERE action='installer.synthetic_sentinel'\")).scalar()==1; db.close(); exec(\"async def check():\\n async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://restored.invalid') as c:\\n  assert (await c.get('/health')).status_code==200\\n\"); asyncio.run(check())" + "\n" + PROBE + "\n" + EMAIL_PROBE + "\n" + CELLULAR_PROBE + "\n" + BDC_PROBE + "\n" + SUPPORT_PROBE
         command(
             [
                 *compose,

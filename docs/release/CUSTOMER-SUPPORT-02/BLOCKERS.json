@@ -1,0 +1,14 @@
+{
+  "decision": "NO-GO",
+  "baseline": "2452b22d27ee4dc99357c3e6f73bffb663ecd710",
+  "allowed_statuses": ["PASS", "FAIL", "BLOCKED", "NOT TESTED", "OPERATOR ACTION REQUIRED"],
+  "rows": [
+    {"id":"NOC140A qualified six-hour performance","status":"FAIL","evidence":"PR147 local actual721-round run15.317/16.628/31.785s; all721 over15; qualified image/storage/resource evidence remains blocked. Never waived by feature CI."},
+    {"id":"Native Powercode","status":"BLOCKED","operator_action":"Supply authoritative API/auth/scopes/fields and sanitized fixtures; approve separate read-only acceptance. No invented endpoints."},
+    {"id":"Registered contact verification","status":"OPERATOR ACTION REQUIRED","operator_action":"Review fresh canonical source records and independently attest delivery to the registered channel; no automated live OTP transmission implemented."},
+    {"id":"Live local AI/model resources","status":"NOT TESTED","operator_action":"Provision and authorize the existing bounded loopback adapter/model with separate resource controls; default disabled. No cloud adapter or paid-provider spending capability claimed."},
+    {"id":"Native two-way SMS","status":"BLOCKED","operator_action":"Dedicated future signed inbound/channel identity review; reuse existing outbox and consent. No activation in this milestone."},
+    {"id":"Final source CI and GUI evidence","status":"NOT TESTED","operator_action":"Read final draft PR ledger for exact executed commit, job conclusions and screenshot hashes; checkpoints are not final acceptance."},
+    {"id":"Production security/licensing/signing/server/hardware/FCC/off-site recovery","status":"OPERATOR ACTION REQUIRED","operator_action":"Preserve all PR147/NOC138–140 production NO-GO requirements and independent legal, security, physical recovery and hardware/provider approvals."}
+  ]
+}

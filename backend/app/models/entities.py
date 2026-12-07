@@ -530,3 +530,5 @@ from app.notifications import email_models as email_models  # noqa: E402,F401
 from app.cellular import models as cellular_models  # noqa: E402,F401
 
 from app.bdc import models as bdc_models  # register private regulatory metadata
+
+from app.customer_support import models as customer_support_models  # register private support metadata
