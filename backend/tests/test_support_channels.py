@@ -1015,3 +1015,37 @@ def test_restore_support_function_acl_matches_runtime_policy(pg_database):
                 assert db.execute(text("SELECT has_function_privilege('noc_app',:signature,'EXECUTE')"), {'signature': signature}).scalar() is True
         finally:
             transaction.rollback()
+
+
+def test_signed_callback_busy_retry_preserves_event_and_deduplicates(configured, monkeypatch):
+    """Actual gateway: no persistence under busy lock, same signed event accepted once."""
+    from fastapi.testclient import TestClient
+    from app.notifications import sms_gateway
+    from app.notifications.sms_models import SMSWebhookEvent
+    f, _ = configured
+    monkeypatch.setattr(settings, 'sms_callback_gateway_enabled', True)
+    def database():
+        with f() as db:
+            yield db
+    monkeypatch.setattr(sms_gateway, 'get_db', database)
+    fields = {'AccountSid': 'AC'+'1'*32, 'MessagingServiceSid': 'MG'+'2'*32,
+              'MessageSid': 'SM'+uuid4().hex, 'From': PEER, 'To': NUMBER,
+              'SmsStatus': 'received', 'Body': 'My internet is slow'}
+    url = 'https://callback.example.invalid/callbacks/sms/twilio'
+    signature = base64.b64encode(hmac.new(AUTH.encode(),
+        (url+''.join(k+fields[k] for k in sorted(fields))).encode(), hashlib.sha1).digest()).decode()
+    payload = urlencode(fields).encode()
+    headers = {'content-type': 'application/x-www-form-urlencoded', 'x-twilio-signature': signature}
+    with TestClient(sms_gateway.app) as client:
+        with f.begin() as holding:
+            holding.execute(text('SELECT pg_advisory_xact_lock(960001)'))
+            response = client.post('/callbacks/sms/twilio', content=payload, headers=headers)
+            assert response.status_code == 503 and response.json()['detail'] == 'Callback storage busy'
+            with f() as db:
+                assert db.scalar(select(func.count()).select_from(SMSWebhookEvent)) == 0
+        for _ in range(2):
+            assert client.post('/callbacks/sms/twilio', content=payload, headers=headers).status_code == 200
+        assert client.post('/callbacks/sms/twilio', content=payload,
+            headers={**headers, 'x-twilio-signature': 'invalid'}).status_code == 403
+    with f() as db:
+        assert db.scalar(select(func.count()).select_from(SMSWebhookEvent)) == 1

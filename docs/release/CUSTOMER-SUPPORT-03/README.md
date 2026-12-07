@@ -1,6 +1,6 @@
 # NOC-CUSTOMER-SUPPORT-03 — two-way support
 
-Production decision: **NO-GO**. This is an offline-qualified implementation, not permission to activate an AI, SMS or email provider. The qualified NOC-140A six-hour performance blocker, hardware acceptance, security/licensing decisions and independently authorized server installation remain outstanding.
+Production decision: **NO-GO**. This is an offline-tested implementation with unresolved strict monitoring acceptance (see PERFORMANCE-REGRESSIONS.md), not permission to activate an AI, SMS or email provider. The qualified NOC-140A six-hour performance blocker, hardware acceptance, security/licensing decisions and independently authorized server installation remain outstanding.
 
 ## Source and baseline reconciliation
 

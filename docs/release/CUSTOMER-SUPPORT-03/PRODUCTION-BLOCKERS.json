@@ -9,6 +9,11 @@
       "operator_action": "Complete the existing qualified six-hour persistent-storage performance requirement; do not substitute18/60 or120-round diagnostics."
     },
     {
+      "id": "Retained-history concurrent-support strict monitoring",
+      "status": "FAIL",
+      "operator_action": "PR1018 and1020 sustained gates exceeded15seconds despite complete monitoring/support receipts. Preserve every round and investigate controlled CPU/history and storage latency; do not certify from later favorable runs. See PERFORMANCE-REGRESSIONS.md and PERFORMANCE-HISTORY.json. Six-hour qualification remains separately blocked."
+    },
+    {
       "id": "Native Powercode",
       "status": "BLOCKED",
       "operator_action": "Supply authoritative read-only API documentation and sanitized ownership/service fixtures; use only verified local synchronized records meanwhile."
