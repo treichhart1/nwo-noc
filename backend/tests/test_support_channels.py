@@ -976,3 +976,18 @@ def test_telnyx_support_outbound_uses_dedicated_number(configured):
             ).provider_name
             == "telnyx"
         )
+
+
+@pytest.mark.parametrize(
+    "topic,human,step", [("Billing", False, "billing"), ("No internet", True, "human")]
+)
+def test_billing_and_person_requests_not_overridden_by_outage(topic, human, step):
+    from app.customer_support.guidance import reply
+    from app.customer_support.contracts import Message
+
+    result = reply(
+        Message(request_key=uuid4(), topic=topic, text="Please help", human=human),
+        {"known_outage": True, "evidence_status": "fresh"},
+    )
+    assert result["step"] == step and result["ai_status"] == "not_requested"
+    assert "restoration" not in result["text"]

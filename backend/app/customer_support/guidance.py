@@ -16,7 +16,14 @@ DOCUMENTS = {
 
 def reply(message, snapshot, *, provider=None, ai_allowed=False):
     # Free-form customer text never enters a model or an evidence query.
-    if snapshot.get("known_outage") is True:
+    if message.topic == "Billing":
+        return {
+            "text": DOCUMENTS["billing"],
+            "document": VERSION,
+            "step": "billing",
+            "ai_status": "not_requested",
+        }
+    if snapshot.get("known_outage") is True and not message.human:
         return {
             "text": "Verified monitoring evidence associates your selected service with a confirmed network incident. We have no approved restoration time. You may request human assistance; another ticket is not required merely to report the same incident.",
             "document": VERSION,

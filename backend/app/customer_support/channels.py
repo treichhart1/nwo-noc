@@ -596,7 +596,7 @@ def process_inbound(db):
                 request_key=uuid4(),
                 topic="No internet" if is_human else topic,
                 text=body[:1000],
-                human=is_human,
+                human=is_human or topic == "Billing",
                 answer=answer_for(body),
                 confirm_ticket=confirm,
             )
