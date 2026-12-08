@@ -9,10 +9,15 @@ from app.models.entities import User, Site
 from app.customers.models import CustomerService
 from app.notifications.models import NotificationDelivery
 from .models import Ticket, Conversation, TicketActivity, Event, now
-from .channel_models import SupportBinding, SupportEnvelope
+from .channel_models import SupportBinding, SupportEnvelope, SupportInbound
 from . import workspace
 from .routes import router
 from app.notifications.slack_contracts import SlackSourceRequest
+from typing import Literal
+
+
+class OperatorNotice(SlackSourceRequest):
+    channel: Literal["slack", "sms", "email"] = "slack"
 
 
 def staff(user):
@@ -135,10 +140,19 @@ def inbox(
 
 @router.get("/workspace/tickets/{reference}")
 def ticket_detail(
-    reference: str, response: Response, db=Depends(get_db), user=Depends(current_user)
+    reference: str,
+    response: Response,
+    history_offset: int = Query(0, ge=0, le=100000),
+    db=Depends(get_db),
+    user=Depends(current_user),
 ):
     response.headers["Cache-Control"] = "no-store"
-    return workspace.ticket_view(db, workspace.scope(db, reference, user), detail=True)
+    return workspace.ticket_view(
+        db,
+        workspace.scope(db, reference, user),
+        detail=True,
+        history_offset=history_offset,
+    )
 
 
 @router.patch("/workspace/tickets/{reference}")
@@ -181,7 +195,9 @@ def analytics(
             func.count(tq.c.reference),
             func.avg(func.extract("epoch", tq.c.first_response_at - tq.c.created_at)),
             func.avg(func.extract("epoch", tq.c.resolved_at - tq.c.created_at)),
-            func.count().filter(tq.c.resolution_mode == "human"),
+            func.count().filter(
+                tq.c.resolution_mode == "human", tq.c.resolved_at.is_not(None)
+            ),
         )
     ).one()
     tower = db.execute(
@@ -197,6 +213,19 @@ def analytics(
         *conversation_scope(user), Conversation.created_at >= cutoff
     )
     conv_count = db.scalar(select(func.count()).select_from(cq.subquery()))
+    message_scope = (
+        select(Event)
+        .where(Event.conversation_id.in_(cq), Event.kind == "message")
+        .subquery()
+    )
+    channel_counts = db.execute(
+        select(
+            func.count(),
+            func.count().filter(
+                message_scope.c.request_key.in_(select(SupportInbound.event_key))
+            ),
+        ).select_from(message_scope)
+    ).one()
     sms_count = db.scalar(
         select(func.count(func.distinct(SupportBinding.conversation_id))).where(
             SupportBinding.conversation_id.in_(cq)
@@ -270,9 +299,13 @@ def analytics(
         "by_service_area": None,
         "service_area_note": "Canonical service-area association unavailable; no address inference",
         "conversations_created": conv_count,
+        "retained_messages_by_channel": {
+            "sms": channel_counts[1],
+            "website": channel_counts[0] - channel_counts[1],
+        },
         "sms_linked_conversations": sms_count,
         "website_only_conversations": conv_count - sms_count,
-        "channel_note": "Linked web/SMS sessions are counted once, not claimed to be exclusive channel usage",
+        "channel_note": "Stored session counts include unverified/admission placeholders and do not establish unique customers. Retained message counts use signed inbound associations; accepted input is not a completed response or provider delivery.",
         "common_problems": dict(issues),
         "problem_sample_limited": len(sample) > 500,
         "abuse_requests": None,
@@ -283,21 +316,57 @@ def analytics(
 
 @router.post("/workspace/operator-notice")
 def operator_notice(
-    body: SlackSourceRequest, db=Depends(get_db), user=Depends(require_admin)
+    body: OperatorNotice, db=Depends(get_db), user=Depends(require_admin)
 ):
     if not body.kind.startswith("support_"):
         raise HTTPException(422, "Support source required")
     from app.notifications import slack_service
 
     try:
-        plan = slack_service.prepare(db, body.kind, body.identifier, user.id)
+        if body.channel == "slack":
+            plan = slack_service.prepare(db, body.kind, body.identifier, user.id)
+        else:
+            from app.notifications import slack_sources
+            from app.notifications.models import NotificationPlan
+            from app.notifications.service import digest, lock
+
+            lock(db)
+            fields = slack_sources.snapshot(db, body.kind, body.identifier)
+            snapshot = {
+                "support_staff_review": fields,
+                "requested_channel": body.channel,
+                "recipient_contract": "BLOCKED: independently verified staff recipient/purpose mapping required",
+            }
+            fingerprint = digest(snapshot)
+            key = digest(["support-staff-review", fingerprint])
+            plan = db.scalar(
+                select(NotificationPlan).where(NotificationPlan.dedupe_key == key)
+            )
+            if not plan:
+                plan = NotificationPlan(
+                    dedupe_key=key,
+                    kind="support_operator_notice",
+                    severity=fields["severity"],
+                    confidence="recorded",
+                    status="draft",
+                    target={},
+                    evidence={"event_type": fields["event"]},
+                    snapshot=snapshot,
+                    fingerprint=fingerprint,
+                    created_by=user.id,
+                    due_at=now(),
+                    message="Recorded support event requires staff review. Open the private support workspace; no customer data is included.",
+                    slack_payload={},
+                )
+                db.add(plan)
+                db.flush()
     except (ValueError, LookupError):
         raise HTTPException(409, "Verified support event unavailable") from None
     db.commit()
     return {
         "plan_id": plan.id,
         "status": plan.status,
-        "channel": "slack",
+        "channel": body.channel,
         "delivery_authorized": False,
-        "next_step": "Independent Slack preview, channel and exact-source approval remain required. No SMS or email approval is implied.",
+        "next_step": "Independent Slack channel/source approval is required. Staff SMS/email drafts remain BLOCKED until a verified staff recipient/purpose contract exists; no fake customers, recipients or deliveries are created.",
     }

@@ -170,6 +170,7 @@ class EmailConfig(SafeModel):
     recipient_hashes: list[str] = Field(default_factory=list, max_length=1000)
     purposes: list[
         Literal[
+            "support",
             "operational",
             "maintenance",
             "signup",
@@ -177,7 +178,7 @@ class EmailConfig(SafeModel):
             "cancellation",
             "retention",
         ]
-    ] = Field(min_length=1, max_length=6)
+    ] = Field(min_length=1, max_length=7)
     smtp_host: str | None = Field(
         None, max_length=253, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9.-]+$"
     )

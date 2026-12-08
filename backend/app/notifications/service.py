@@ -781,6 +781,8 @@ def approve(db, ident, user_id, now=None, *, expected_fingerprint=None):
     plan = db.get(NotificationPlan, ident)
     if not plan:
         raise LookupError()
+    if plan.snapshot.get('support_staff_review') is not None:
+        raise ValueError('Staff recipient and purpose authorization contract is required; this review-only draft cannot be submitted')
     if expected_fingerprint is not None and expected_fingerprint != plan.fingerprint:
         raise ValueError(
             "Draft changed; review the current content and recipients before approval"

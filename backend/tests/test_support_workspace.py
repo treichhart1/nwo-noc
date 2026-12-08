@@ -353,7 +353,7 @@ from test_support_channels import configured
 
 
 @pytest.mark.parametrize("provider", ["sendgrid", "smtp"])
-@pytest.mark.parametrize("withdraw", [False, True])
+@pytest.mark.parametrize("withdraw", ["none", "withdraw", "ticket_revision"])
 def test_reviewed_email_followup_rechecks_separate_permission(
     configured, provider, withdraw, monkeypatch
 ):
@@ -434,14 +434,43 @@ def test_reviewed_email_followup_rechecks_separate_permission(
         )
         db.add(pref)
         db.flush()
+        source_ticket = Ticket(
+            submission_key=str(uuid4()),
+            digest="synthetic-followup",
+            reference="NWO-" + uuid4().hex,
+            customer_id=c.customer_id,
+            service_id=c.service_id,
+            status="resolved",
+            priority="normal",
+            resolved_at=now(),
+        )
+        crypto.initialize(source_ticket, {"issue": "No internet"})
+        db.add(source_ticket)
+        db.flush()
+        c.ticket_reference = source_ticket.reference
         message = "A support team member reviewed your request. Please confirm whether your indoor connection now works."
+        with pytest.raises(HTTPException) as rejected:
+            human_reply(
+                c.id,
+                HumanReply(
+                    text=message,
+                    send_email=True,
+                    review_fingerprint=crypto.digest(
+                        "support_manual", c.id + ":" + message
+                    ),
+                ),
+                db,
+                db.get(User, ids["user"]),
+            )
+        assert rejected.value.status_code == 409
+
         human_reply(
             c.id,
             HumanReply(
                 text=message,
                 send_email=True,
                 review_fingerprint=crypto.digest(
-                    "support_manual", c.id + ":" + message
+                    "support_manual_email", c.id + ":" + message
                 ),
             ),
             db,
@@ -461,7 +490,7 @@ def test_reviewed_email_followup_rechecks_separate_permission(
                 NotificationPlan, db.get(NotificationDelivery, did).plan_id
             ).message
         )
-        if withdraw:
+        if withdraw == "withdraw":
             pref = db.scalar(
                 select(EmailPreference).where(
                     EmailPreference.customer_id == ids["customer"],
@@ -469,6 +498,11 @@ def test_reviewed_email_followup_rechecks_separate_permission(
                 )
             )
             pref.granted = False
+        elif withdraw == "ticket_revision":
+            ticket = db.scalar(
+                select(Ticket).where(Ticket.reference == source_ticket.reference)
+            )
+            ticket.revision += 1
 
     def response(request):
         return httpx.Response(202, headers={"X-Message-Id": "synthetic-support-email"})
@@ -483,7 +517,7 @@ def test_reviewed_email_followup_rechecks_separate_permission(
     )
     with f() as db:
         d = db.get(NotificationDelivery, did)
-        assert d.state == ("suppressed" if withdraw else "simulated")
+        assert d.state == ("simulated" if withdraw == "none" else "suppressed")
 
 
 def test_real_technician_token_keeps_boundary_and_assignment(ticket, monkeypatch):
@@ -569,3 +603,399 @@ def test_real_technician_token_keeps_boundary_and_assignment(ticket, monkeypatch
             },
         )
         assert response.status_code == 403
+
+
+def test_matched_comparison_preserves_slow_rounds_and_rejects_unmatched_inputs():
+    import importlib.util, copy
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "support_comparison",
+        Path(__file__).resolve().parents[2]
+        / "scripts/support/performance_comparison.py",
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    base = {
+        key: "unit-fixture-only"
+        for key in [
+            "backend",
+            "postgres",
+            "limits",
+            "volume_filesystems",
+            "postgres_settings",
+            "source_commit",
+            "source_tree",
+            "backend_source_sha256",
+        ]
+    }
+    base.update(
+        mature_diagnostic=True,
+        records=[
+            {
+                "seed_samples_per_device": depth,
+                "samples_and_unique_receipts": 6000,
+                "total_retained_samples_and_receipts": depth * 1000 + 6000,
+                "rounds": [
+                    {"elapsed_seconds": value} for value in [10, 11, 12, 13, 14, 16]
+                ],
+            }
+            for depth in [0, 60, 100, 1000, 2000]
+        ],
+    )
+    loaded = copy.deepcopy(base)
+    loaded.update(support_load_limits={"cpus": 0.25}, support_load={"status": "PASS"})
+    result = module.compare(base, loaded)
+    assert result["decision"] == "NO-GO" and result["qualification"] == "NOT TESTED"
+    assert result["profiles"][0]["support_enabled"]["rounds_over_15_seconds"] == 1
+    assert (
+        result["profiles"][0]["support_enabled"]["all_rounds"][-1]["elapsed_seconds"]
+        == 16
+    )
+    for field in [
+        "limits",
+        "postgres_settings",
+        "source_commit",
+        "backend_source_sha256",
+    ]:
+        bad = copy.deepcopy(loaded)
+        bad[field] = "different"
+        with pytest.raises(ValueError):
+            module.compare(base, bad)
+    bad = copy.deepcopy(loaded)
+    bad["records"][0]["samples_and_unique_receipts"] = 5999
+    with pytest.raises(ValueError):
+        module.compare(base, bad)
+
+
+def test_old_message_fingerprint_survives_additive_feedback_fields():
+    import json
+
+    body = Message(
+        request_key=uuid4(), topic="No internet", text="Retained pre-upgrade message"
+    )
+    old = {
+        k: v
+        for k, v in body.model_dump(mode="json").items()
+        if k not in {"ticket_feedback", "satisfaction"}
+    }
+    assert json.dumps(body.fingerprint_payload(), sort_keys=True) == json.dumps(
+        old, sort_keys=True
+    )
+    updated = body.model_copy(
+        update={"ticket_feedback": "confirmed", "satisfaction": 4}
+    )
+    assert updated.fingerprint_payload()["ticket_feedback"] == "confirmed"
+    assert updated.fingerprint_payload()["satisfaction"] == 4
+    with pytest.raises(ValueError):
+        Message(
+            request_key=uuid4(),
+            topic="No internet",
+            text="Not a resolution",
+            satisfaction=5,
+        )
+
+
+def test_sms_feedback_uses_verified_canonical_engine(configured):
+    from test_support_channels import inbound
+    from test_support_conversations import verify_fixture
+    from app.customer_support import channels, engine
+    from app.customer_support.models import Conversation, Event
+    from sqlalchemy import func
+
+    f, ids = configured
+    verify_fixture(f, ids)
+    with f.begin() as db:
+        c = db.get(Conversation, ids["conversation"])
+        from app.customer_support.channel_models import SupportBinding
+        from app.notifications.sms_identity import contact_hash
+
+        db.add(
+            SupportBinding(
+                provider="twilio",
+                number="+14195550103",
+                contact_hash=contact_hash("+14195550100"),
+                conversation_id=c.id,
+                ciphertext=channels.protected({"peer": "+14195550100"}),
+            )
+        )
+        row = Ticket(
+            submission_key=str(uuid4()),
+            digest="synthetic-sms-feedback",
+            reference="NWO-" + uuid4().hex,
+            customer_id=c.customer_id,
+            service_id=c.service_id,
+            status="resolved",
+            priority="normal",
+            resolved_at=now(),
+        )
+        crypto.initialize(row, {"issue": "No internet"})
+        db.add(row)
+        db.flush()
+        ref = row.reference
+        c.ticket_reference = ref
+    for command, state in [
+        ("CONFIRM RESOLUTION", "resolved"),
+        ("REOPEN TICKET", "reopened"),
+    ]:
+        inbound(f, command)
+        with f.begin() as db:
+            assert channels.process_inbound(db)
+            assert engine.process_one(db)
+            db.flush()
+            row = db.scalar(select(Ticket).where(Ticket.reference == ref))
+            assert row.status == state
+    with f() as db:
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(Ticket)
+                .where(Ticket.service_id == ids["service"])
+            )
+            == 1
+        )
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(TicketActivity)
+                .where(TicketActivity.reference == ref)
+            )
+            == 2
+        )
+
+
+def test_history_pages_preserve_all_encrypted_events(ticket):
+    f, ids, ref = ticket
+    with f.begin() as db:
+        row = db.scalar(select(Ticket).where(Ticket.reference == ref))
+        for i in range(52):
+            db.add(
+                TicketActivity(
+                    reference=ref,
+                    request_key=str(uuid4()),
+                    kind="fixture_history",
+                    ciphertext=crypto.seal(row, {"index": i}),
+                )
+            )
+        db.flush()
+        first = workspace.ticket_view(db, row, detail=True)
+        last = workspace.ticket_view(
+            db, row, detail=True, history_offset=first["next_history_offset"]
+        )
+        assert len(first["history"]) == 50 and len(last["history"]) == 2
+        assert [v["index"] for v in first["history"] + last["history"]] == list(
+            range(52)
+        )
+        assert (
+            last["next_history_offset"] is None
+            and "staff_history" not in first["details"]
+        )
+
+
+def test_unreadable_ciphertext_is_preserved_and_fails_closed(ticket):
+    f, ids, ref = ticket
+    with f.begin() as db:
+        row = db.scalar(select(Ticket).where(Ticket.reference == ref))
+        row.pii_ciphertext = "synthetic-corrupt-ciphertext"
+        assert "unavailable" in workspace.ticket_view(db, row)["issue"].lower()
+        with pytest.raises(HTTPException) as e:
+            workspace.ticket_view(db, row, detail=True)
+        assert (
+            e.value.status_code == 503
+            and row.pii_ciphertext == "synthetic-corrupt-ciphertext"
+        )
+
+
+def test_stale_customer_source_cannot_reopen_through_worker(context):
+    from app.customer_support import engine
+    from app.customer_support.models import Conversation, Event
+    from app.customers.models import CustomerAccount
+    from test_support_conversations import verify_fixture
+
+    f, ids, _ = context
+    verify_fixture(f, ids)
+    with f.begin() as db:
+        c = db.get(Conversation, ids["conversation"])
+        row = Ticket(
+            submission_key=str(uuid4()),
+            digest="synthetic-stale-source",
+            reference="NWO-" + uuid4().hex,
+            customer_id=c.customer_id,
+            service_id=c.service_id,
+            status="closed",
+            priority="normal",
+            closed_at=now(),
+        )
+        crypto.initialize(row, {"issue": "No internet"})
+        db.add(row)
+        db.flush()
+        c.ticket_reference = row.reference
+        db.get(CustomerAccount, c.customer_id).source_deleted_at = now()
+        message = Message(
+            request_key=uuid4(),
+            topic="No internet",
+            text="Reopen please",
+            ticket_feedback="unresolved",
+        )
+        db.add(
+            Event(
+                conversation_id=c.id,
+                request_key=str(message.request_key),
+                kind="message",
+                ciphertext=crypto.seal(c, message.model_dump(mode="json")),
+            )
+        )
+        c.pending = True
+        ref = row.reference
+    with f.begin() as db:
+        assert engine.process_one(db)
+        assert (
+            db.scalar(select(Ticket).where(Ticket.reference == ref)).status == "closed"
+        )
+
+
+def test_fifth_successful_verification_is_not_a_failure_alert(context):
+    from app.customer_support.models import Conversation
+    from app.notifications.slack_sources import snapshot
+
+    f, ids, _ = context
+    with f.begin() as db:
+        c = db.get(Conversation, ids["conversation"])
+        c.verification_attempts = 5
+        c.verified_at = now()
+        c.state = "verified"
+        db.flush()
+        with pytest.raises(LookupError):
+            snapshot(db, "support_conversation", c.id)
+        c.verified_at = None
+        c.state = "verification_pending"
+        db.flush()
+        assert (
+            snapshot(db, "support_conversation", c.id)["event"]
+            == "support_verification_failed"
+        )
+
+
+@pytest.mark.parametrize("channel", ["sms", "email"])
+def test_staff_notice_review_reuses_plans_but_cannot_submit_without_recipient_contract(
+    ticket, channel, monkeypatch, tmp_path
+):
+    import json
+    from app.core.config import settings
+    from app.customer_support.workspace_routes import OperatorNotice, operator_notice
+    from app.notifications.models import NotificationPlan, NotificationDelivery
+    from app.notifications import service
+    from app.models.entities import User
+
+    f, ids, ref = ticket
+    monkeypatch.setattr(
+        settings, "rf_scheduler_spool_dir", str(tmp_path / "private-spool")
+    )
+    with f() as db:
+        result = operator_notice(
+            OperatorNotice(kind="support_ticket", identifier=ref, channel=channel),
+            db,
+            db.get(User, ids["user"]),
+        )
+        duplicate = operator_notice(
+            OperatorNotice(kind="support_ticket", identifier=ref, channel=channel),
+            db,
+            db.get(User, ids["user"]),
+        )
+        assert (
+            result["plan_id"] == duplicate["plan_id"]
+            and result["delivery_authorized"] is False
+        )
+    with f.begin() as db:
+        plan = db.get(NotificationPlan, result["plan_id"])
+        assert (
+            plan.status == "draft"
+            and "Synthetic private customer" not in json.dumps(plan.snapshot)
+        )
+        with pytest.raises(ValueError, match="Staff recipient"):
+            service.approve(db, plan.id, ids["user"])
+        assert (
+            db.scalar(
+                select(NotificationDelivery.id).where(
+                    NotificationDelivery.plan_id == plan.id
+                )
+            )
+            is None
+        )
+
+
+def test_human_only_hours_prevent_ai_calls_with_a_positive_control(configured):
+    from test_support_conversations import verify_fixture
+    from app.customer_support import engine
+    from app.customer_support.channel_models import SupportPolicy, SupportKnowledge
+    from app.customer_support.models import Conversation, Event
+
+    f, ids = configured
+    verify_fixture(f, ids)
+
+    class Model:
+        called = False
+
+        def choose(self, choices):
+            self.called = True
+            return choices[0]["id"]
+
+    model = Model()
+    with f.begin() as db:
+        p = db.get(SupportPolicy, 1)
+        p.config = {
+            **p.config,
+            "ai_enabled": True,
+            "ai_provider": "local_ollama",
+            "ai_cost_per_call_microunits": 1,
+            "ai_daily_budget_microunits": 10000,
+            "schedule_enabled": False,
+        }
+        db.add(
+            SupportKnowledge(
+                topic="wired",
+                text="If safe, compare your indoor Ethernet connection with Wi-Fi. Never change equipment settings.",
+                source="Synthetic reviewed office support document",
+                approved_by=ids["user"],
+            )
+        )
+
+    def queue():
+        with f.begin() as db:
+            c = db.get(Conversation, ids["conversation"])
+            m = Message(
+                request_key=uuid4(),
+                topic="Slow speeds",
+                text="All devices are slow",
+                answer="all_devices",
+            )
+            db.add(
+                Event(
+                    conversation_id=c.id,
+                    request_key=str(m.request_key),
+                    kind="message",
+                    ciphertext=crypto.seal(c, m.model_dump(mode="json")),
+                )
+            )
+            c.pending = True
+
+    queue()
+    with f.begin() as db:
+        assert engine.process_one(db, language_provider=model)
+    assert model.called is True
+    model.called = False
+    with f.begin() as db:
+        p = db.get(SupportPolicy, 1)
+        p.config = {
+            **p.config,
+            "schedule_enabled": True,
+            "weekly_hours": {},
+            "after_hours": "human_review",
+        }
+    queue()
+    with f.begin() as db:
+        assert engine.process_one(db, language_provider=model)
+        c = db.get(Conversation, ids["conversation"])
+        assert c.state == "human_requested"
+        assert engine.operator_data(c)["follow_up"]["status"] == "prepared_not_sent"
+    assert model.called is False

@@ -49,8 +49,14 @@ def apply_availability(db, c, answer, at):
         "office_opening": state["next_office_opening"],
         "reason": "outside_configured_office_hours",
         "at": at.isoformat(),
+        "confirmed_incident_review": bool(
+            cfg.after_hours_incident_review
+            and c.public_snapshot.get("known_outage") is True
+        ),
     }
     engine.save_operator(c, data)
+    if data["follow_up"]["confirmed_incident_review"]:
+        c.state = "human_requested"
     # Preserve authoritative outage, confirmed ticket, human-control and feedback messages.
     if answer["step"] in {
         "known_outage",
@@ -61,9 +67,27 @@ def apply_availability(db, c, answer, at):
     }:
         return {**answer, "text": answer["text"] + " " + cfg.after_hours_message}
     if cfg.after_hours == "human_review":
+        c.state = "human_requested"
         return {
             "text": cfg.after_hours_message,
             "step": "human",
             "ai_status": "disabled",
         }
     return {**answer, "text": answer["text"] + " " + cfg.after_hours_message}
+
+
+def ai_window_allowed(db, at, *, sms=False):
+    cfg = policy(db)[1]
+    if not cfg.schedule_enabled:
+        if not sms or cfg.after_hours == "approved_guidance":
+            return True
+        local = at.astimezone(ZoneInfo(cfg.timezone))
+        return (
+            local.weekday() < 5
+            and cfg.business_start_hour <= local.hour < cfg.business_end_hour
+        )
+    return (
+        not cfg.schedule_enabled
+        or availability(cfg, at)["human_office_hours"]
+        or cfg.after_hours == "approved_guidance"
+    )

@@ -274,7 +274,7 @@ def review(db, row, body, user):
     return row
 
 
-def ticket_view(db, row, *, detail=False):
+def ticket_view(db, row, *, detail=False, history_offset=0):
     try:
         data = crypto.unseal(row, row.pii_ciphertext)
     except (ValueError, OSError):
@@ -309,10 +309,25 @@ def ticket_view(db, row, *, detail=False):
             if row.customer_id and row.service_id
             else ({"evidence_status": "unavailable"}, {"source_status": "unverified"})
         )
+        events = list(
+            db.scalars(
+                select(TicketActivity)
+                .where(TicketActivity.reference == row.reference)
+                .order_by(TicketActivity.id)
+                .offset(history_offset)
+                .limit(51)
+            )
+        )
         result.update(
-            details=data,
+            details={
+                k: v
+                for k, v in data.items()
+                if k not in {"staff_history", "customer_updates"}
+            },
             diagnostics=private,
             public_evidence=safe,
+            history_offset=history_offset,
+            next_history_offset=history_offset + 50 if len(events) > 50 else None,
             history=[
                 {
                     "id": e.id,
@@ -321,12 +336,7 @@ def ticket_view(db, row, *, detail=False):
                     "actor": e.actor_id,
                     **crypto.unseal(row, e.ciphertext),
                 }
-                for e in db.scalars(
-                    select(TicketActivity)
-                    .where(TicketActivity.reference == row.reference)
-                    .order_by(TicketActivity.id)
-                    .limit(200)
-                )
+                for e in events[:50]
             ],
         )
     return result

@@ -31,7 +31,7 @@ final class NWO_Customer_Signup {
     }
     public static function check(): never {
         if(!current_user_can('manage_options')){wp_die(esc_html('Administrator required.'),403);}check_admin_referer('nwo_signup_check');
-        $s=self::settings();$state='unavailable';try{NWO_Signup_Transport::fetch($s);$state='connected';}catch(Throwable $error){}
+        $s=self::settings();$probe=$s;$probe['enabled']=$s['enabled']||$s['support_enabled'];$state='unavailable';try{NWO_Signup_Transport::fetch($probe);$state='connected';}catch(Throwable $error){}
         update_option('nwo_signup_diagnostics',['state'=>$state,'checked_at'=>gmdate('c')],false);
         wp_safe_redirect(admin_url('options-general.php?page=nwo-customer-signup'));exit;
     }

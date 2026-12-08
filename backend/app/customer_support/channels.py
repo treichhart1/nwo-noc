@@ -172,6 +172,21 @@ def enqueue(
     if not pr:
         raise ValueError("Configured provider unavailable")
     payload = {"destination": destination, "body": body, "number": number}
+    if purpose == "human" and c.ticket_reference:
+        from .models import Ticket
+
+        ticket = db.scalar(
+            select(Ticket).where(
+                Ticket.reference == c.ticket_reference,
+                Ticket.service_id == c.service_id,
+                Ticket.customer_id == c.customer_id,
+            )
+        )
+        if not ticket:
+            raise ValueError("Canonical ticket source requires review")
+        payload.update(
+            ticket_reference=ticket.reference, ticket_revision=ticket.revision
+        )
     if purpose == "verification":
         payload["verification_hash"] = c.code_hash
     digest = content_hash(payload)
@@ -245,12 +260,33 @@ def email_followup_destination(db, c):
     """Separate verified support-purpose permission; no implicit SMS/email crossover."""
     from app.notifications.email_models import EmailPreference
     from app.notifications.email_service import identity
+
     cfg = policy(db)[1]
     account = db.get(CustomerAccount, c.customer_id) if c.customer_id else None
     service = db.get(CustomerService, c.service_id) if c.service_id else None
-    if not cfg.email_replies or not c.verified_at or not account or not service or service.customer_id != account.id or account.source_deleted_at or service.source_deleted_at or not account.email or utc(account.last_synced_at) < now()-timedelta(seconds=settings.customer_support_source_max_age_seconds):
-        raise ValueError("Current verified service and independently enabled email replies required")
-    permission = db.scalar(select(EmailPreference).where(EmailPreference.customer_id == account.id, EmailPreference.purpose == 'support', EmailPreference.granted.is_(True), EmailPreference.contact_hash == identity(account.email)))
+    if (
+        not cfg.email_replies
+        or not c.verified_at
+        or not account
+        or not service
+        or service.customer_id != account.id
+        or account.source_deleted_at
+        or service.source_deleted_at
+        or not account.email
+        or utc(account.last_synced_at)
+        < now() - timedelta(seconds=settings.customer_support_source_max_age_seconds)
+    ):
+        raise ValueError(
+            "Current verified service and independently enabled email replies required"
+        )
+    permission = db.scalar(
+        select(EmailPreference).where(
+            EmailPreference.customer_id == account.id,
+            EmailPreference.purpose == "support",
+            EmailPreference.granted.is_(True),
+            EmailPreference.contact_hash == identity(account.email),
+        )
+    )
     if not permission or db.get(EmailSuppression, identity(account.email)):
         raise ValueError("Separate verified support email permission required")
     return cfg.email_provider, account.email
@@ -329,7 +365,10 @@ def classify(message):
         return "Wi-Fi problems"
     if any(x in value for x in ["slow", "crawling", "buffering"]):
         return "Slow speeds"
-    if any(x in value for x in ["disconnect", "intermittent", "dropping", "cuts out", "cutting out"]):
+    if any(
+        x in value
+        for x in ["disconnect", "intermittent", "dropping", "cuts out", "cutting out"]
+    ):
         return "Connection keeps dropping"
     return "No internet"
 
@@ -614,6 +653,11 @@ def process_inbound(db):
                 human=is_human or topic == "Billing",
                 answer=answer_for(body),
                 confirm_ticket=confirm,
+                ticket_feedback="confirmed"
+                if body.upper() == "CONFIRM RESOLUTION"
+                else "unresolved"
+                if body.upper() == "REOPEN TICKET"
+                else "none",
             )
             # Same canonical engine event; no second support implementation.
             db.add(

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "version": "129.3.0",
-  "sha256": "c71621b5b4108a9f994e4983e628ecb893998893a5797c1bb601ff21cb3c1f89",
+  "sha256": "51746f9ac5871318892099cb68819c1264604c978e55827b0f84d5cb2d66ba70",
   "members": [
     {
       "path": "assets/editor.js",
@@ -17,7 +17,7 @@
     },
     {
       "path": "nwo-customer-signup.php",
-      "sha256": "34317f1f25ac520db984723a194df4153426a3a3ed93a0ff68943bc7b017cf2d"
+      "sha256": "aeac4858d85913a6fc2d3add5e888f291495884acd8123bec20ceb1d9d5b7823"
     },
     {
       "path": "readme.txt",

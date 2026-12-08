@@ -98,7 +98,7 @@
     {
       "id": "Staff SMS/email notifications",
       "status": "BLOCKED",
-      "requirement": "Independent staff recipient/purpose mappings required; do not invent employees as customers or infer consent. Sanitized native Slack drafts use existing approval infrastructure."
+      "requirement": "Canonical review-only drafts are prepared and generic submission is blocked. Native staff SMS/email submission remains unsupported until an independently reviewed staff recipient/purpose contract extends the existing customer/prospect model; verified contacts and authorization are required. Never create fake customer recipients."
     },
     {
       "id": "Physical off-site recovery",

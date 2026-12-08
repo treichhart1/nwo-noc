@@ -53,6 +53,7 @@ class SupportConfig(BaseModel):
     business_end_hour: int = Field(default=17, ge=1, le=24)
     after_hours: Literal["approved_guidance", "human_review"] = "human_review"
     schedule_enabled: bool = False
+    after_hours_incident_review: bool = False
     weekly_hours: dict[Literal["0", "1", "2", "3", "4", "5", "6"], ServiceHours] = (
         Field(default_factory=lambda: {str(i): ServiceHours() for i in range(5)})
     )

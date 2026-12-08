@@ -43,7 +43,11 @@ def compare(control, support):
         ]:
             rounds = source["rounds"]
             times = [r["elapsed_seconds"] for r in rounds]
-            if len(rounds) != 6 or source["samples_and_unique_receipts"] != 6000:
+            if (
+                len(rounds) != 6
+                or source["samples_and_unique_receipts"] != 6000
+                or source["total_retained_samples_and_receipts"] != depth * 1000 + 6000
+            ):
                 raise ValueError("Missing samples, receipts or rounds")
             result[name] = {
                 "minimum_seconds": min(times),

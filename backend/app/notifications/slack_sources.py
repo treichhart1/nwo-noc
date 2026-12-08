@@ -102,7 +102,7 @@ def snapshot(db, kind, identifier, now=None):
         from app.customer_support.models import Ticket
         from app.customer_support.channels import policy as support_policy
         from app.signup import crypto
-        row = db.scalar(select(Ticket).where(Ticket.reference == str(identifier), Ticket.closed_at.is_(None)))
+        row = db.scalar(select(Ticket).where(Ticket.reference == str(identifier), Ticket.closed_at.is_(None), Ticket.status.notin_(['resolved','closed'])))
         if row and row.wrapped_key:
             data = crypto.unseal(row, row.pii_ciphertext)
             overdue = utc(row.created_at) < now - timedelta(hours=support_policy(db)[1].overdue_hours)
@@ -113,8 +113,8 @@ def snapshot(db, kind, identifier, now=None):
     elif kind == "support_conversation":
         from app.customer_support.models import Conversation
         row = db.get(Conversation, str(identifier))
-        if row and row.state != 'closed' and (row.verification_attempts >= 5 or row.state in {'human_required','human_requested'}):
-            base['event'] = 'support_verification_failed' if row.verification_attempts >= 5 else 'support_human_requested'
+        if row and row.state != 'closed' and ((row.verification_attempts >= 5 and not row.verified_at) or row.state in {'human_required','human_requested'}):
+            base['event'] = 'support_verification_failed' if row.verification_attempts >= 5 and not row.verified_at else 'support_human_requested'
             version = [row.control_revision, row.state, row.verification_attempts]; started = row.created_at
         else: row = None
     elif kind == "support_delivery":
@@ -122,13 +122,13 @@ def snapshot(db, kind, identifier, now=None):
         from app.notifications.models import NotificationDelivery
         row = db.get(NotificationDelivery, int(identifier))
         if row and db.get(SupportEnvelope, row.id) and row.state in {'failed','dead_letter','reconciliation_required'}:
-            base['event'] = 'support_delivery_failed'; version = [row.id, row.state]; started = db.get(NotificationPlan,row.plan_id).created_at
+            base['event'] = 'support_delivery_failed'; base['confidence']='Recorded submission state: '+row.state+'; provider acceptance or final delivery may remain unknown'; version = [row.id, row.state]; started = db.get(NotificationPlan,row.plan_id).created_at
         else: row = None
     elif kind == "support_abuse":
         from app.customer_support.channel_models import SupportInbound
         row = db.get(SupportInbound,str(identifier))
         if row and row.outcome == 'rate_limited':
-            base['event'] = 'support_abuse'; version = [row.event_key,row.outcome]; started = row.processed_at
+            base['event'] = 'support_abuse'; base['confidence']='Recorded rate-limit restriction; malicious intent is not established'; version = [row.event_key,row.outcome]; started = row.processed_at
         else: row = None
     elif kind == "cancellation":
         from app.retention.models import Case, CaseService, Policy

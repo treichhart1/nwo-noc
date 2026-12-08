@@ -146,9 +146,17 @@ def check(db, e, *, fixture=False, reserved=False):
     else:
         if e.purpose != "verification":
             from .channels import email_followup_destination
+
             provider, destination = email_followup_destination(db, c)
-            if e.purpose != 'human' or provider != e.provider or destination != data['destination'] or 'support' not in p.config.get('purposes', []):
-                raise ValueError("Explicit support email permission and reviewed human reply required")
+            if (
+                e.purpose != "human"
+                or provider != e.provider
+                or destination != data["destination"]
+                or "support" not in p.config.get("purposes", [])
+            ):
+                raise ValueError(
+                    "Explicit support email permission and reviewed human reply required"
+                )
         if db.get(EmailSuppression, email.identity(data["destination"])):
             raise ValueError("Email suppression")
         if email.identity(data["destination"]) not in p.config.get(
@@ -234,6 +242,20 @@ def check(db, e, *, fixture=False, reserved=False):
         ):
             raise ValueError("Registered service or support destination changed")
     if e.purpose == "human":
+        if data.get("ticket_reference"):
+            from .models import Ticket
+
+            ticket = db.scalar(
+                select(Ticket).where(
+                    Ticket.reference == data["ticket_reference"],
+                    Ticket.service_id == c.service_id,
+                    Ticket.customer_id == c.customer_id,
+                )
+            )
+            if not ticket or ticket.revision != data.get("ticket_revision"):
+                raise ValueError(
+                    "Ticket source changed; independently review follow-up again"
+                )
         reviewer = (
             db.get(User, plan.evidence.get("reviewed_by"))
             if plan.evidence.get("reviewed_by")
@@ -251,7 +273,8 @@ def check(db, e, *, fixture=False, reserved=False):
             )
             or plan.evidence.get("review_fingerprint")
             != __import__("app.signup.crypto", fromlist=["digest"]).digest(
-                "support_manual", c.id + ":" + data["body"]
+                "support_manual" if sms_channel else "support_manual_email",
+                c.id + ":" + data["body"],
             )
         ):
             raise ValueError("Human ownership or exact-message approval changed")

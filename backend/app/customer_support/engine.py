@@ -234,8 +234,13 @@ def process_locked(db, c, at, *, provider=None, language_provider=None):
         body = Message.model_validate(crypto.unseal(c, event.ciphertext))
         history = crypto.unseal(c, c.pii_ciphertext)
         allowed = False
+        from .availability import ai_window_allowed
+        from .channel_models import SupportInbound
+        inbound_event = db.get(SupportInbound, event.request_key)
+        ai_available = ai_window_allowed(db, at, sms=bool(inbound_event))
         if (
             settings.customer_support_ai_enabled
+            and ai_available
             and settings.customer_support_ai_provider == "local_ollama"
             and not c.takeover
             and not body.human
@@ -274,6 +279,7 @@ def process_locked(db, c, at, *, provider=None, language_provider=None):
             and not body.human
             and not body.confirm_ticket
             and body.ticket_feedback == "none"
+            and ai_available
             and c.state not in {"human_requested", "human_required"}
         ):
             answer = rewrite(db, answer, provider=language_provider)
@@ -317,7 +323,7 @@ def process_locked(db, c, at, *, provider=None, language_provider=None):
         # Reply only to the authenticated channel of this event; web events never authorize SMS.
         from .channel_models import SupportInbound, SupportBinding
 
-        inbound = db.get(SupportInbound, event.request_key)
+        inbound = inbound_event
         if inbound and not c.takeover:
             from .channels import policy, enqueue, unlock
             from zoneinfo import ZoneInfo
