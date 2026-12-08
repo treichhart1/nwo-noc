@@ -30,3 +30,9 @@ The original strict18/60 commands are unchanged. Additional mature and120-round 
 ## Final evidence
 
 The exact final-source push/PR ledger records complete strict,mature control/enabled and120-round outputs,all failures,integrity counts,resource profiles and artifact links. Sequential paired trials share source,image,resource,durability and retained-depth contracts but are not randomized causal proof. The qualified six-hour requirement remains BLOCKED and production remains NO-GO.
+
+## Executed local controller validation
+
+Seven focused protocol/comparison/fingerprint checks passed. A separate actual-container wiring diagnostic used the rebuilt backend,real disposable PostgreSQL,original resource limits and one1000-device depth0 profile:6000samples/unique receipts,9verified retained support inputs,9simulated submissions,0errors,0connections checked out after final read,maximum support RSS135696KiB. Actual six round durations were14.209,13.488,15.625,14.789,14.536,14.633seconds. The15.625-second observation is retained,not discarded. This was a wiring diagnostic,not standard18/sustained60 or full mature acceptance. The five-depth controller correctly returned incomplete-profile failure for the intentional one-profile probe. Full raw local evidence is retained separately and final CI must execute all five real depths.
+
+The current backend static audit retained77reviewed findings,0new/unreviewed and0HIGH findings; no security allowlist changed. Original production frequency/session limits remain unchanged. Actual final push/PR may still fail strict performance; no no-op retry or favorable-run selection is authorized by this correction.
