@@ -10,7 +10,7 @@ from cryptography.fernet import Fernet
 ROOT=Path(__file__).resolve().parents[2]
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--isolated-synthetic',action='store_true',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--phase03',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--isolated-synthetic',action='store_true',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--phase03',action='store_true');p.add_argument('--phase04',action='store_true');a=p.parse_args();a.phase03=a.phase03 or a.phase04
     base=make_url(os.environ['SUPPORT_INTEGRATION_DB_URL'])
     if base.host not in {'localhost','127.0.0.1'}:raise ValueError('Loopback disposable PostgreSQL controller required')
     a.output.mkdir(parents=True,exist_ok=True)
@@ -39,6 +39,7 @@ def main():
         private=create_engine(target,hide_parameters=True)
         with Session(private) as db:
             db.add(User(username='admin',email='admin@example.invalid',password_hash=hash_password(env['ADMIN_PASSWORD']),role='admin'))
+            if a.phase04:db.add(User(username='synthetic-technician',email='technician@example.invalid',password_hash=hash_password(env['ADMIN_PASSWORD']),role='technician'))
             services=[]
             for i in range(3 if a.phase03 else 2):
                 s=Site(name=['Synthetic Bowling Green POP','Synthetic Defiance POP','Synthetic Napoleon POP'][i]);db.add(s);db.flush()
@@ -95,7 +96,7 @@ def main():
         with private.begin() as c:
             c.execute(text('GRANT USAGE ON SCHEMA public TO "'+role+'"'))
             c.execute(text('GRANT SELECT,INSERT,UPDATE ON signup_public_budgets TO "'+role+'"'))
-            for fn in ['noc_support_start(text,text,text,text)','noc_support_handoff(text,text,text)','noc_support_request_code(text,text)','noc_support_session(text)','noc_support_verify(text,text)','noc_support_message(text,text,text,text)','noc_support_submit(text,text,text,text,text)']:
+            for fn in ['noc_support_public_options()','noc_support_start(text,text,text,text)','noc_support_handoff(text,text,text)','noc_support_request_code(text,text)','noc_support_session(text)','noc_support_verify(text,text)','noc_support_message(text,text,text,text)','noc_support_submit(text,text,text,text,text)']:
                 c.execute(text('GRANT EXECUTE ON FUNCTION public.'+fn+' TO "'+role+'"'))
         def launch(args,extra=None):
             log=open(runtime/f'process-{len(processes)}.log','w');logs.append(log)
@@ -134,7 +135,7 @@ def main():
                 except OSError:pass
                 time.sleep(.2)
             else:raise RuntimeError('Synthetic application startup failed; private logs retained locally')
-        subprocess.run(['node',str(ROOT/('frontend/tests/support03-acceptance.mjs' if a.phase03 else 'frontend/tests/support-acceptance.mjs'))],cwd=ROOT/'frontend',env={**os.environ,'SUPPORT_PREVIEW_OUTPUT':str(a.output.resolve()),'SUPPORT_FIXTURE_PASSWORD':env['ADMIN_PASSWORD'],'SUPPORT_FIXTURE_SERVICES':json.dumps(services),'SUPPORT_FIXTURE_CODES_FILE':str(runtime/'fixture-delivery.json')},check=True)
+        subprocess.run(['node',str(ROOT/('frontend/tests/support04-acceptance.mjs' if a.phase04 else 'frontend/tests/support03-acceptance.mjs' if a.phase03 else 'frontend/tests/support-acceptance.mjs'))],cwd=ROOT/'frontend',env={**os.environ,'SUPPORT_PREVIEW_OUTPUT':str(a.output.resolve()),'SUPPORT_FIXTURE_PASSWORD':env['ADMIN_PASSWORD'],'SUPPORT_FIXTURE_SERVICES':json.dumps(services),'SUPPORT_FIXTURE_CODES_FILE':str(runtime/'fixture-delivery.json')},check=True)
     finally:
         if 'capture_stop' in locals(): capture_stop.set()
         for s in servers:s.shutdown();s.server_close()

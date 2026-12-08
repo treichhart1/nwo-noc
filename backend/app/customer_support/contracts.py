@@ -64,3 +64,23 @@ class Message(BaseModel):
     ] = "not_answered"
     human: bool = False
     confirm_ticket: bool = False
+    ticket_feedback: Literal["none", "confirmed", "unresolved"] = "none"
+    satisfaction: int | None = Field(default=None, ge=1, le=5)
+
+    @model_validator(mode="after")
+    def feedback_scope(self):
+        if self.satisfaction is not None and self.ticket_feedback != "confirmed":
+            raise ValueError(
+                "Optional satisfaction requires explicit resolution confirmation"
+            )
+        if self.confirm_ticket and self.ticket_feedback != "none":
+            raise ValueError("Review one ticket action per message")
+        return self
+
+    def fingerprint_payload(self):
+        value = self.model_dump(mode="json")
+        if self.ticket_feedback == "none" and self.satisfaction is None:
+            # Exact pre-0042 identity for safe replay of an old queued web request.
+            value.pop("ticket_feedback")
+            value.pop("satisfaction")
+        return value

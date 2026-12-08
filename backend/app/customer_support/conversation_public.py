@@ -177,7 +177,7 @@ def message(body: Message, request: Request, db=Depends(get_db)):
                 "cipher": sealed,
                 "digest": crypto.digest(
                     "support_message",
-                    json.dumps(body.model_dump(mode="json"), sort_keys=True),
+                    json.dumps(body.fingerprint_payload(), sort_keys=True),
                 ),
             },
         )

@@ -4,6 +4,21 @@ from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.customers.contracts import e164
+from datetime import date
+
+
+class ServiceHours(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    start: int = Field(default=8, ge=0, le=23)
+    end: int = Field(default=17, ge=1, le=24)
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.start >= self.end:
+            raise ValueError(
+                "Hours must be ordered; overnight shifts require separate days"
+            )
+        return self
 
 
 class SupportConfig(BaseModel):
@@ -17,6 +32,7 @@ class SupportConfig(BaseModel):
     automatic_verification: bool = False
     email_provider: Literal["sendgrid", "smtp"] = "sendgrid"
     sms_replies: bool = False
+    email_replies: bool = False
     ai_enabled: bool = False
     ai_provider: Literal["disabled", "local_ollama", "openai"] = "disabled"
     ai_model: str = Field(
@@ -36,6 +52,23 @@ class SupportConfig(BaseModel):
     business_start_hour: int = Field(default=8, ge=0, le=23)
     business_end_hour: int = Field(default=17, ge=1, le=24)
     after_hours: Literal["approved_guidance", "human_review"] = "human_review"
+    schedule_enabled: bool = False
+    after_hours_incident_review: bool = False
+    weekly_hours: dict[Literal["0", "1", "2", "3", "4", "5", "6"], ServiceHours] = (
+        Field(default_factory=lambda: {str(i): ServiceHours() for i in range(5)})
+    )
+    holidays: list[date] = Field(default_factory=list, max_length=100)
+    after_hours_message: str = Field(
+        default="Your request is retained for staff review. No response time is promised.",
+        min_length=10,
+        max_length=320,
+    )
+    emergency_instructions: str = Field(
+        default="For an immediate safety emergency, contact the appropriate emergency service. Support cannot dispatch emergency services.",
+        min_length=10,
+        max_length=320,
+    )
+    overdue_hours: int = Field(default=24, ge=1, le=168)
     support_contact: str = Field(
         default="Contact the office through your established support channel.",
         max_length=160,
@@ -43,6 +76,10 @@ class SupportConfig(BaseModel):
 
     @model_validator(mode="after")
     def valid(self):
+        from .natural import approved_text
+
+        approved_text(self.after_hours_message)
+        approved_text(self.emergency_instructions)
         if any(not e164(n) for n in self.numbers.values()):
             raise ValueError("Support numbers must be E.164")
         if self.business_start_hour >= self.business_end_hour:

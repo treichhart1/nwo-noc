@@ -54,8 +54,56 @@ def verified_longrun_source(backend, *, full_clean=True):
             'verified_backend_source':True,'backend_source_sha256':actual}
 
 
+def start_support(database, backend, network, prefix, depth=None):
+    if depth is not None and depth not in (0,60,100,1000,2000):raise ValueError('Unsupported support experiment')
+    suffix='' if depth is None else '_'+str(depth)
+    name=prefix+'-support'+suffix
+    dbname='noc_support_load'+suffix
+    command(['docker','exec',database,'psql','-U','synthetic','-d','nwo_noc','-c','CREATE DATABASE '+dbname])
+    try:
+        command(['docker','run','-d','--name',name,'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
+            '--cpus','0.25','--memory','256m','--pids-limit','64','--tmpfs','/tmp:rw,noexec,nosuid,size=16m',
+            '-e','DATABASE_URL=postgresql+psycopg://synthetic:synthetic-ci-only@db:5432/'+dbname,
+            '-e','SECRET_KEY=synthetic-support-load-only-key','-e','ADMIN_PASSWORD=synthetic-fixture-only',
+            '-e','APP_ENV=staging','-e','OFFLINE_MODE=true','-e','SYNTHETIC_MONITORING_ENABLED=true','-e','CUSTOMER_SUPPORT_DELIVERY_FIXTURE=true',
+            *(['-e','NOC_SUPPORT_LOAD_REQUIRE_VERIFIED=1'] if depth is not None else []),
+            '--entrypoint','python',backend,'-m','app.customer_support.load_fixture'])
+        import time
+        for _ in range(90):
+            logs=command(['docker','logs',name],check=False).stdout
+            if any(json.loads(line).get('support_load_ready') for line in logs.splitlines() if line.startswith('{')):return name
+            if command(['docker','inspect','--format','{{.State.Running}}',name],check=False).stdout.strip()!='true':break
+            time.sleep(1)
+        raise RuntimeError('Isolated support readiness failed')
+    except Exception:
+        command(['docker','rm','-f',name],check=False)
+        raise
+
+
+def finish_support(name):
+    command(['docker','stop','--time','20',name],check=False)
+    logs=command(['docker','logs',name],check=False).stdout
+    complete=[json.loads(line) for line in logs.splitlines() if line.startswith('{') and json.loads(line).get('support_load_complete')]
+    command(['docker','rm',name],check=False)
+    return complete[-1] if complete else {'status':'FAIL','reason':'No complete support evidence; process interruption or startup failure'}
+
+
+def summarize_support_windows(windows):
+    rows=[x['result'] for x in windows]
+    valid=[x['depth'] for x in windows]==[0,60,100,1000,2000]
+    for row in rows:
+        valid=valid and row.get('status')=='PASS' and row.get('verified_workload_required') and row.get('inbound_outcomes')=={'message_retained':row.get('requests')}
+    return {'status':'PASS' if valid else 'FAIL','support_load_complete':bool(valid),
+            'requests':sum(x.get('requests',0) for x in rows),
+            'inbound_records':sum(x.get('inbound_records',0) for x in rows),
+            'attempts':sum(x.get('attempts',0) for x in rows),
+            'errors':sum(x.get('errors',0) for x in rows),
+            'maximum_rss_kib':max((x.get('maximum_rss_kib',0) for x in rows),default=0),
+            'scope':'Five independent original20-peer/200-per-hour fixtures, active only during the six timed rounds AFTER each retained-history seed. No long-lived verification or rate-limit bypass. Every support DB retained until final disposable cleanup.'}
+
+
 def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False):
-    if support_load and (stack_profile or extended or mature or longrun):raise ValueError('Support load is a separate acceptance condition, not a diagnostic override')
+    if support_load and (stack_profile or extended or longrun):raise ValueError('Support load is supported only for original acceptance or separately labelled mature paired diagnostics')
     support_owned=False
     support_name=None
     if mature and (soak or stack_profile or extended or longrun):
@@ -121,28 +169,15 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             time.sleep(1)
         else: raise RuntimeError('Disposable PostgreSQL unavailable')
         if support_load:
-            command(['docker','exec',database,'psql','-U','synthetic','-d','nwo_noc','-c','CREATE DATABASE noc_support_load'])
-            support_name=prefix+'-support'
-            command(['docker','run','-d','--name',support_name,'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
-                '--cpus','0.25','--memory','256m','--pids-limit','64','--tmpfs','/tmp:rw,noexec,nosuid,size=16m',
-                '-e','DATABASE_URL=postgresql+psycopg://synthetic:synthetic-ci-only@db:5432/noc_support_load',
-                '-e','SECRET_KEY=synthetic-support-load-only-key','-e','ADMIN_PASSWORD=synthetic-fixture-only',
-                '-e','APP_ENV=staging','-e','OFFLINE_MODE=true','-e','SYNTHETIC_MONITORING_ENABLED=true','-e','CUSTOMER_SUPPORT_DELIVERY_FIXTURE=true',
-                '--entrypoint','python',backend,'-m','app.customer_support.load_fixture'])
-            support_owned=True
-            for _ in range(90):
-                logs=command(['docker','logs',support_name],check=False).stdout
-                if any(json.loads(line).get('support_load_ready') for line in logs.splitlines() if line.startswith('{')):break
-                state=command(['docker','inspect','--format','{{.State.Running}}',support_name],check=False).stdout.strip()
-                if state!='true':raise RuntimeError('Isolated support load failed before monitoring began')
-                time.sleep(1)
-            else:raise RuntimeError('Isolated support readiness timed out')
             report['support_load_limits']={'cpus':0.25,'memory_mib':256,'interval_seconds':10,'provider_concurrency':1,'ai_concurrency':1,'database_pool_size':1,'ai_budget_reservation_connections':1}
+            if not mature:
+                support_name=start_support(database,backend,network,prefix)
+                support_owned=True
         report['postgres_settings']=command(['docker','exec',database,'psql','-U','synthetic','-d','nwo_noc','-A','-t','-c',"SELECT name||'='||setting FROM pg_settings WHERE name IN('fsync','synchronous_commit','shared_buffers','max_connections','full_page_writes') ORDER BY name"]).stdout.splitlines()
         for repeat in (range(1,2) if soak or stack_profile or mature else range(1,4)):
             observation = {'repeat':repeat,'before':database_evidence(database)}
             report['database_observations'].append(observation)
-            result=command(['docker','run','--rm',*(['--name',prefix+'-poller'] if soak or mature else []),'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
+            arguments=['docker','run','--rm',*(['--name',prefix+'-poller'] if soak or mature else []),'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
                 '--cpus','2','--memory','768m','--tmpfs','/tmp:rw,noexec,nosuid,size=128m',
                 '--mount',f'type=volume,src={spool_volume},dst=/var/lib/nwo-noc/monitoring',
                 '-e','NOC_BENCHMARK_SPOOL_ROOT=/var/lib/nwo-noc/monitoring',
@@ -150,7 +185,22 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 '-e','DATABASE_URL=postgresql+psycopg://synthetic:synthetic-ci-only@db:5432/nwo_noc',
                 '-e','APP_ENV=staging','-e','OFFLINE_MODE=true','-e','SYNTHETIC_MONITORING_ENABLED=true','-e','RF_SCHEDULER_ENABLED=true',
                 *(['-e','NOC_MONITORING_STACK_PROFILE=1'] if stack_profile else []),
-                '--entrypoint','python',backend,'-m','app.monitoring_longrun' if longrun else 'app.monitoring_mature' if mature else 'app.monitoring_extended' if extended else 'app.monitoring_soak' if soak else 'app.monitoring_benchmark'],check=False,timeout=27000 if longrun else 7200 if mature else 4200 if extended else 2400 if soak else 1200)
+                '--entrypoint','python',backend,'-m','app.monitoring_longrun' if longrun else 'app.monitoring_mature' if mature else 'app.monitoring_extended' if extended else 'app.monitoring_soak' if soak else 'app.monitoring_benchmark']
+            if mature and support_load:
+                import sys
+                sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+                from support.mature_stream import stream as stream_mature
+                windows=[]
+                report['support_load_profiles']=windows
+                def begin(depth):return start_support(database,backend,network,prefix,depth)
+                def finish(depth,name):windows.append({'depth':depth,'result':finish_support(name)})
+                arguments[2:2]=['-i']
+                entry=arguments.index('--entrypoint')
+                arguments[entry:entry]=['-e','NOC_MATURE_SUPPORT_COORDINATION=1']
+                result=stream_mature(arguments,begin,finish,timeout=7200)
+                report['support_load']=summarize_support_windows(windows)
+            else:
+                result=command(arguments,check=False,timeout=27000 if longrun else 7200 if mature else 4200 if extended else 2400 if soak else 1200)
             observation['after'] = database_evidence(database)
             rows=[json.loads(l) for l in result.stdout.splitlines() if l.startswith('{')]
             records.extend({'repeat':repeat,**row} for row in rows)
@@ -182,12 +232,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             report['scope']='Diagnostic stack sampling execution only; not performance acceptance. Same per-round workload/resources; one diagnostic repeat.'
     finally:
         if support_owned:
-            command(['docker','stop','--time','20',support_name],check=False)
-            logs=command(['docker','logs',support_name],check=False).stdout
-            rows=[json.loads(line) for line in logs.splitlines() if line.startswith('{')]
-            complete=[row for row in rows if row.get('support_load_complete')]
-            report['support_load']=complete[-1] if complete else {'status':'FAIL','reason':'No complete support evidence; process interruption or startup failure'}
-            command(['docker','rm',support_name],check=False)
+            report['support_load']=finish_support(support_name)
         if (soak or mature) and owned_network:
             command(['docker','rm','-f',prefix+'-poller'],check=False)
         if (soak or mature) and owned_spool:
@@ -307,7 +352,7 @@ def main(argv=None):
     p.add_argument('--extended-diagnostic',action='store_true',help='Separate120-round60-minute diagnostic; never an acceptance substitute')
     p.add_argument('--support-load',action='store_true',help='Additional bounded synthetic support worker on the same durable PostgreSQL instance; original monitoring profile unchanged')
     a=p.parse_args(argv)
-    if a.support_load and (a.diagnostic_stacks or a.extended_diagnostic or a.mature_diagnostic or a.six_hour_diagnostic):p.error('Support load is an acceptance condition only')
+    if a.support_load and (a.diagnostic_stacks or a.extended_diagnostic or a.six_hour_diagnostic):p.error('Support load is supported only for original acceptance or mature paired diagnostics')
     if (a.mature_diagnostic or a.six_hour_diagnostic) and (a.require_target or a.soak or a.diagnostic_stacks or a.extended_diagnostic or (a.mature_diagnostic and a.six_hour_diagnostic)):
         p.error('Choose one separate diagnostic; never combine with acceptance')
     if a.extended_diagnostic and (a.require_target or a.soak or a.diagnostic_stacks):

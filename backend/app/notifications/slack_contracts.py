@@ -6,6 +6,7 @@ from app.customers.contracts import SafeModel
 from app.notifications.slack_transport import CHANNEL
 
 EVENTS = {
+    "support_unresolved", "support_human_requested", "support_verification_failed", "support_delivery_failed", "support_high_priority", "support_related_outage", "support_overdue", "support_abuse",
     "compliance_deadline",
     "cancellation_request", "retention_review", "equipment_return_overdue", "cancellation_unresolved", "tower_churn",
     "core_outage",
@@ -106,6 +107,7 @@ class SlackCredentials(SafeModel):
 
 class SlackSourceRequest(SafeModel):
     kind: Literal[
+        "support_ticket", "support_conversation", "support_delivery", "support_abuse",
         "cancellation",
         "incident",
         "monitoring",

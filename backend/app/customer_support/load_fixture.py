@@ -4,7 +4,7 @@ Separate synthetic database on the SAME resource-limited durable PG instance.
 No provider socket, model server, production customer or monitoring table edits.
 """
 
-import json, signal, threading, time, secrets, tempfile
+import json, signal, threading, time, secrets, tempfile, os
 from pathlib import Path
 from datetime import timedelta
 from uuid import uuid4
@@ -47,7 +47,15 @@ def main():
     if (
         not isolated()
         or not settings.customer_support_delivery_fixture
-        or not settings.database_url.endswith("/noc_support_load")
+        or settings.database_url.rsplit("/", 1)[-1]
+        not in {
+            "noc_support_load",
+            "noc_support_load_0",
+            "noc_support_load_60",
+            "noc_support_load_100",
+            "noc_support_load_1000",
+            "noc_support_load_2000",
+        }
     ):
         raise SystemExit("Explicit separate isolated support fixture database required")
     root = Path(tempfile.mkdtemp(prefix="support-load-"))
@@ -308,16 +316,32 @@ def main():
         }
         inbound = db.scalar(select(func.count()).select_from(SupportInbound))
         attempts = db.scalar(select(func.count()).select_from(NotificationAttempt))
+        outcomes = dict(
+            db.execute(
+                select(SupportInbound.outcome, func.count()).group_by(
+                    SupportInbound.outcome
+                )
+            ).all()
+        )
+        require_verified = os.environ.get("NOC_SUPPORT_LOAD_REQUIRE_VERIFIED") == "1"
         checked_out = database.pool.checkedout()
     result = {
         "support_load_complete": True,
         "elapsed_seconds": round(time.monotonic() - started, 3),
         "requests": requests,
+        "inbound_outcomes": outcomes,
+        "verified_workload_required": require_verified,
         "inbound_records": inbound,
         "attempts": attempts,
         "states": states,
         "errors": errors,
         "connections_checked_out_during_final_read": checked_out,
+        "cpu_user_seconds": __import__("resource")
+        .getrusage(__import__("resource").RUSAGE_SELF)
+        .ru_utime,
+        "cpu_system_seconds": __import__("resource")
+        .getrusage(__import__("resource").RUSAGE_SELF)
+        .ru_stime,
         "maximum_rss_kib": __import__("resource")
         .getrusage(__import__("resource").RUSAGE_SELF)
         .ru_maxrss,
@@ -329,6 +353,7 @@ def main():
         and states.get("simulated") == requests
         and inbound == requests
         and attempts == requests
+        and (not require_verified or outcomes == {"message_retained": requests})
         else "FAIL",
         "scope": "Synthetic fixture; same durable PostgreSQL CPU/RAM/storage as monitoring; separate support database; no live AI/provider capacity certification",
     }

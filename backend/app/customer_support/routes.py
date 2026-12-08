@@ -42,34 +42,26 @@ def tickets(
 
 @router.post("/tickets/{reference}/close")
 def close(reference: str, db=Depends(get_db), user=Depends(customer_operator)):
-    closed = db.scalar(
-        text("""
-        UPDATE customer_support_tickets SET closed_at = COALESCE(closed_at, now())
-        WHERE reference = :ref RETURNING closed_at
-    """),
-        {"ref": reference},
-    )
-    if closed is None:
-        raise HTTPException(404, "Ticket not found")
-    from app.models.entities import AuditLog
+    from . import workspace
 
-    db.execute(
-        text(
-            "UPDATE customer_support_tickets SET status='closed' WHERE reference=:ref"
+    row = workspace.scope(db, reference, user, lock=True)
+    if row.closed_at:
+        return {"closed_at": row.closed_at}
+    workspace.review(
+        db,
+        row,
+        workspace.Review(
+            revision=row.revision,
+            status="closed",
+            priority=row.priority,
+            assigned_to=row.assigned_to,
+            note="Operator reviewed closure through the preserved ticket API",
+            resolution_category="administrative",
         ),
-        {"ref": reference},
-    )
-    db.add(
-        AuditLog(
-            user_id=user.id,
-            action="support.ticket_closed",
-            entity_type="customer_support_ticket",
-            entity_id=reference,
-            details={},
-        )
+        user,
     )
     db.commit()
-    return {"closed_at": closed}
+    return {"closed_at": row.closed_at}
 
 
 # Conversations reuse canonical tickets and assignment scope.
@@ -105,6 +97,7 @@ class HumanReply(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     text: str = Field(min_length=1, max_length=2000)
     send_sms: bool = False
+    send_email: bool = False
     review_fingerprint: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
@@ -325,7 +318,9 @@ def human_reply(
         raise HTTPException(
             409, "Verified active conversation and human takeover required"
         )
-    if body.send_sms:
+    if body.send_sms and body.send_email:
+        raise HTTPException(422, "Review one independent delivery channel at a time")
+    if body.send_sms or body.send_email:
         from .natural import approved_text
 
         try:
@@ -338,19 +333,43 @@ def human_reply(
         binding = db.scalar(
             select(SupportBinding).where(SupportBinding.conversation_id == c.id)
         )
-        expected = crypto.digest("support_manual", c.id + ":" + body.text)
-        if not binding or body.review_fingerprint != expected or len(body.text) > 640:
-            raise HTTPException(409, "Exact SMS preview and channel approval required")
-        did = enqueue(
-            db,
-            c,
-            source_key="staff:" + str(uuid4()),
-            purpose="human",
-            provider=binding.provider,
-            destination=unlock(binding.ciphertext)["peer"],
-            number=binding.number,
-            body=body.text,
+        expected = crypto.digest(
+            "support_manual_email" if body.send_email else "support_manual",
+            c.id + ":" + body.text,
         )
+        if (
+            (body.send_sms and not binding)
+            or body.review_fingerprint != expected
+            or len(body.text) > 640
+        ):
+            raise HTTPException(
+                409, "Exact message preview and independent channel approval required"
+            )
+        if body.send_email:
+            try:
+                provider, destination = channels.email_followup_destination(db, c)
+            except ValueError:
+                raise HTTPException(
+                    409, "Verified support email permission unavailable"
+                ) from None
+        else:
+            provider, destination = binding.provider, unlock(binding.ciphertext)["peer"]
+        try:
+            did = enqueue(
+                db,
+                c,
+                source_key="staff:" + str(uuid4()),
+                purpose="human",
+                provider=provider,
+                destination=destination,
+                number=binding.number if body.send_sms else None,
+                body=body.text,
+            )
+        except (ValueError, OSError):
+            raise HTTPException(
+                409,
+                "Support delivery authorization or source is unavailable; review configuration before retrying",
+            ) from None
         from app.notifications.models import NotificationPlan
 
         plan = db.get(NotificationPlan, db.get(NotificationDelivery, did).plan_id)
@@ -366,6 +385,19 @@ def human_reply(
         {"role": "staff", "text": body.text, "at": now().isoformat()}
     )
     c.pii_ciphertext = crypto.seal(c, data)
+    if c.ticket_reference:
+        from .models import Ticket
+        from sqlalchemy import update
+
+        db.execute(
+            update(Ticket)
+            .where(
+                Ticket.reference == c.ticket_reference,
+                Ticket.service_id == c.service_id,
+                Ticket.first_response_at.is_(None),
+            )
+            .values(first_response_at=now())
+        )
     engine.audit(db, c, "human_reply", user.id)
     db.commit()
     return {"status": "recorded"}
@@ -402,21 +434,23 @@ def review_ticket(
         raise HTTPException(404, "Ticket unavailable")
     if row.closed_at:
         raise HTTPException(409, "Closed ticket history is immutable")
-    payload = crypto.unseal(row, row.pii_ciphertext)
-    payload.setdefault("staff_history", []).append(
-        {
-            "status": body.status,
-            "priority": body.priority,
-            "reason": body.reason,
-            "actor": user.id,
-            "at": now().isoformat(),
-        }
+    from . import workspace
+
+    workspace.review(
+        db,
+        row,
+        workspace.Review(
+            revision=row.revision,
+            status=body.status,
+            priority=body.priority,
+            assigned_to=row.assigned_to,
+            note=body.reason,
+            resolution_category="administrative"
+            if body.status in {"resolved", "closed"}
+            else None,
+        ),
+        user,
     )
-    row.pii_ciphertext = crypto.seal(row, payload)
-    row.status = body.status
-    row.priority = body.priority
-    if body.status == "closed":
-        row.closed_at = now()
     engine.audit(db, c, "ticket_reviewed", user.id)
     db.commit()
     return {"status": row.status, "priority": row.priority}
@@ -524,6 +558,25 @@ def sms_preview(
     }
 
 
+@router.post("/conversations/{ident}/email-preview")
+def email_preview(
+    ident: str, body: HumanReply, db=Depends(get_db), user=Depends(current_user)
+):
+    result = sms_preview(ident, body, db, user)
+    c = scoped(db, ident, user)
+    try:
+        channels.email_followup_destination(db, c)
+    except ValueError:
+        raise HTTPException(
+            409, "Separate verified support email permission required before preview"
+        ) from None
+    return {
+        **result,
+        "channel": "email",
+        "fingerprint": crypto.digest("support_manual_email", c.id + ":" + body.text),
+    }
+
+
 # Private configuration extends Customer Communications, never the public gateway.
 from .channel_contracts import SupportConfig
 from .channel_models import (
@@ -551,10 +604,11 @@ def support_settings(
     response.headers["Cache-Control"] = "no-store"
     row, cfg = channels.policy(db)
     return {
-        "config": cfg.model_dump(),
+        "config": cfg.model_dump(mode="json"),
         "revision": row.revision if row else 0,
         "fingerprint": crypto.digest(
-            "support_config", __import__("json").dumps(cfg.model_dump(), sort_keys=True)
+            "support_config",
+            __import__("json").dumps(cfg.model_dump(mode="json"), sort_keys=True),
         ),
         "authorized": bool(row and row.authorized_revision == row.revision),
         "ai_credential_configured": db.get(NotificationCredential, "support.ai.openai")
@@ -588,10 +642,10 @@ def save_support_settings(
 ):
     row = db.get(SupportPolicy, 1)
     if not row:
-        row = SupportPolicy(id=1, config=body.model_dump(), revision=1)
+        row = SupportPolicy(id=1, config=body.model_dump(mode="json"), revision=1)
         db.add(row)
     else:
-        row.config = body.model_dump()
+        row.config = body.model_dump(mode="json")
         row.revision += 1
     row.authorized_by = None
     row.authorized_revision = None
@@ -633,7 +687,9 @@ def authorize_support(
         or not cfg.enabled
         or cfg.emergency_disabled
         or body.fingerprint
-        != crypto.digest("support_config", json.dumps(cfg.model_dump(), sort_keys=True))
+        != crypto.digest(
+            "support_config", json.dumps(cfg.model_dump(mode="json"), sort_keys=True)
+        )
     ):
         raise HTTPException(
             409,
@@ -662,7 +718,7 @@ def authorize_support(
 def disable_support(db=Depends(get_db), user=Depends(require_admin)):
     row, cfg = channels.policy(db)
     if row:
-        row.config = {**cfg.model_dump(), "emergency_disabled": True}
+        row.config = {**cfg.model_dump(mode="json"), "emergency_disabled": True}
         row.revision += 1
         row.authorized_revision = None
         policy_audit(db, user, "emergency_disabled", revision=row.revision)
@@ -703,9 +759,25 @@ def ai_credential(body: AISecret, db=Depends(get_db), user=Depends(require_admin
 
 class KnowledgeInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    topic: Literal["scope", "wired", "lights", "human", "billing", "resolved"]
+    topic: Literal[
+        "scope",
+        "wired",
+        "lights",
+        "human",
+        "billing",
+        "resolved",
+        "wifi",
+        "slow",
+        "internet",
+        "customer_radio",
+        "contact",
+        "hours",
+        "service_visit",
+        "faq",
+    ]
     text: str = Field(min_length=1, max_length=640)
     source: str = Field(min_length=5, max_length=240)
+    document_id: int | None = Field(default=None, gt=0)
 
 
 @router.get("/settings/knowledge")
@@ -737,7 +809,30 @@ def add_knowledge(
         approved_text(body.text)
     except ValueError:
         raise HTTPException(422, "Unsafe public support text") from None
-    row = SupportKnowledge(**body.model_dump(), approved_by=user.id)
+    values = body.model_dump(exclude={"document_id"})
+    if body.document_id:
+        from app.maintenance_ops.models import Document, Version
+        from app.maintenance_ops.service import trusted_clean
+
+        document = db.get(Document, body.document_id)
+        version = (
+            db.scalar(
+                select(Version).where(
+                    Version.document_id == body.document_id,
+                    Version.number == document.approved_revision,
+                )
+            )
+            if document and not document.deleted_at and document.approved_revision
+            else None
+        )
+        if not version or not trusted_clean(version):
+            raise HTTPException(
+                409, "An approved, scanner-verified document revision is required"
+            )
+        values["source"] = (
+            f"Document {document.id} revision {version.number}: " + body.source[:180]
+        )
+    row = SupportKnowledge(**values, approved_by=user.id)
     db.add(row)
     p = db.get(SupportPolicy, 1)
     if p:
@@ -881,3 +976,7 @@ def policy_audit(db, user, action, **details):
             details=details,
         )
     )
+
+
+# Extend this router, preserving its existing routes and authorization contracts.
+from . import workspace_routes

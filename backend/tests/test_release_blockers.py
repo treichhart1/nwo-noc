@@ -7,7 +7,7 @@ import sys
 from types import SimpleNamespace
 import pytest
 from sqlalchemy import event, select
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from test_rf_postgres_integration import postgres_db
 from app.core.config import settings
 from app.maintenance_ops import storage
@@ -102,7 +102,7 @@ def test_recovery_audit_and_prior_session_revocation(postgres_db,monkeypatch):
     assert verify_password('synthetic-recovery-password',u.password_hash)
     claims={'sub':u.username,'uid':u.id,'jti':'noc116-old','iat':int(entry.created_at.timestamp())-5}
     monkeypatch.setattr(deps,'decode_access_claims',lambda t:claims)
-    request=SimpleNamespace(url=SimpleNamespace(path='/api/auth/me'))
+    request=Request({'type':'http','method':'GET','path':'/api/auth/me','headers':[]})
     with pytest.raises(HTTPException) as exc:deps.current_user(request,'synthetic',db)
     assert exc.value.status_code==401
     claims['iat']=int(entry.created_at.timestamp())+1
