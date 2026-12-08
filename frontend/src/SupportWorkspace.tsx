@@ -7,7 +7,14 @@ const label=(s:string)=>s==='open'?'New':s.replaceAll('_',' ').replace(/^./,v=>v
 const time=(v:string|null)=>v?new Date(v).toLocaleString():'Not recorded';
 export default function SupportWorkspace(){
  const[data,setData]=useState<any>(),[metrics,setMetrics]=useState<any>(),[ticket,setTicket]=useState<any>(),[status,setStatus]=useState(''),[assignment,setAssignment]=useState('all'),[outage,setOutage]=useState(false),[offset,setOffset]=useState(0),[search,setSearch]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[form,setForm]=useState<any>({}),[tab,setTab]=useState('inbox'),[noticeChannel,setNoticeChannel]=useState('slack');
- async function load(){setData(await request(`/workspace?offset=${offset}&assignment=${assignment}&outage=${outage}${status?'&status='+status:''}`));setMetrics(await request('/workspace/analytics'));}
+ async function load(){
+  const workspace=await request(`/workspace?offset=${offset}&assignment=${assignment}&outage=${outage}${status?'&status='+status:''}`);
+  if(!workspace||!['tickets','assignees','conversations','failed_deliveries'].every(key=>Array.isArray(workspace[key])))throw new Error('Support workspace response unavailable. Field inspection work is unaffected.');
+  setData(workspace);
+  const analytics=await request('/workspace/analytics');
+  if(!analytics||!Array.isArray(analytics.by_tower)||!analytics.common_problems||typeof analytics.common_problems!=='object'||Array.isArray(analytics.common_problems))throw new Error('Support analytics response unavailable. Field inspection work is unaffected.');
+  setMetrics(analytics);
+ }
  useEffect(()=>{load().catch(e=>setError(e.message));},[offset,status,assignment,outage]);
  async function act(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();await load();}catch(e){setError(e instanceof Error?e.message:'Support workspace unavailable');}finally{setBusy(false);}}
  async function open(ref:string){const t=await request('/workspace/tickets/'+encodeURIComponent(ref));setTicket(t);setForm({revision:t.revision,status:t.status,priority:t.priority,assigned_to:t.assigned_to,note:'',customer_update:'',resolution_category:t.resolution_category||'other',visit_at:null});}
