@@ -30,6 +30,22 @@ def compare(control, support):
         raise ValueError("Explicit disabled/enabled mature pair required")
     if support.get("support_load", {}).get("status") != "PASS":
         raise ValueError("Support load integrity did not pass")
+    windows = support.get("support_load_profiles", [])
+    if [x.get("depth") for x in windows] != [0, 60, 100, 1000, 2000]:
+        raise ValueError(
+            "All five independently authenticated measurement windows required"
+        )
+    for window in windows:
+        r = window.get("result", {})
+        if (
+            r.get("status") != "PASS"
+            or not r.get("verified_workload_required")
+            or r.get("inbound_outcomes") != {"message_retained": r.get("requests")}
+            or not r.get("requests")
+        ):
+            raise ValueError(
+                "Expired or suppressed support is not a qualified measured workload"
+            )
     c = {r["seed_samples_per_device"]: r for r in control["records"]}
     s = {r["seed_samples_per_device"]: r for r in support["records"]}
     if set(c) != set(s) or set(c) != {0, 60, 100, 1000, 2000}:
@@ -77,6 +93,7 @@ def compare(control, support):
         "limits": control["limits"],
         "support_limits": support["support_load_limits"],
         "support_result": support["support_load"],
+        "support_windows": windows,
         "control_database_observations": control.get("database_observations"),
         "support_database_observations": support.get("database_observations"),
         "profiles": profiles,

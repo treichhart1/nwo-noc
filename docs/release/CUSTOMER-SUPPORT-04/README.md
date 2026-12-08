@@ -60,3 +60,7 @@ The original1000-device/40-POP/eight-thread/pool10/2ms/ext4/2CPU768MiB backend/2
 ## Historical closure upgrade correction
 
 Migration0042 normalizes tickets with an existing authoritative `closed_at` to closed status. Migration0040 originally defaulted pre-status records to open; historical migrations remain unchanged. The real disposable PostgreSQL upgrade regression passed (1 test), preserving original creation/closure timestamps and ciphertext byte for byte, without inventing a resolution timestamp.
+
+## Retained performance investigation
+
+See [PERFORMANCE.md](PERFORMANCE.md) for all current executed failures and the corrected per-depth measurement protocol. A successful final CI result does not erase1031/1026 failures or qualify six-hour operation. Additional diagnostics preserve failed required gates; they do not bypass them.

@@ -645,6 +645,18 @@ def test_matched_comparison_preserves_slow_rounds_and_rejects_unmatched_inputs()
     )
     loaded = copy.deepcopy(base)
     loaded.update(support_load_limits={"cpus": 0.25}, support_load={"status": "PASS"})
+    loaded["support_load_profiles"] = [
+        {
+            "depth": d,
+            "result": {
+                "status": "PASS",
+                "verified_workload_required": True,
+                "requests": 6,
+                "inbound_outcomes": {"message_retained": 6},
+            },
+        }
+        for d in [0, 60, 100, 1000, 2000]
+    ]
     result = module.compare(base, loaded)
     assert result["decision"] == "NO-GO" and result["qualification"] == "NOT TESTED"
     assert result["profiles"][0]["support_enabled"]["rounds_over_15_seconds"] == 1
@@ -660,6 +672,16 @@ def test_matched_comparison_preserves_slow_rounds_and_rejects_unmatched_inputs()
     ]:
         bad = copy.deepcopy(loaded)
         bad[field] = "different"
+        with pytest.raises(ValueError):
+            module.compare(base, bad)
+    for defect in ["missing_window", "expired"]:
+        bad = copy.deepcopy(loaded)
+        if defect == "missing_window":
+            bad["support_load_profiles"].pop()
+        else:
+            bad["support_load_profiles"][0]["result"]["inbound_outcomes"] = {
+                "verification_required": 6
+            }
         with pytest.raises(ValueError):
             module.compare(base, bad)
     bad = copy.deepcopy(loaded)

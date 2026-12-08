@@ -280,6 +280,9 @@ jobs:
           name: nwo-noc-support03-preview
           path: /tmp/nwo-support03-preview
           if-no-files-found: error
+      - name: Validate bounded mature support experiment protocol
+        working-directory: .
+        run: python -m pytest -q tests/test_support_performance_windows.py
       - name: Complete support workspace, technician and customer acceptance
         working-directory: .
         env:
@@ -717,15 +720,15 @@ jobs:
           Path('pilot-performance-evidence/readiness.json').write_text(json.dumps(matrix,indent=2)+'\n')
           PY
       - name: Separate mature retained-history diagnostic, not acceptance
-        if: github.event_name == 'push'
+        if: always() && github.event_name == 'push'
         run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/mature.json --mature-diagnostic --verify-source
       - name: Matched retained-history support-enabled diagnostic, not acceptance
-        if: github.event_name == 'push'
+        if: always() && github.event_name == 'push'
         run: |
           python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/mature-support.json --mature-diagnostic --verify-source --support-load
           python3 scripts/support/performance_comparison.py --control pilot-performance-evidence/mature.json --support pilot-performance-evidence/mature-support.json --output pilot-performance-evidence/support-comparison.json
       - name: Separate extended retained-history diagnostic beyond the accepted soak
-        if: github.event_name == 'push'
+        if: always() && github.event_name == 'push'
         run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/extended.json --extended-diagnostic
       - name: Retain bounded benchmark records including target failures
         if: always()
@@ -824,15 +827,18 @@ jobs:
         with:
           fetch-depth: 0
       - name: Collect actual browser captures from this exact workflow
+        if: always()
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: gui-*-part
           path: ${{ runner.temp }}/gui-parts
       - name: Validate all requested views and build HTML gallery and ZIP
+        if: always()
         run: |
           python3 scripts/gui/test_package.py
           python3 scripts/gui/package.py "$RUNNER_TEMP/gui-parts" "$RUNNER_TEMP/nwo-noc-gui-preview" --enterprise-rollout
       - name: Publish complete actual GUI evidence for operator approval
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nwo-noc-gui-preview

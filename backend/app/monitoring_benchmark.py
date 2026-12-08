@@ -31,7 +31,7 @@ from app.services.process_resources import (
 )
 
 
-def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=None):
+def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=None, before_measurement=None):
     if not (
         settings.offline_mode
         and settings.app_env == "staging"
@@ -45,6 +45,8 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
         raise ValueError("Extended diagnostic requires an explicit120/721-round/1000-device sustained profile")
     if mature_history is not None and (size != 1000 or mature_history not in (0,60,100,1000,2000)):
         raise ValueError('Unsupported retained-history diagnostic')
+    if before_measurement is not None and mature_history is None:
+        raise ValueError("Support coordination is limited to separate mature diagnostics")
     seed_depth = mature_history or 0
     round_count = diagnostic_rounds if diagnostic_rounds is not None else (60 if sustained else 6)
     if sustained and size != 1000:
@@ -202,6 +204,8 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
             with scoped.begin() as connection:
                 connection.execute(text(f'ANALYZE "{schema}".telemetry_samples'))
                 connection.execute(text(f'ANALYZE "{schema}".monitoring_receipts'))
+        if before_measurement is not None:
+            before_measurement()
         spool_parent = os.environ.get("NOC_BENCHMARK_SPOOL_ROOT")
         if sustained and not spool_parent:
             raise ValueError("Sustained acceptance requires explicit persistent spool")

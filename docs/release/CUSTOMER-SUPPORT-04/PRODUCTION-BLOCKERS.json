@@ -11,7 +11,7 @@
     {
       "id": "Retained-history concurrent-support strict monitoring",
       "status": "FAIL",
-      "operator_action": "PR1018 and1020 sustained gates exceeded15seconds despite complete monitoring/support receipts. Preserve every round and investigate controlled CPU/history and storage latency; do not certify from later favorable runs. See PERFORMANCE-REGRESSIONS.md and PERFORMANCE-HISTORY.json. Six-hour qualification remains separately blocked."
+      "operator_action": "PR1018 and1020 sustained gates exceeded15seconds despite complete monitoring/support receipts. Preserve every round and investigate controlled CPU/history and storage latency; do not certify from later favorable runs. See PERFORMANCE-REGRESSIONS.md and PERFORMANCE-HISTORY.json. Six-hour qualification remains separately blocked. Current milestone also retains1026 sustained17.833s/four slow rounds and1031 sustained17.827s/one slow round with complete60000samples/receipts. See PERFORMANCE.md; diagnostic fixture corrections do not resolve or waive this failure."
     },
     {
       "id": "Native Powercode",
@@ -104,6 +104,11 @@
       "id": "Physical off-site recovery",
       "status": "OPERATOR ACTION REQUIRED",
       "requirement": "CI independent VMs are not actual physical off-site acceptance"
+    },
+    {
+      "id": "Mature support measurement window",
+      "status": "NOT TESTED",
+      "requirement": "Corrected per-depth authenticated fixture windows must execute on final source; original200/hour and30-minute verification limits remain enforced. Final PR ledger records executed result,not assumption."
     }
   ]
 }
