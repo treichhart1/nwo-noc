@@ -615,7 +615,9 @@ jobs:
       contents: read
       actions: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    # Original180-minute acceptance/diagnostic budget plus the added mature
+    # support-enabled subprocess bound (7200seconds). No timed-round change.
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
