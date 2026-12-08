@@ -145,7 +145,10 @@ def check(db, e, *, fixture=False, reserved=False):
                 raise ValueError("Global SMS frequency limit")
     else:
         if e.purpose != "verification":
-            raise ValueError("Only solicited email verification is authorized")
+            from .channels import email_followup_destination
+            provider, destination = email_followup_destination(db, c)
+            if e.purpose != 'human' or provider != e.provider or destination != data['destination'] or 'support' not in p.config.get('purposes', []):
+                raise ValueError("Explicit support email permission and reviewed human reply required")
         if db.get(EmailSuppression, email.identity(data["destination"])):
             raise ValueError("Email suppression")
         if email.identity(data["destination"]) not in p.config.get(
@@ -221,7 +224,7 @@ def check(db, e, *, fixture=False, reserved=False):
         if (
             not account
             or account.source_deleted_at
-            or account.phone != data["destination"]
+            or (account.phone if sms_channel else account.email) != data["destination"]
             or utc(account.last_synced_at)
             < now()
             - timedelta(seconds=settings.customer_support_source_max_age_seconds)
@@ -434,7 +437,7 @@ def run_one(factory, *, transports=None, smtp_factory=None, fixture=False):
                         destination=data["destination"],
                         correlation=key.replace("-", ""),
                         payload={
-                            "subject": "Northwest Ohio Broadband support verification",
+                            "subject": "Northwest Ohio Broadband customer support",
                             "text": data["body"],
                             "html": "<p>" + html.escape(data["body"]) + "</p>",
                         },

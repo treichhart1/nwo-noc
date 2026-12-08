@@ -63,6 +63,7 @@ def config(request: Request, response: Response, db=Depends(get_db)):
             path="/",
         )
         return {
+            "public_options": db.scalar(text('SELECT public.noc_support_public_options()')),
             "csrf_token": token,
             "site_key": settings.signup_turnstile_site_key
             if settings.signup_turnstile_mode == "turnstile"

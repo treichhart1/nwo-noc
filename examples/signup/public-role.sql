@@ -25,3 +25,5 @@ GRANT EXECUTE ON FUNCTION public.noc_support_start(text,text,text,text), public.
 GRANT EXECUTE ON FUNCTION public.noc_support_request_code(text,text) TO noc_signup;
 
 GRANT EXECUTE ON FUNCTION public.noc_support_handoff(text,text,text) TO noc_signup;
+
+GRANT EXECUTE ON FUNCTION public.noc_support_public_options() TO noc_signup;

@@ -1,0 +1,13 @@
+# Restricted public support and WordPress
+
+The actual compiled public application remains `/support.html` on the separately deployed signup/support gateway. It provides verification, approved support options, FAQ guidance, known service-specific evidence, human help, confirmed ticket feedback and authorized channel handoff. The private NOC APIs are never mounted there.
+
+The existing `nwo-customer-signup` plugin now includes `[nwo_customer_support]` and the dynamic **NWO Customer Support** Gutenberg block. Build with the existing reproducible `python scripts/signup/build.py --output /tmp/nwo-signup-plugin` command. Install only on an independently authorized isolated WordPress instance. Existing ZIP manifest/checksum generation includes the changed plugin source; never edit the company website during acceptance.
+
+In WordPress Settings → NWO customer signup, approve the dedicated public HTTPS origin and its public DNS addresses, then explicitly enable the support embed. It defaults off. No credentials, customer records or messages belong in plugin options. Port443, verified TLS, public-only pinned diagnostics, no redirects and the existing DNS-rebinding protections remain required. The origin must expose the existing `/public/signup/health` contract and the restricted `/support.html` application. The iframe has only form/script/same-origin capabilities, no-referrer and an explicit external-window fallback. Cross-site cookie restrictions may prevent embedded verification; use the secure direct support link rather than weakening cookies/CSP.
+
+The gateway retains Turnstile, rate limits, CSRF, short-lived single-use codes, capability-scoped sessions, bounded bodies and public-role SQL isolation. The new public-options function returns only reviewed business contact/number/message fields. It never returns policy secrets or customer information. API keys and callback authentication remain in the existing separate gateway/vault.
+
+Apply existing reverse-proxy security headers, request bounds and independent ingress authorization. Do not expose the dashboard, customer database, internal GIS/FCC routes or administrative support endpoints. Public status is linked to the approved website; unknown/stale data is never rendered as healthy. No live website/domain/provider acceptance is claimed.
+
+Rollback: disable the support embed and existing native support policy; preserve customer ticket/history/outbox data. Revert plugin files from the reviewed prior ZIP if needed, without removing WordPress pages. Database rollback uses an operator-reviewed matching encrypted backup/restore, not destructive migration downgrade. Follow existing upgrade and second-host recovery runbooks.

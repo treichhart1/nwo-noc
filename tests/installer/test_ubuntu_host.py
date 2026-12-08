@@ -352,7 +352,7 @@ def main():
             "approval_reference": "synthetic-disposable-acceptance",
             "commit": revision,
             "tree": git("rev-parse", "HEAD^{tree}"),
-            "migration_head": "0041_support_channels",
+            "migration_head": "0042_support_workspace",
             "upgrade_from": list(previous),
             "images": {
                 "backend": image("backend", revision, bad),

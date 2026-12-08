@@ -1,1 +1,3 @@
 (function(wp){'use strict';wp.blocks.registerBlockType('nwo/customer-signup',{apiVersion:3,title:'NWO Customer Signup',category:'widgets',icon:'forms',edit:function(){return wp.element.createElement('p',{},'NWO secure customer application — uses the administrator-approved signup origin.');},save:function(){return null;}});})(window.wp);
+
+(function(wp){'use strict';wp.blocks.registerBlockType('nwo/customer-support',{apiVersion:3,title:'NWO Customer Support',category:'widgets',icon:'format-chat',edit:function(){return wp.element.createElement('p',{},'Secure customer support on the independently approved public origin. Verification and conversations remain on the restricted gateway.');},save:function(){return null;}});})(window.wp);

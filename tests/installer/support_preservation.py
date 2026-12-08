@@ -7,12 +7,12 @@ from sqlalchemy import select
 from app.core.database import SessionLocal
 from app.models import entities  # register every canonical foreign-key target before flush
 from app.signup import crypto
-from app.customer_support.models import Conversation,Ticket,Event,now
+from app.customer_support.models import Conversation,Ticket,Event,TicketActivity,now
 from app.customers.models import CustomerAccount,CustomerService
 with SessionLocal() as db:
  account=CustomerAccount(external_id='SYN-SUPPORT-RECOVERY',name='Synthetic support recovery',phone='+14195550199',source_updated_at=now(),last_synced_at=now());db.add(account);db.flush()
  service=CustomerService(customer_id=account.id,external_id='SYN-SUPPORT-SERVICE-RECOVERY',status='active',service_type='wireless',mapping_state='unknown',source_updated_at=now(),last_synced_at=now());db.add(service);db.flush()
- ticket=Ticket(submission_key=str(uuid4()),digest=crypto.digest('support_recovery','sentinel'),reference='NWO-SUPPORT-RECOVERY',customer_id=account.id,service_id=service.id,status='open',priority='normal');crypto.initialize(ticket,{'notes':'Synthetic support recovery sentinel'});db.add(ticket);db.flush()
+ ticket=Ticket(submission_key=str(uuid4()),digest=crypto.digest('support_recovery','sentinel'),reference='NWO-SUPPORT-RECOVERY',customer_id=account.id,service_id=service.id,status='waiting_technician',priority='normal',revision=2);crypto.initialize(ticket,{'notes':'Synthetic support recovery sentinel'});db.add(ticket);db.flush()
  conv=Conversation(id='00000000-0000-4000-a000-000000000040',token_hash=crypto.digest('support_session',secrets.token_urlsafe(32)),customer_id=account.id,service_id=service.id,ticket_reference=ticket.reference,expires_at=now()+timedelta(minutes=30),verified_at=now(),state='ticket_open',public_snapshot={'evidence_status':'unavailable'},pending=False);crypto.initialize(conv,{'history':[{'role':'customer','text':'Synthetic support recovery sentinel'}]});db.add(conv);db.flush()
  event=Event(conversation_id=conv.id,request_key=str(uuid4()),kind='message',ciphertext=crypto.seal(conv,{'text':'Synthetic preserved transcript'}),processed_at=now());db.add(event)
  from app.customer_support.channel_models import SupportPolicy,SupportBinding,SupportEnvelope,SupportKnowledge
@@ -33,6 +33,7 @@ with SessionLocal() as db:
  plan=NotificationPlan(dedupe_key='support-recovery',kind='support_reply',severity='info',confidence='synthetic',status='approved',target={},evidence={},snapshot={'support_revision':1},fingerprint='0'*64,created_by=actor.id,due_at=now(),message='[Encrypted support content]',slack_payload={});db.add(plan);db.flush()
  delivery=NotificationDelivery(plan_id=plan.id,channel='sms',recipient_key='synthetic-support-recovery',state='reconciliation_required',next_attempt_at=now());db.add(delivery);db.flush()
  db.add(SupportEnvelope(delivery_id=delivery.id,conversation_id=conv.id,source_key='synthetic-recovery-envelope',purpose='reply',provider='twilio',ciphertext=protected({'body':'Synthetic support delivery recovery sentinel','destination':'+14195550199','number':'+14195550103'}),content_hash='0'*64,policy_revision=1,provider_revision=1,control_revision=1,expires_at=now()+timedelta(minutes=5),simulated=True))
+ db.add(TicketActivity(reference=ticket.reference,request_key=str(uuid4()),kind='reviewed',actor_id=actor.id,ciphertext=crypto.seal(ticket,{'note':'Synthetic immutable technician recovery sentinel'})))
  db.add(SupportKnowledge(topic='scope',text='Are all your devices affected?',source='Synthetic recovery proof',approved_by=actor.id))
  db.commit()
 '''
@@ -41,7 +42,7 @@ from sqlalchemy import select
 from app.core.database import SessionLocal
 from app.models import entities  # register every canonical foreign-key target before flush
 from app.signup import crypto
-from app.customer_support.models import Conversation,Ticket,Event
+from app.customer_support.models import Conversation,Ticket,Event,TicketActivity
 from sqlalchemy import text
 from app.customers.models import CustomerService
 with SessionLocal() as db:
@@ -50,6 +51,10 @@ with SessionLocal() as db:
  ticket=db.scalar(select(Ticket).where(Ticket.reference=='NWO-SUPPORT-RECOVERY'));assert ticket and ticket.service_id==conv.service_id and ticket.customer_id==conv.customer_id
  assert db.get(CustomerService,conv.service_id).customer_id==conv.customer_id
  assert crypto.unseal(ticket,ticket.pii_ciphertext)['notes']=='Synthetic support recovery sentinel'
+ assert ticket.status=='waiting_technician' and ticket.revision==2
+ activity=db.scalar(select(TicketActivity).where(TicketActivity.reference==ticket.reference));assert activity and crypto.unseal(ticket,activity.ciphertext)['note']=='Synthetic immutable technician recovery sentinel'
+ assert db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='support_activity_immutable' AND tgenabled='O')"))
+ assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=to_regprocedure('public.noc_support_public_options()') AND a.grantee=0 AND a.privilege_type='EXECUTE')"))
  event=db.scalar(select(Event).where(Event.conversation_id==conv.id));assert event.processed_at and crypto.unseal(conv,event.ciphertext)['text']=='Synthetic preserved transcript'
  from app.customer_support.channel_models import SupportBinding,SupportEnvelope,SupportPolicy,SupportKnowledge
  from app.customer_support.channels import unlock
@@ -64,4 +69,5 @@ with SessionLocal() as db:
 # Stable completion marker consumed by independent second-host recovery.
 print('Encrypted support conversation, ticket, verification and canonical links preserved')
 print('Encrypted support channel binding, quarantined outbox and approved knowledge preserved')
+print('Support lifecycle, immutable encrypted technician history and public-options ACL preserved')
 '''

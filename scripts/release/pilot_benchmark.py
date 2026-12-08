@@ -55,7 +55,7 @@ def verified_longrun_source(backend, *, full_clean=True):
 
 
 def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False):
-    if support_load and (stack_profile or extended or mature or longrun):raise ValueError('Support load is a separate acceptance condition, not a diagnostic override')
+    if support_load and (stack_profile or extended or longrun):raise ValueError('Support load is supported only for original acceptance or separately labelled mature paired diagnostics')
     support_owned=False
     support_name=None
     if mature and (soak or stack_profile or extended or longrun):
@@ -307,7 +307,7 @@ def main(argv=None):
     p.add_argument('--extended-diagnostic',action='store_true',help='Separate120-round60-minute diagnostic; never an acceptance substitute')
     p.add_argument('--support-load',action='store_true',help='Additional bounded synthetic support worker on the same durable PostgreSQL instance; original monitoring profile unchanged')
     a=p.parse_args(argv)
-    if a.support_load and (a.diagnostic_stacks or a.extended_diagnostic or a.mature_diagnostic or a.six_hour_diagnostic):p.error('Support load is an acceptance condition only')
+    if a.support_load and (a.diagnostic_stacks or a.extended_diagnostic or a.six_hour_diagnostic):p.error('Support load is supported only for original acceptance or mature paired diagnostics')
     if (a.mature_diagnostic or a.six_hour_diagnostic) and (a.require_target or a.soak or a.diagnostic_stacks or a.extended_diagnostic or (a.mature_diagnostic and a.six_hour_diagnostic)):
         p.error('Choose one separate diagnostic; never combine with acceptance')
     if a.extended_diagnostic and (a.require_target or a.soak or a.diagnostic_stacks):

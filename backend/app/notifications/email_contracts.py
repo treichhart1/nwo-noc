@@ -7,6 +7,7 @@ from pydantic import Field, SecretStr, field_validator, model_validator
 from app.customers.contracts import SafeModel
 
 PURPOSES = {
+    "support",
     "operational",
     "maintenance",
     "signup",
@@ -252,7 +253,7 @@ class EmailPermission(SafeModel):
     customer_id: int | None = Field(None, ge=1)
     application_id: int | None = Field(None, ge=1)
     purpose: Literal[
-        "operational",
+        "support",        "operational",
         "maintenance",
         "signup",
         "installation",
@@ -280,7 +281,7 @@ class EmailPermission(SafeModel):
 class EmailTemplateRequest(SafeModel):
     key: str = Field(pattern=r"^[a-z][a-z0-9_]{2,50}$")
     purpose: Literal[
-        "operational",
+        "support",        "operational",
         "maintenance",
         "signup",
         "installation",

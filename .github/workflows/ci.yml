@@ -245,7 +245,7 @@ jobs:
       - name: Validate customer support verification, isolated public role and canonical tickets
         env:
           SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
-        run: python -m pytest -q tests/test_support_conversations.py tests/test_support_channels.py tests/test_customer_support.py
+        run: python -m pytest -q tests/test_support_conversations.py tests/test_support_channels.py tests/test_support_workspace.py tests/test_customer_support.py
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
@@ -280,6 +280,19 @@ jobs:
           name: nwo-noc-support03-preview
           path: /tmp/nwo-support03-preview
           if-no-files-found: error
+      - name: Complete support workspace, technician and customer acceptance
+        working-directory: .
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python scripts/support/acceptance.py --isolated-synthetic --phase04 --output /tmp/nwo-support04-preview
+      - name: Retain complete synthetic support GUI acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-support04-preview
+          path: /tmp/nwo-support04-preview
+          if-no-files-found: error
+
       - name: Validate native SMS contracts, durable claims and least-privilege callbacks
         run: python -m pytest -q tests/test_sms_providers.py tests/test_sms_postgres.py
       - name: Validate native email contracts, TLS, scoped permission and canonical durable claims
@@ -704,6 +717,11 @@ jobs:
       - name: Separate mature retained-history diagnostic, not acceptance
         if: github.event_name == 'push'
         run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/mature.json --mature-diagnostic --verify-source
+      - name: Matched retained-history support-enabled diagnostic, not acceptance
+        if: github.event_name == 'push'
+        run: |
+          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/mature-support.json --mature-diagnostic --verify-source --support-load
+          python3 scripts/support/performance_comparison.py --control pilot-performance-evidence/mature.json --support pilot-performance-evidence/mature-support.json --output pilot-performance-evidence/support-comparison.json
       - name: Separate extended retained-history diagnostic beyond the accepted soak
         if: github.event_name == 'push'
         run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/extended.json --extended-diagnostic

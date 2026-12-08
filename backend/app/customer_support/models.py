@@ -47,6 +47,24 @@ class Ticket(Base):
         Text, server_default="normal", default="normal"
     )
     status: Mapped[str] = mapped_column(Text, server_default="open", default="open")
+    revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    first_response_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolution_mode: Mapped[str | None] = mapped_column(Text)
+    resolution_category: Mapped[str | None] = mapped_column(Text)
+
+
+class TicketActivity(Base):
+    """Append-only, encrypted review evidence; key erasure follows the ticket."""
+    __tablename__ = "support_ticket_activity"
+    __table_args__ = (UniqueConstraint("reference", "request_key", name="uq_support_ticket_action"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reference: Mapped[str] = mapped_column(ForeignKey("customer_support_tickets.reference"), index=True)
+    request_key: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    ciphertext: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, server_default=func.now())
 
 
 class Conversation(Base):

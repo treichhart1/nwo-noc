@@ -64,3 +64,5 @@ class Message(BaseModel):
     ] = "not_answered"
     human: bool = False
     confirm_ticket: bool = False
+    ticket_feedback: Literal["none", "confirmed", "unresolved"] = "none"
+    satisfaction: int | None = Field(default=None, ge=1, le=5)

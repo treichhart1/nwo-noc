@@ -264,12 +264,16 @@ def process_locked(db, c, at, *, provider=None, language_provider=None):
                 )
                 allowed = count <= settings.customer_support_ai_daily_calls
         answer = reply(body, safe, provider=provider, ai_allowed=allowed)
+        if body.ticket_feedback != "none":
+            from .workspace import customer_feedback
+            answer = {"text": customer_feedback(db, c, body) if private.get("source_status") != "unavailable" else "Your service association needs staff review before ticket feedback can be linked.", "step": "ticket_feedback", "ai_status": "disabled"}
         from .natural import rewrite
 
         if (
             not c.takeover
             and not body.human
             and not body.confirm_ticket
+            and body.ticket_feedback == "none"
             and c.state not in {"human_requested", "human_required"}
         ):
             answer = rewrite(db, answer, provider=language_provider)
@@ -295,6 +299,8 @@ def process_locked(db, c, at, *, provider=None, language_provider=None):
                     "step": "ticket_confirmed",
                     "ai_status": "disabled",
                 }
+        from .availability import apply_availability
+        answer = apply_availability(db, c, answer, at)
         history.setdefault("history", []).extend(
             [
                 {

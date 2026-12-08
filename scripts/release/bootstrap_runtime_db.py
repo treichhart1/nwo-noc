@@ -18,12 +18,14 @@ def support_function_acl_sql():
         "noc_support_message(text,text,text,text)",
         "noc_support_request_code(text,text)",
         "noc_support_handoff(text,text,text)",
+        "noc_support_public_options()",
     ]
     support_acl = "\n".join(
         f"DO $$ BEGIN IF to_regprocedure('public.{signature}') IS NOT NULL THEN REVOKE ALL ON FUNCTION public.{signature} FROM PUBLIC; IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='noc_signup') THEN GRANT EXECUTE ON FUNCTION public.{signature} TO noc_signup; END IF; END IF; END $$;"
         for signature in signatures
     )
     support_acl += "\nDO $$ BEGIN IF to_regprocedure('public.noc_support_verify(text,text)') IS NOT NULL THEN GRANT EXECUTE ON FUNCTION public.noc_support_verify(text,text) TO noc_app; END IF; END $$;"
+    support_acl += "\nDO $$ BEGIN IF to_regprocedure('public.noc_support_activity_immutable()') IS NOT NULL THEN REVOKE ALL ON FUNCTION public.noc_support_activity_immutable() FROM PUBLIC; END IF; END $$;"
     return support_acl
 
 
