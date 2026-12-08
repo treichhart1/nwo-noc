@@ -10,6 +10,11 @@ depends_on = None
 
 
 def upgrade():
+    # Phase1 closures predate the status column (0040 defaulted every old row to open).
+    # Preserve the authoritative closure timestamp and ciphertext; do not reopen history.
+    op.execute(
+        "UPDATE public.customer_support_tickets SET status='closed' WHERE closed_at IS NOT NULL AND status<>'closed'"
+    )
     for column in [
         sa.Column("revision", sa.Integer(), nullable=False, server_default="1"),
         sa.Column("first_response_at", sa.DateTime(timezone=True)),

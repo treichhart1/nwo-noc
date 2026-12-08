@@ -999,3 +999,101 @@ def test_human_only_hours_prevent_ai_calls_with_a_positive_control(configured):
         assert c.state == "human_requested"
         assert engine.operator_data(c)["follow_up"]["status"] == "prepared_not_sent"
     assert model.called is False
+
+
+def test_pre_status_legacy_closure_survives_real_additive_upgrade(
+    monkeypatch, tmp_path
+):
+    import os, sys, subprocess, secrets
+    from pathlib import Path
+    from sqlalchemy import create_engine
+    from sqlalchemy.engine import make_url
+    from cryptography.fernet import Fernet
+    from types import SimpleNamespace
+    from app.core.config import settings
+
+    url = os.environ.get("SUPPORT_INTEGRATION_DB_URL")
+    if not url:
+        pytest.skip("Disposable PostgreSQL controller required")
+    base = make_url(url)
+    name = "support04_upgrade_" + uuid4().hex
+    control = create_engine(base, isolation_level="AUTOCOMMIT", hide_parameters=True)
+    target = base.set(database=name)
+    engine = None
+    key = tmp_path / "legacy-key"
+    key.write_bytes(Fernet.generate_key())
+    key.chmod(0o600)
+    monkeypatch.setattr(settings, "signup_pii_key_file", str(key))
+    root = Path(__file__).resolve().parents[1]
+    env = {
+        **os.environ,
+        "DATABASE_URL": target.render_as_string(hide_password=False),
+        "SECRET_KEY": secrets.token_urlsafe(40),
+        "ADMIN_PASSWORD": secrets.token_urlsafe(32),
+    }
+    try:
+        with control.connect() as db:
+            db.execute(text('CREATE DATABASE "' + name + '"'))
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", "0041_support_channels"],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr[-1000:]
+        engine = create_engine(target, hide_parameters=True)
+        holder = SimpleNamespace()
+        crypto.initialize(
+            holder, {"notes": "Synthetic legacy closed-ticket encrypted history"}
+        )
+        closed = now() - timedelta(days=1)
+        created = closed - timedelta(days=1)
+        ref = "NWO-" + uuid4().hex
+        with engine.begin() as db:
+            db.execute(
+                text(
+                    "INSERT INTO customer_support_tickets(submission_key,digest,reference,wrapped_key,pii_ciphertext,created_at,closed_at,status,priority) VALUES(:key,:digest,:ref,:wrapped,:pii,:created,:closed,'open','normal')"
+                ),
+                {
+                    "key": str(uuid4()),
+                    "digest": "synthetic-upgrade",
+                    "ref": ref,
+                    "wrapped": holder.wrapped_key,
+                    "pii": holder.pii_ciphertext,
+                    "created": created,
+                    "closed": closed,
+                },
+            )
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", "head"],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr[-1000:]
+        with engine.connect() as db:
+            row = db.execute(
+                text(
+                    "SELECT status,created_at,closed_at,wrapped_key,pii_ciphertext,resolved_at FROM customer_support_tickets WHERE reference=:r"
+                ),
+                {"r": ref},
+            ).one()
+            assert (
+                row.status == "closed"
+                and row.closed_at == closed
+                and row.created_at == created
+                and row.resolved_at is None
+            )
+            assert (
+                row.pii_ciphertext == holder.pii_ciphertext
+                and crypto.unseal(row, row.pii_ciphertext)["notes"]
+                == "Synthetic legacy closed-ticket encrypted history"
+            )
+    finally:
+        if engine:
+            engine.dispose()
+        with control.connect() as db:
+            db.execute(text('DROP DATABASE IF EXISTS "' + name + '" WITH (FORCE)'))
+        control.dispose()

@@ -56,3 +56,7 @@ The original1000-device/40-POP/eight-thread/pool10/2ms/ext4/2CPU768MiB backend/2
 - [Scenario acceptance](END-TO-END.md)
 - [Security/privacy](SECURITY.md)
 - [Consolidated blockers](PRODUCTION-BLOCKERS.json)
+
+## Historical closure upgrade correction
+
+Migration0042 normalizes tickets with an existing authoritative `closed_at` to closed status. Migration0040 originally defaulted pre-status records to open; historical migrations remain unchanged. The real disposable PostgreSQL upgrade regression passed (1 test), preserving original creation/closure timestamps and ciphertext byte for byte, without inventing a resolution timestamp.
