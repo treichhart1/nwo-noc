@@ -37,6 +37,17 @@ def reply(message, snapshot, *, provider=None, ai_allowed=False):
             "step": "human",
             "ai_status": "not_requested",
         }
+    performance = snapshot.get('customer_performance') or {}
+    if (message.topic in {'Slow speeds','Connection keeps dropping'}
+        and message.answer in {'not_answered','all_devices'}
+        and performance.get('evidence_status') == 'current'
+        and performance.get('performance_review_recommended') is True):
+        return {
+            'text': 'Recent authorized performance evidence for your selected service suggests a performance issue that a support team member should review. This does not establish a confirmed cause or restoration time. You can request human assistance; no service or equipment settings have been changed.',
+            'document': VERSION,
+            'step': 'human',
+            'ai_status': 'not_requested',
+        }
     if message.topic == "Billing":
         key = "billing"
     elif message.answer == "resolved":

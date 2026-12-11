@@ -26,6 +26,7 @@ LOCAL_OPTIONS = {
 
 DATA_DIRS = ("monitoring", "documents", "signup", "planning")
 DISABLED = (
+    "LIBREQOS_ENABLED",
     "EMAIL_NATIVE_TRANSPORT_ENABLED",
     "EMAIL_NATIVE_WORKER_ENABLED",
     "EMAIL_CALLBACK_GATEWAY_ENABLED",

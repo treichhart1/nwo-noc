@@ -1,0 +1,10 @@
+[Unit]
+Description=Optional read-only customer performance collection schedule
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=60s
+Unit=nwo-noc-libreqos.service
+
+[Install]
+WantedBy=timers.target

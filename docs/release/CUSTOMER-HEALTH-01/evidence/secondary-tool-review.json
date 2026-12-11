@@ -1,0 +1,8 @@
+{
+  "tool": "Bandit1.9.4",
+  "qualification": "Noncanonical local setup scan; project CI remains pinned to existing audited1.8.6",
+  "results": 86,
+  "high_or_critical": 0,
+  "new_health_module_findings": 0,
+  "disposition": "Retained, not suppressed. New fingerprints are unchanged historical benchmark synthetic unusable passwords, token-type label access, templated Grafana variable, boolean lexical matches and synthetic preview tokens. None is introduced by Customer Health; exact project gate must run with its audited lock. No audit lock/floor/ignore changes."
+}

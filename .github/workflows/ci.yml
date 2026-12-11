@@ -288,6 +288,22 @@ jobs:
         env:
           SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
         run: python scripts/support/acceptance.py --isolated-synthetic --phase04 --output /tmp/nwo-support04-preview
+      - name: Customer health native contracts, private PostgreSQL and permissions
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python -m pytest -q -s tests/test_customer_health.py tests/test_customer_health_postgres.py
+      - name: Actual customer health browser acceptance and gallery
+        working-directory: .
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python scripts/customer_health/acceptance.py --isolated-synthetic --output /tmp/nwo-noc-customer-health-preview
+      - name: Retain actual customer health GUI and acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-customer-health-preview
+          path: /tmp/nwo-noc-customer-health-preview
+          if-no-files-found: error
       - name: Retain complete synthetic support GUI acceptance
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

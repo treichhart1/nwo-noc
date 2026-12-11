@@ -650,7 +650,7 @@ class Host:
                 "options": {"max-size": "10m", "max-file": "3"},
             }
             svc["pids_limit"] = 512
-            if name != "migrate":
+            if name not in ("migrate", "libreqos-worker"):
                 svc["restart"] = "on-failure:3"
             if name in (
                 "migrate",
@@ -658,6 +658,7 @@ class Host:
                 "worker",
                 "planning-worker",
                 "fiber-sync-worker",
+                "libreqos-worker",
             ):
                 svc["image"] = a["images"]["backend"]
                 svc["env_file"] = [str(self.etc / "runtime.env")]
@@ -677,6 +678,15 @@ class Host:
                 ] + [f"{self.etc / 'keys'}:/run/nwo-noc-keys:ro"]
             if name == "planning-worker":
                 svc["volumes"] = [f"{self.lib / 'planning'}:/var/lib/nwo-noc/planning"]
+            if name == "libreqos-worker":
+                svc["restart"] = "no"
+                svc["cpus"] = 0.25
+                svc["mem_limit"] = "256m"
+                svc["pids_limit"] = 64
+                svc["volumes"] = [
+                    f"{self.lib / 'monitoring'}:/var/lib/nwo-noc/monitoring:ro",
+                    f"{self.etc / 'keys/notifications'}:/run/nwo-noc-keys/notifications:ro",
+                ]
             if name == "fiber-sync-worker":
                 svc["volumes"] = [
                     f"{self.lib / 'documents'}:/var/lib/nwo-noc/documents",

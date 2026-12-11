@@ -191,8 +191,20 @@ def test_compose_reuses_all_core_services_without_owner_secrets_or_public_ports(
         "frontend",
         "planning-worker",
         "fiber-sync-worker",
+        "libreqos-worker",
     }
     assert rendered["networks"] == {"isolated": {"internal": True}}
+    health = rendered["services"]["libreqos-worker"]
+    assert health["profiles"] == ["libreqos-readonly"]
+    assert health["image"] == data["images"]["backend"]
+    assert health["cpus"] == 0.25 and health["mem_limit"] == "256m"
+    assert health["pids_limit"] == 64 and health["read_only"]
+    assert health["cap_drop"] == ["ALL"] and not health.get("ports")
+    assert health["restart"] == "no"
+    assert health["volumes"] == [
+        f"{host.lib / 'monitoring'}:/var/lib/nwo-noc/monitoring:ro",
+        f"{host.etc / 'keys/notifications'}:/run/nwo-noc-keys/notifications:ro",
+    ]
     for name, service in rendered["services"].items():
         if name != "frontend":
             assert not service.get("ports")
@@ -213,7 +225,7 @@ def test_compose_reuses_all_core_services_without_owner_secrets_or_public_ports(
     assert all(
         v["restart"] == "on-failure:3"
         for k, v in rendered["services"].items()
-        if k != "migrate"
+        if k not in {"migrate", "libreqos-worker"}
     )
 
 

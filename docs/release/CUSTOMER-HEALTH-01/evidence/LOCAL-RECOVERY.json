@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "synthetic_only": true,
+  "database": "PostgreSQL16",
+  "actual_pg_dump_restore": true,
+  "encrypted_dump_roundtrip": "Fernet disposable key; not production age recovery qualification",
+  "source_and_target": "different disposable databases, same local cluster; NOT independent host",
+  "dump_bytes": 1031846,
+  "encrypted_bytes": 1375884,
+  "support_health_sentinel": true,
+  "physical_offsite_verified": false,
+  "final_independent_VM_CI": "pending"
+}

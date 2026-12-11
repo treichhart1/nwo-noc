@@ -11,7 +11,7 @@ const groups = [
   ['Network Operations', ['incidents','downDetector','towerHealth','alerts','sites','devices','links','sectors','topology']],
   ['Wireless and RF', ['rf','rfops','analytics','troubleshooting']],
   ['Infrastructure and GIS', ['map','unified','planning','fiberIntegration','ipam','equipment','field','maintenanceOps']],
-  ['Customers', ['customers','applications','customerStatus']],
+  ['Customers', ['customerHealth','customers','applications','customerStatus']],
   ['Business Intelligence', ['networkFinance','networkAnalytics']],
   ['FCC Compliance', ['fccBdc']],
   ['Communications', ['notifications']],

@@ -16,6 +16,7 @@ import "./ui/modules.css"
 import Overview from "./ui/Overview"
 import {preference} from "./ui/preferences"
 
+const CustomerHealth=React.lazy(()=>import("./CustomerHealth"))
 const FCCBDC=React.lazy(()=>import("./FCCBDC"))
 const IPAM=React.lazy(()=>import("./IPAM"))
 const TowerHealth=React.lazy(()=>import("./TowerHealth"))
@@ -82,6 +83,7 @@ return <Workspace nav={allowedNav} page={page} title={title} role={role} usernam
 {page==="towerHealth"&&<TowerHealth onIncident={id=>{location.href=`/?incident=${id}`}}/>}
 {page==="downDetector"&&<DownDetector onIncident={id=>{location.href=`/?incident=${id}`}}/>}
 {page==="notifications"&&<NotificationCenter sites={sites} devices={devices} sectors={sectors} links={links} incidents={incidents}/>}
+{page==="customerHealth"&&<CustomerHealth/>}
 {page==="customers"&&<CustomerImpact sites={sites} devices={devices} sectors={sectors} links={links} incidents={incidents} maintenance={maintenance}/>}
 {page==="analytics"&&<RFAnalytics/>}
 {page==="troubleshooting"&&<RFTroubleshooting/>}
