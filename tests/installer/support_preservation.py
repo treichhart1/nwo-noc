@@ -35,12 +35,13 @@ with SessionLocal() as db:
  db.add(SupportEnvelope(delivery_id=delivery.id,conversation_id=conv.id,source_key='synthetic-recovery-envelope',purpose='reply',provider='twilio',ciphertext=protected({'body':'Synthetic support delivery recovery sentinel','destination':'+14195550199','number':'+14195550103'}),content_hash='0'*64,policy_revision=1,provider_revision=1,control_revision=1,expires_at=now()+timedelta(minutes=5),simulated=True))
  db.add(TicketActivity(reference=ticket.reference,request_key=str(uuid4()),kind='reviewed',actor_id=actor.id,ciphertext=crypto.seal(ticket,{'note':'Synthetic immutable technician recovery sentinel'})))
  db.add(SupportKnowledge(topic='scope',text='Are all your devices affected?',source='Synthetic recovery proof',approved_by=actor.id))
- from app.customer_health.models import HealthServer,HealthBinding,HealthSample
+ from app.customer_health.models import HealthServer,HealthBinding,HealthSample,HealthServerSample
  from app.notifications.secrets import seal
  from app.core.config import settings
  health=HealthServer(name='SYN-HEALTH-RECOVERY',origin='https://shaper.example.invalid',credential=seal(settings.notifications_vault_key_file,'synthetic-recovery-token'),enabled=False,approved=False,status='not_tested');db.add(health);db.flush()
  db.add(HealthBinding(server_id=health.id,circuit_id='synthetic-recovery-circuit',service_id=service.id,approved_by=actor.id,inventory_digest='a'*64))
  db.add(HealthSample(server_id=health.id,circuit_id='synthetic-recovery-circuit',inventory_digest='a'*64,metrics={'throughput_mbps':{'down':12.5,'up':2.5}},evidence_kind='fixture'))
+ db.add(HealthServerSample(server_id=health.id,metrics={'drops':{'down':3,'up':0},'ecn_marks':{'down':9,'up':0}},evidence_kind='fixture'))
  db.commit()
 '''
 PROBE = '''
@@ -77,7 +78,7 @@ print('Encrypted support conversation, ticket, verification and canonical links 
 print('Encrypted support channel binding, quarantined outbox and approved knowledge preserved')
 print('Support lifecycle, immutable encrypted technician history and public-options ACL preserved')
 
-from app.customer_health.models import HealthServer,HealthBinding,HealthSample
+from app.customer_health.models import HealthServer,HealthBinding,HealthSample,HealthServerSample
 from app.notifications.secrets import unseal
 from app.core.config import settings
 with SessionLocal() as db:
@@ -85,6 +86,7 @@ with SessionLocal() as db:
  assert unseal(settings.notifications_vault_key_file,health.credential)=='synthetic-recovery-token'
  binding=db.scalar(select(HealthBinding).where(HealthBinding.server_id==health.id));assert binding and binding.inventory_digest=='a'*64
  sample=db.scalar(select(HealthSample).where(HealthSample.server_id==health.id));assert sample and sample.metrics['throughput_mbps']['down']==12.5 and sample.evidence_kind=='fixture'
+ server_sample=db.scalar(select(HealthServerSample).where(HealthServerSample.server_id==health.id));assert server_sample and server_sample.metrics['drops']['down']==3 and server_sample.evidence_kind=='fixture'
  assert db.get(CustomerService,binding.service_id).external_id=='SYN-SUPPORT-SERVICE-RECOVERY'
 print('Customer health bindings, synthetic history and encrypted shaper credential preserved disabled')
 '''

@@ -7,3 +7,5 @@
 .customer-health .health-filters{display:flex;align-items:end;gap:12px}.customer-health .health-filters label{width:180px}.customer-health .health-filters label:has(input[type=checkbox]){display:flex;align-items:center;width:auto}.customer-health .health-filters input[type=checkbox]{width:auto}@media(max-width:500px){.customer-health .health-filters label{width:100%}}
 
 .customer-health .health-map{isolation:isolate}
+
+.health-site-services{max-height:180px;overflow-y:auto}.health-site-services button{display:block;margin:5px 0}

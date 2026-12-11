@@ -2,7 +2,7 @@
 from datetime import timedelta, timezone
 from sqlalchemy import select, text, delete, func, or_, and_
 from app.core.config import settings
-from app.models.entities import AuditLog, Site, Device
+from app.models.entities import AuditLog, Site, Device, Sector
 from app.customers.models import CustomerService, CustomerAccount, IncidentCustomer
 from app.down_detector.models import OutageEpisode
 from app.notifications.secrets import unseal
@@ -110,11 +110,11 @@ def fleet(db,*,offset=0,limit=50,site_id=None,device_id=None,attention_only=Fals
     if db.get_bind().dialect.name=='postgresql':
         db.execute(text("SET LOCAL statement_timeout='5000ms'"))
     outage=select(OutageEpisode.incident_id).join(IncidentCustomer,IncidentCustomer.incident_id==OutageEpisode.incident_id).where(IncidentCustomer.service_id==CustomerService.id,IncidentCustomer.evaluated_at>=at-timedelta(minutes=15),OutageEpisode.status=='active',OutageEpisode.confirmed_at<=at).order_by(OutageEpisode.confirmed_at.desc()).limit(1).correlate(CustomerService).scalar_subquery()
-    query=select(CustomerService,Site,Device,outage.label('incident_id')).join(CustomerAccount,CustomerAccount.id==CustomerService.customer_id).outerjoin(Site,Site.id==CustomerService.site_id).outerjoin(Device,Device.id==CustomerService.device_id).where(CustomerService.source_deleted_at.is_(None),CustomerAccount.source_deleted_at.is_(None))
+    query=select(CustomerService,Site,Device,outage.label('incident_id'),Sector.device_id.label('access_point_id')).join(CustomerAccount,CustomerAccount.id==CustomerService.customer_id).outerjoin(Site,Site.id==CustomerService.site_id).outerjoin(Device,Device.id==CustomerService.device_id).outerjoin(Sector,and_(Sector.id==CustomerService.sector_id,Sector.site_id==CustomerService.site_id)).where(CustomerService.source_deleted_at.is_(None),CustomerAccount.source_deleted_at.is_(None))
     if site_id is not None:
         query=query.where(CustomerService.site_id==site_id)
     if device_id is not None:
-        query=query.where(CustomerService.device_id==device_id)
+        query=query.where(or_(CustomerService.device_id==device_id,Sector.device_id==device_id))
     if attention_only:
         cutoff=at-timedelta(seconds=settings.customer_support_source_max_age_seconds)
         query=query.where(CustomerService.mapping_state=='verified',CustomerService.last_synced_at>=cutoff,CustomerService.last_synced_at<=at,CustomerAccount.last_synced_at>=cutoff,CustomerAccount.last_synced_at<=at)
@@ -131,9 +131,9 @@ def fleet(db,*,offset=0,limit=50,site_id=None,device_id=None,attention_only=Fals
     rows=db.execute(query.order_by(CustomerService.id).offset(offset).limit(limit)).all()
     metrics=evidence_batch(db,[r[0].id for r in rows],at=at) if rows else {}
     result=[]
-    for s,site,device,incident_id in rows:
+    for s,site,device,incident_id,access_point_id in rows:
         source_fresh=0<=(at-utc(s.last_synced_at)).total_seconds()<=settings.customer_support_source_max_age_seconds
-        result.append({'service_id':s.id,'customer_id':s.customer_id,'service_status':s.status,'source_freshness':'current' if source_fresh else 'stale','plan':s.plan,'mapping_state':s.mapping_state,'site_id':s.site_id,'site_name':site.name if site else None,'latitude':site.latitude if site else None,'longitude':site.longitude if site else None,'map_location_kind':'documented_tower_not_customer_address','device_id':s.device_id,'sector_id':s.sector_id,'device_status':device.monitor_status if device else 'unavailable','confirmed_incident_id':incident_id if source_fresh and s.mapping_state=='verified' else None,'libreqos':metrics.get(s.id,[])})
+        result.append({'service_id':s.id,'customer_id':s.customer_id,'service_status':s.status,'source_freshness':'current' if source_fresh else 'stale','plan':s.plan,'mapping_state':s.mapping_state,'site_id':s.site_id,'site_name':site.name if site else None,'latitude':site.latitude if site else None,'longitude':site.longitude if site else None,'map_location_kind':'documented_tower_not_customer_address','device_id':s.device_id,'access_point_id':access_point_id if s.mapping_state=='verified' else None,'sector_id':s.sector_id,'device_status':device.monitor_status if device else 'unavailable','confirmed_incident_id':incident_id if source_fresh and s.mapping_state=='verified' else None,'libreqos':metrics.get(s.id,[])})
     return result
 
 

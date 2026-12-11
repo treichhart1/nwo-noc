@@ -214,3 +214,16 @@ def test_canonical_mapping_changes_invalidate_fresh_shaper_evidence(health,chang
         assert service.safe_support(db,ids['service'])['evidence_status']=='unavailable'
         assert service.fleet(db,site_id=ids['site'],attention_only=True)==[]
         with pytest.raises(ValueError):service.ticket_preparation(db,ids['service'])
+
+
+def test_ap_identity_requires_documented_sector_and_matching_site(health):
+    from app.models.entities import Sector
+    from app.customers.models import CustomerService
+    factory,ids,sid=health
+    with factory.begin() as db:
+        assert service.fleet(db,site_id=ids['site'])[0]['access_point_id'] is None
+        sector=Sector(name='Synthetic verified AP sector '+uuid4().hex,site_id=ids['site'],device_id=ids['device']);db.add(sector);db.flush()
+        db.get(CustomerService,ids['service']).sector_id=sector.id;db.flush()
+        assert service.fleet(db,site_id=ids['site'])[0]['access_point_id']==ids['device']
+        db.get(CustomerService,ids['service']).site_id=None;db.flush()
+        assert next(r for r in service.fleet(db) if r['service_id']==ids['service'])['access_point_id'] is None

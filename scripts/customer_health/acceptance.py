@@ -43,7 +43,7 @@ def main():
         os.environ.update(env);sys.path.insert(0,str(ROOT/'backend'))
         from datetime import timedelta
         from sqlalchemy.orm import Session
-        from app.models.entities import User,Site,Device,TelemetrySample,Incident
+        from app.models.entities import User,Site,Device,TelemetrySample,Incident,Sector
         from app.customers.models import CustomerAccount,CustomerService,IncidentCustomer
         from app.customer_health.models import HealthServer,HealthBinding,HealthSample,now
         from app.customer_health.libreqos import inventory,normalize
@@ -57,16 +57,19 @@ def main():
             admin=User(username='admin',email='admin@example.invalid',password_hash=hash_password(env['ADMIN_PASSWORD']),role='admin');db.add(admin);db.flush()
             for role in ('operator','technician'):
                 db.add(User(username=role,email=role+'@example.invalid',password_hash=hash_password(env['ADMIN_PASSWORD']),role=role))
-            at=now();sites=[]
+            at=now();sites=[];sectors=[]
             for label,lat,lon in [('Bowling Green',41.36,-83.65),('Defiance',41.28,-84.36),('Napoleon',41.39,-84.13),('Wauseon',41.55,-84.14)]:
                 site=Site(name='Synthetic '+label+' POP',latitude=lat,longitude=lon);db.add(site);db.flush();sites.append(site)
+                ap=Device(source='synthetic',external_id='health-ap-'+str(site.id),name='Synthetic '+label+' sector AP',ip_address='198.51.100.'+str(site.id),wisp_site_id=site.id,monitor_status='up',monitor_last_checked_at=at);db.add(ap);db.flush()
+                sector=Sector(name='Synthetic '+label+' documented sector',site_id=site.id,device_id=ap.id);db.add(sector);db.flush();sectors.append(sector)
+                db.add(TelemetrySample(device_id=ap.id,sampled_at=at,latency_ms=12,packet_loss_percent=0,signal_dbm=-58,raw_data={}))
             shaper=HealthServer(name='Synthetic west shaper',origin='https://shaper.example.invalid',credential=seal(str(key),'synthetic-token'),enabled=True,approved=True,status='connected',version='3.0.10',last_success_at=at,entitlement_note='Isolated fixture; no licensing approval');db.add(shaper);db.flush()
-            service_ids=[]
+            service_ids=[];shared_incident_id=None
             for i in range(64):
                 site=sites[i%4]
                 device=Device(source='synthetic',external_id='health-radio-'+str(i),name='Synthetic subscriber radio '+str(i),ip_address='192.0.2.'+str(i+1),wisp_site_id=site.id,monitor_status='up',monitor_last_checked_at=at);db.add(device)
                 customer=CustomerAccount(external_id='SYN-HEALTH-'+str(i),name='Synthetic customer',email='synthetic'+str(i)+'@example.invalid',source_updated_at=at,last_synced_at=at);db.add(customer);db.flush()
-                service=CustomerService(external_id='SYN-SERVICE-'+str(i),customer_id=customer.id,status='active',service_type='wireless',plan='Synthetic 100 / 20',mapping_state='verified',site_id=site.id,device_id=device.id,source_updated_at=at,last_synced_at=at);db.add(service);db.flush();service_ids.append(service.id)
+                service=CustomerService(external_id='SYN-SERVICE-'+str(i),customer_id=customer.id,status='active',service_type='wireless',plan='Synthetic 100 / 20',mapping_state='verified',site_id=site.id,device_id=sectors[i%4].device_id,sector_id=sectors[i%4].id,source_updated_at=at,last_synced_at=at);db.add(service);db.flush();service_ids.append(service.id)
                 db.add(TelemetrySample(device_id=device.id,sampled_at=at,latency_ms=12,packet_loss_percent=0,signal_dbm=-58,raw_data={}))
                 circuit='circuit-'+str(i+1);digest=inventory([{'circuit_id':circuit,'device_id':'device-'+str(i+1)}],1000)[circuit]
                 db.add(HealthBinding(server_id=shaper.id,circuit_id=circuit,service_id=service.id,approved_by=admin.id,inventory_digest=digest))
@@ -77,11 +80,12 @@ def main():
                     db.add(HealthSample(server_id=shaper.id,circuit_id=circuit,observed_at=observed,inventory_digest=digest,metrics=metrics,evidence_kind='fixture'))
                 if i==0:
                     ticket=Ticket(submission_key=str(uuid4()),digest='synthetic',reference='NWO-HEALTH-SYNTHETIC',customer_id=customer.id,service_id=service.id,status='open',priority='normal');crypto.initialize(ticket,{'notes':'Synthetic reviewed performance concern'});db.add(ticket)
-                if i%16==0:
-                    incident=Incident(title='Synthetic shared infrastructure outage',status='investigating',severity='high',site_id=site.id);db.add(incident);db.flush()
-                    state=OutageState(key='health-site-'+str(i),kind='site',target_id=site.id,site_id=site.id,first_seen=at,last_seen=at,state='down');db.add(state);db.flush()
-                    db.add(OutageEpisode(key=state.key,incident_id=incident.id,started_at=at,confirmed_at=at,status='active',classification='backhaul',confidence='confirmed',evidence={'synthetic':True}))
-                    db.add(IncidentCustomer(incident_id=incident.id,service_id=service.id,classification='affected',evidence={'synthetic':True},evaluated_at=at))
+                if i%4==0:
+                    if shared_incident_id is None:
+                        incident=Incident(title='Synthetic shared infrastructure outage',status='investigating',severity='high',site_id=site.id);db.add(incident);db.flush();shared_incident_id=incident.id
+                        state=OutageState(key='health-site-'+str(site.id),kind='site',target_id=site.id,site_id=site.id,first_seen=at,last_seen=at,state='down');db.add(state);db.flush()
+                        db.add(OutageEpisode(key=state.key,incident_id=incident.id,started_at=at,confirmed_at=at,status='active',classification='backhaul',confidence='confirmed',evidence={'synthetic':True}))
+                    db.add(IncidentCustomer(incident_id=shared_incident_id,service_id=service.id,classification='affected',evidence={'synthetic':True},evaluated_at=at))
             db.commit()
         log=(runtime/'application.log').open('w');logs.append(log)
         processes.append(subprocess.Popen([sys.executable,'-m','uvicorn','app.main:app','--host','127.0.0.1','--port','19183'],cwd=ROOT/'backend',env=env,stdout=log,stderr=subprocess.STDOUT))
