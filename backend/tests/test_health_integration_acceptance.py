@@ -22,7 +22,7 @@ def episode(db,ids,classification,at):
     db.flush();return incident.id
 
 
-@pytest.mark.parametrize('classification',['not_affected','unknown','probable'])
+@pytest.mark.parametrize('classification',['not_affected','unknown','probable','affected'])
 def test_nonconfirmed_association_never_becomes_customer_outage(context,classification):
     factory,ids,_=context;at=now()
     with factory.begin() as db:

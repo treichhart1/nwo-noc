@@ -51,7 +51,7 @@ def main():
                     inc=Incident(title='Synthetic confirmed backhaul outage',site_id=s.id);db.add(inc);db.flush()
                     state=OutageState(key=f'site:{s.id}',kind='site',target_id=s.id,site_id=s.id,first_seen=now(),last_seen=now(),state='down');db.add(state);db.flush()
                     db.add(OutageEpisode(key=state.key,incident_id=inc.id,status='active',classification='backhaul',confidence='confirmed',started_at=now(),confirmed_at=now(),evidence={'synthetic':True}))
-                    db.add(IncidentCustomer(incident_id=inc.id,service_id=v.id,classification='affected',evidence={'synthetic':True},evaluated_at=now()))
+                    db.add(IncidentCustomer(incident_id=inc.id,service_id=v.id,classification='confirmed',evidence={'synthetic':True},evaluated_at=now()))
             db.commit()
         capture_stop=threading.Event()
         if a.phase03:
