@@ -4,6 +4,7 @@ from datetime import timedelta
 from sqlalchemy import select, func, or_
 from app.core.config import settings
 from app.customers.models import CustomerAccount, CustomerService, IncidentCustomer
+from app.customers.evidence import confirmed_impact, source_times_current
 from app.models.entities import Device, TelemetrySample, MaintenanceWindow, NetworkLink
 from app.down_detector.models import OutageEpisode
 from app.services.rf_analytics_queries import utc
@@ -14,15 +15,13 @@ def collect(db, customer_id, service_id, *, at=None):
     at = at or now()
     account = db.get(CustomerAccount, customer_id)
     service = db.get(CustomerService, service_id)
-    cutoff = at - timedelta(seconds=settings.customer_support_source_max_age_seconds)
     if (
         not account
         or not service
         or service.customer_id != customer_id
         or account.source_deleted_at
         or service.source_deleted_at
-        or utc(account.last_synced_at) < cutoff
-        or utc(service.last_synced_at) < cutoff
+        or not source_times_current(account.last_synced_at,service.last_synced_at,at,settings.customer_support_source_max_age_seconds)
     ):
         return {
             "at": at.isoformat(),
@@ -50,8 +49,7 @@ def collect(db, customer_id, service_id, *, at=None):
     if service.mapping_state != "verified":
         return safe, private | {"source_status": "mapping_unverified"}
     affected = select(IncidentCustomer.incident_id).where(
-        IncidentCustomer.service_id == service.id,
-        IncidentCustomer.evaluated_at >= at - timedelta(minutes=15),
+        confirmed_impact(service.id,at),
     )
     episode = db.scalar(
         select(OutageEpisode)
@@ -69,6 +67,9 @@ def collect(db, customer_id, service_id, *, at=None):
         private["affected_service_count"] = db.scalar(
             select(func.count(func.distinct(IncidentCustomer.service_id))).where(
                 IncidentCustomer.incident_id == episode.incident_id
+                ,IncidentCustomer.classification=='confirmed'
+                ,IncidentCustomer.evaluated_at>=at-timedelta(minutes=15)
+                ,IncidentCustomer.evaluated_at<=at
             )
         )
     maintenance = (

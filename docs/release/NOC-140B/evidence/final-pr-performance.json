@@ -1,0 +1,2582 @@
+[
+  {
+    "sustained": false,
+    "measured_rounds": 18,
+    "min_seconds": 7.433,
+    "median_seconds": 8.078,
+    "max_seconds": 8.714,
+    "limits": {
+      "backend_cpus": 2,
+      "backend_memory_mib": 768,
+      "database_cpus": 2,
+      "database_memory_mib": 1024,
+      "polling_threads": 8,
+      "pool_size": 10
+    },
+    "durability": [
+      "fsync=on",
+      "full_page_writes=on",
+      "max_connections=100",
+      "shared_buffers=16384",
+      "synchronous_commit=on"
+    ],
+    "filesystems": {
+      "postgres": "ext4",
+      "monitoring_outbox": "ext4"
+    },
+    "records": [
+      {
+        "repeat": 1,
+        "samples_and_unique_receipts": 6000,
+        "wall_seconds": 48.022,
+        "rounds": [
+          {
+            "round": 1,
+            "elapsed_seconds": 7.473,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 1000,
+              "receipts": 1000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 8.642,
+            "rss_kib": 139180,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 2,
+            "elapsed_seconds": 7.433,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 2000,
+              "receipts": 2000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 8.604,
+            "rss_kib": 139204,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 3,
+            "elapsed_seconds": 8.448,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 4432,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 3000,
+              "receipts": 3000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.78,
+            "rss_kib": 139252,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 4,
+            "elapsed_seconds": 7.972,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 4000,
+              "receipts": 4000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.264,
+            "rss_kib": 139252,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 5,
+            "elapsed_seconds": 8.006,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 5000,
+              "receipts": 5000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.311,
+            "rss_kib": 140092,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 6,
+            "elapsed_seconds": 8.513,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 6000,
+              "receipts": 6000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.827,
+            "rss_kib": 140144,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          }
+        ]
+      },
+      {
+        "repeat": 2,
+        "samples_and_unique_receipts": 6000,
+        "wall_seconds": 48.973,
+        "rounds": [
+          {
+            "round": 1,
+            "elapsed_seconds": 7.485,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 1000,
+              "receipts": 1000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 8.662,
+            "rss_kib": 137864,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 2,
+            "elapsed_seconds": 7.484,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 2000,
+              "receipts": 2000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 8.639,
+            "rss_kib": 137876,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 3,
+            "elapsed_seconds": 8.714,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 4432,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 3000,
+              "receipts": 3000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.028,
+            "rss_kib": 137884,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 4,
+            "elapsed_seconds": 8.473,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 4000,
+              "receipts": 4000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.77,
+            "rss_kib": 137892,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 5,
+            "elapsed_seconds": 8.161,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 5000,
+              "receipts": 5000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.442,
+            "rss_kib": 138756,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 6,
+            "elapsed_seconds": 8.47,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 6000,
+              "receipts": 6000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.799,
+            "rss_kib": 138784,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          }
+        ]
+      },
+      {
+        "repeat": 3,
+        "samples_and_unique_receipts": 6000,
+        "wall_seconds": 48.521,
+        "rounds": [
+          {
+            "round": 1,
+            "elapsed_seconds": 7.555,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 1000,
+              "receipts": 1000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 8.723,
+            "rss_kib": 140836,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 2,
+            "elapsed_seconds": 7.545,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 2000,
+              "receipts": 2000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 8.729,
+            "rss_kib": 140856,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 3,
+            "elapsed_seconds": 8.603,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 4432,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 3000,
+              "receipts": 3000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.912,
+            "rss_kib": 140884,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 4,
+            "elapsed_seconds": 8.085,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 4000,
+              "receipts": 4000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.376,
+            "rss_kib": 140892,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 5,
+            "elapsed_seconds": 8.071,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 5000,
+              "receipts": 5000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.353,
+            "rss_kib": 141692,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 6,
+            "elapsed_seconds": 8.485,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 6000,
+              "receipts": 6000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.812,
+            "rss_kib": 141756,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "sustained": true,
+    "measured_rounds": 60,
+    "min_seconds": 7.39,
+    "median_seconds": 8.961,
+    "max_seconds": 10,
+    "limits": {
+      "backend_cpus": 2,
+      "backend_memory_mib": 768,
+      "database_cpus": 2,
+      "database_memory_mib": 1024,
+      "polling_threads": 8,
+      "pool_size": 10
+    },
+    "durability": [
+      "fsync=on",
+      "full_page_writes=on",
+      "max_connections=100",
+      "shared_buffers=16384",
+      "synchronous_commit=on"
+    ],
+    "filesystems": {
+      "postgres": "ext4",
+      "monitoring_outbox": "ext4"
+    },
+    "records": [
+      {
+        "repeat": 1,
+        "samples_and_unique_receipts": 60000,
+        "wall_seconds": 1780.064,
+        "rounds": [
+          {
+            "round": 1,
+            "elapsed_seconds": 7.39,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 1000,
+              "receipts": 1000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 8.557,
+            "rss_kib": 130816,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 2,
+            "elapsed_seconds": 7.426,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 2000,
+              "receipts": 2000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 8.599,
+            "rss_kib": 130860,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 3,
+            "elapsed_seconds": 8.452,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 4432,
+              "UPDATE": 2032,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 3000,
+              "receipts": 3000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.78,
+            "rss_kib": 130952,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 4,
+            "elapsed_seconds": 7.884,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 4000,
+              "receipts": 4000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.19,
+            "rss_kib": 130968,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 5,
+            "elapsed_seconds": 7.935,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 5000,
+              "receipts": 5000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.218,
+            "rss_kib": 130980,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 6,
+            "elapsed_seconds": 8.351,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 6000,
+              "receipts": 6000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.693,
+            "rss_kib": 131012,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 7,
+            "elapsed_seconds": 8.024,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 7000,
+              "receipts": 7000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.307,
+            "rss_kib": 131024,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 8,
+            "elapsed_seconds": 8.057,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 8000,
+              "receipts": 8000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.351,
+            "rss_kib": 131028,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 9,
+            "elapsed_seconds": 8.482,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 9000,
+              "receipts": 9000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.827,
+            "rss_kib": 131940,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 10,
+            "elapsed_seconds": 8.134,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 10000,
+              "receipts": 10000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.422,
+            "rss_kib": 131976,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 11,
+            "elapsed_seconds": 8.25,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 11000,
+              "receipts": 11000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.536,
+            "rss_kib": 132028,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 12,
+            "elapsed_seconds": 8.721,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 12000,
+              "receipts": 12000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.031,
+            "rss_kib": 132044,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 13,
+            "elapsed_seconds": 8.265,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 13000,
+              "receipts": 13000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.56,
+            "rss_kib": 132052,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 14,
+            "elapsed_seconds": 8.213,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 14000,
+              "receipts": 14000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.504,
+            "rss_kib": 132060,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 15,
+            "elapsed_seconds": 8.669,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 15000,
+              "receipts": 15000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.998,
+            "rss_kib": 132100,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 16,
+            "elapsed_seconds": 8.284,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 16000,
+              "receipts": 16000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.59,
+            "rss_kib": 132124,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 17,
+            "elapsed_seconds": 8.323,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 17000,
+              "receipts": 17000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.609,
+            "rss_kib": 132128,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 18,
+            "elapsed_seconds": 8.787,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 18000,
+              "receipts": 18000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.151,
+            "rss_kib": 132136,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 19,
+            "elapsed_seconds": 8.341,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 19000,
+              "receipts": 19000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.652,
+            "rss_kib": 132156,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 20,
+            "elapsed_seconds": 8.42,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 20000,
+              "receipts": 20000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.724,
+            "rss_kib": 132172,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 21,
+            "elapsed_seconds": 8.904,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 21000,
+              "receipts": 21000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.264,
+            "rss_kib": 132200,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 22,
+            "elapsed_seconds": 8.527,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 22000,
+              "receipts": 22000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.812,
+            "rss_kib": 132220,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 23,
+            "elapsed_seconds": 8.707,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 23000,
+              "receipts": 23000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.01,
+            "rss_kib": 132240,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 24,
+            "elapsed_seconds": 9.062,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 24000,
+              "receipts": 24000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.379,
+            "rss_kib": 132244,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 25,
+            "elapsed_seconds": 8.62,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 25000,
+              "receipts": 25000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.926,
+            "rss_kib": 132252,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 26,
+            "elapsed_seconds": 8.636,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 26000,
+              "receipts": 26000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 9.951,
+            "rss_kib": 132260,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 27,
+            "elapsed_seconds": 9.083,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 27000,
+              "receipts": 27000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.447,
+            "rss_kib": 132276,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 28,
+            "elapsed_seconds": 8.704,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 28000,
+              "receipts": 28000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.001,
+            "rss_kib": 132292,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 29,
+            "elapsed_seconds": 8.823,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 29000,
+              "receipts": 29000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.127,
+            "rss_kib": 132304,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 30,
+            "elapsed_seconds": 9.248,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 30000,
+              "receipts": 30000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.579,
+            "rss_kib": 132324,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 31,
+            "elapsed_seconds": 8.815,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 31000,
+              "receipts": 31000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.117,
+            "rss_kib": 132344,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 32,
+            "elapsed_seconds": 8.983,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 32000,
+              "receipts": 32000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.269,
+            "rss_kib": 132440,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 33,
+            "elapsed_seconds": 9.482,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 33000,
+              "receipts": 33000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.833,
+            "rss_kib": 132620,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 34,
+            "elapsed_seconds": 8.98,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 34000,
+              "receipts": 34000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.261,
+            "rss_kib": 132756,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 35,
+            "elapsed_seconds": 9.152,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 35000,
+              "receipts": 35000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.452,
+            "rss_kib": 132920,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 36,
+            "elapsed_seconds": 9.308,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 36000,
+              "receipts": 36000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.657,
+            "rss_kib": 133196,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 37,
+            "elapsed_seconds": 8.907,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 37000,
+              "receipts": 37000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.234,
+            "rss_kib": 133308,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 38,
+            "elapsed_seconds": 8.942,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 38000,
+              "receipts": 38000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.229,
+            "rss_kib": 133624,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 39,
+            "elapsed_seconds": 9.396,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 39000,
+              "receipts": 39000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.74,
+            "rss_kib": 133784,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 40,
+            "elapsed_seconds": 9.091,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 40000,
+              "receipts": 40000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.373,
+            "rss_kib": 133880,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 41,
+            "elapsed_seconds": 9.147,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 41000,
+              "receipts": 41000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.436,
+            "rss_kib": 134084,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 42,
+            "elapsed_seconds": 9.528,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 42000,
+              "receipts": 42000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.87,
+            "rss_kib": 134284,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 43,
+            "elapsed_seconds": 9.182,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 43000,
+              "receipts": 43000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.493,
+            "rss_kib": 134460,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 44,
+            "elapsed_seconds": 9.199,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 44000,
+              "receipts": 44000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.497,
+            "rss_kib": 134616,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 45,
+            "elapsed_seconds": 9.575,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 45000,
+              "receipts": 45000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.943,
+            "rss_kib": 134860,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 46,
+            "elapsed_seconds": 9.556,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 46000,
+              "receipts": 46000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.849,
+            "rss_kib": 134968,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 47,
+            "elapsed_seconds": 9.426,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 47000,
+              "receipts": 47000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.729,
+            "rss_kib": 135184,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 48,
+            "elapsed_seconds": 9.632,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 48000,
+              "receipts": 48000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.981,
+            "rss_kib": 135444,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 49,
+            "elapsed_seconds": 9.236,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 49000,
+              "receipts": 49000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.562,
+            "rss_kib": 135568,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 50,
+            "elapsed_seconds": 9.284,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 50000,
+              "receipts": 50000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.596,
+            "rss_kib": 135728,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 51,
+            "elapsed_seconds": 9.741,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 51000,
+              "receipts": 51000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 11.097,
+            "rss_kib": 135916,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 52,
+            "elapsed_seconds": 9.472,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 52000,
+              "receipts": 52000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.778,
+            "rss_kib": 136048,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 53,
+            "elapsed_seconds": 9.563,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 53000,
+              "receipts": 53000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.884,
+            "rss_kib": 139928,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 54,
+            "elapsed_seconds": 9.935,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 54000,
+              "receipts": 54000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 11.288,
+            "rss_kib": 140416,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 55,
+            "elapsed_seconds": 9.51,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 55000,
+              "receipts": 55000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.828,
+            "rss_kib": 140432,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 56,
+            "elapsed_seconds": 9.52,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 56000,
+              "receipts": 56000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.828,
+            "rss_kib": 140500,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 57,
+            "elapsed_seconds": 9.958,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 57000,
+              "receipts": 57000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 11.31,
+            "rss_kib": 140700,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 58,
+            "elapsed_seconds": 9.564,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 58000,
+              "receipts": 58000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.852,
+            "rss_kib": 141056,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 59,
+            "elapsed_seconds": 9.534,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2032,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 59000,
+              "receipts": 59000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 10.843,
+            "rss_kib": 141072,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          },
+          {
+            "round": 60,
+            "elapsed_seconds": 10,
+            "samples": 1000,
+            "sql": {
+              "SELECT": 5834,
+              "OTHER": 0,
+              "INSERT": 2832,
+              "UPDATE": 2832,
+              "SAVEPOINT": 1000,
+              "RELEASE": 1000
+            },
+            "stability": {
+              "samples": 60000,
+              "receipts": 60000,
+              "leased": 0,
+              "due": 0,
+              "outbox": 0,
+              "covered_devices": 1000,
+              "incorrect_device_counts": 0,
+              "duplicate_sample_slots": 0,
+              "incorrect_receipt_devices": 0
+            },
+            "cpu_seconds": 11.344,
+            "rss_kib": 141312,
+            "pool": {
+              "checkouts": 1034,
+              "checkins": 1034,
+              "checked_out": 0,
+              "peak_checked_out": 8
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

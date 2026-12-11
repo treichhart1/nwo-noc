@@ -5,6 +5,8 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from qualified_environment import validate as validate_environment
+from pilot_benchmark import require_combined
 
 REPOSITORY = "treichhart1/nwo-noc"
 JOBS = {
@@ -29,12 +31,17 @@ def validate(proof, commit):
         "workflows",
         "long_duration",
         "mature",
+        "combined",
     }:
-        raise ValueError("Two CI workflows and completed six-hour diagnostic required")
-    for mode in ("long_duration", "mature"):
+        raise ValueError("Two CI workflows, combined workload and completed six-hour diagnostic required")
+    for mode in ("long_duration", "mature", "combined"):
         for role in ("backend", "postgres"):
             if not re.fullmatch(r"sha256:[a-f0-9]{64}", str(proof[mode].get(role, ""))):
                 raise ValueError("Immutable diagnostic image identities required")
+    combined=proof["combined"]
+    if combined.get("source_commit")!=commit or combined.get("verified_backend_source") is not True:
+        raise ValueError("Exact-source combined workload evidence required")
+    require_combined(combined)
     mature = proof["mature"]
     if (
         mature.get("source_commit") != commit
@@ -102,10 +109,9 @@ def validate(proof, commit):
     } <= set(longrun.get("postgres_settings", [])):
         raise ValueError("Original resource and durability settings required")
     filesystems = longrun.get("volume_filesystems", {})
-    if set(filesystems) != {"postgres", "monitoring_outbox"} or any(
-        x in {"tmpfs", "ramfs", ""} for x in filesystems.values()
-    ):
-        raise ValueError("Persistent diagnostic storage evidence required")
+    if filesystems != {"postgres": "ext4", "monitoring_outbox": "ext4"}:
+        raise ValueError("Actual persistent ext4 required on both qualification volumes")
+    validate_environment(longrun.get('execution_environment', {}))
     records = longrun.get("records", [])
     if len(records) != 1:
         raise ValueError("Complete six-hour record required")
@@ -221,12 +227,14 @@ if __name__ == "__main__":
     p.add_argument("--pr-run", type=int, required=True)
     p.add_argument("--long-report", type=Path, required=True)
     p.add_argument("--mature-report", type=Path, required=True)
+    p.add_argument("--combined-report", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
     proof = {
         "workflows": [collect(a.push_run), collect(a.pr_run)],
         "long_duration": json.loads(a.long_report.read_text()),
         "mature": json.loads(a.mature_report.read_text()),
+        "combined": json.loads(a.combined_report.read_text()),
     }
     validate(proof, a.commit)
     with a.output.open("x") as f:

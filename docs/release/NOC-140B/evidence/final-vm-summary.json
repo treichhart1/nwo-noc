@@ -1,0 +1,101 @@
+{
+  "source": {
+    "source": "e9d121a02f1a3aea0ec414aa8fbc2662cf8d2a06",
+    "tree": "8e75b2956ac623eef51c62ddafeab1f8553acd9f",
+    "four_image_audits": "PASS",
+    "transport": "private controlled-test only"
+  },
+  "installation": "PASS",
+  "recovery": "PASS",
+  "source_reboot": {
+    "kernel_boot_changed": true,
+    "post_reboot_verification": "PASS",
+    "reboot_and_verification_seconds": 50.424
+  },
+  "receiver_reboot": {
+    "kernel_boot_changed": true,
+    "post_reboot_verification": "PASS",
+    "reboot_and_verification_seconds": 52.549
+  },
+  "source_powered_off": true,
+  "transport_verified": true,
+  "scans": [
+    {
+      "id": "sha256:01fd55d48b197dc1cdd64dfd2a7ee156aae1866505f809bbe1586d749dff7842",
+      "critical": 0,
+      "high": 0,
+      "total": 6
+    },
+    {
+      "id": "sha256:0477871e93a3d6dcee1dbd3c1cfbf4d9b01693d405668f54a781acd93d1eee7a",
+      "critical": 0,
+      "high": 0,
+      "total": 6
+    },
+    {
+      "id": "sha256:0c33a53f404e2881cb6840b16e28cb8d7547217aa3645f3ec1582e83485cc1c7",
+      "critical": 0,
+      "high": 0,
+      "total": 6
+    },
+    {
+      "id": "sha256:2118ce4213222a3646ec230ab60c9d36118fd0653dc837ef5ddd444ddd24528d",
+      "critical": 0,
+      "high": 0,
+      "total": 6
+    },
+    {
+      "id": "sha256:2775fc399a069a6b976d2098a3d3057a5ef2a1968195b7978ac0d8dc7361579a",
+      "critical": 0,
+      "high": 0,
+      "total": 79
+    },
+    {
+      "id": "sha256:45d0ca81bd99d4fd9ab7ab4c0e9ff417c58f1a0a52364ed8382cd0840f6ab0b2",
+      "critical": 0,
+      "high": 0,
+      "total": 0
+    },
+    {
+      "id": "sha256:5bc64c076fc331240d9948ff48a07a2dce1e85ec543352a582450da28624d1b5",
+      "critical": 0,
+      "high": 0,
+      "total": 79
+    },
+    {
+      "id": "sha256:5ed4f1ce32a1913e7d46f118a958245759278e01fa20aaf588d043a21c74d07f",
+      "critical": 0,
+      "high": 0,
+      "total": 0
+    },
+    {
+      "id": "sha256:7021779cd2bb4bd38b4226bf6554ca944d2599d9836a340e7536dbb9da390043",
+      "critical": 0,
+      "high": 0,
+      "total": 0
+    },
+    {
+      "id": "sha256:97b7554e819df239ef87de77b8c95fab33786bc1af371c188519b59878735dca",
+      "critical": 0,
+      "high": 0,
+      "total": 6
+    },
+    {
+      "id": "sha256:9f9d354d5f6e48b665ed636d070ff07e2315cfb6a8c4b0a530ef293bd11c4c30",
+      "critical": 0,
+      "high": 0,
+      "total": 6
+    },
+    {
+      "id": "sha256:e811525b5e5ef77b3fd9662ac5479f5edd4b7cd877ae1d37c40c97a4eb458330",
+      "critical": 0,
+      "high": 0,
+      "total": 79
+    }
+  ],
+  "remaining": {
+    "vpn_mfa": "BLOCKED",
+    "physical_offsite": "BLOCKED"
+  },
+  "decision": "NO-GO"
+}

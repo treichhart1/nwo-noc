@@ -1,0 +1,6 @@
+{
+  "command": "gh api repos/treichhart1/nwo-noc/actions/artifacts/16554335665/zip",
+  "result": "GET signed artifact redirect returned403Forbidden",
+  "effect": "Raw job logs and GitHub metadata/digests retained; no independently verified downloaded baseline ZIP claim",
+  "signed_url": "not recorded"
+}

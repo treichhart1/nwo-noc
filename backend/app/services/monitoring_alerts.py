@@ -1,6 +1,5 @@
 """Consecutive/hysteretic RF evidence from stored typed samples. No remediation."""
 
-from collections import defaultdict
 from datetime import timedelta
 from statistics import median
 from sqlalchemy import select, literal, true, bindparam, case
@@ -225,6 +224,7 @@ def rules(points, now, policy):
     result = {}
     previous = None
     reference = []
+    reference_baselines = {}
     for index, point in enumerate(points):
         reset = previous and (
             point["context"] != previous["context"]
@@ -236,6 +236,7 @@ def rules(points, now, policy):
         if reset:
             result = {}
             reference = []
+            reference_baselines = {}
         fresh = 0 <= (now - point["at"]).total_seconds() <= policy.stale_seconds
         # Interior stale points reset every rule's counters to unknown. Keep
         # their context, uptime and reference measurements, but avoid evaluating
@@ -247,16 +248,15 @@ def rules(points, now, policy):
             previous = point
             continue
         for name, (field, enter, clear, category, severity) in specifications.items():
-            item = result.setdefault(
-                name,
-                {
+            item = result.get(name)
+            if item is None:
+                item = result[name] = {
                     "state": "unknown",
                     "enter": 0,
                     "clear": 0,
                     "category": category,
                     "severity": severity,
-                },
-            )
+                }
             value = (
                 point.get(field)
                 if field in {"radio_status", "ethernet_status"}
@@ -265,15 +265,18 @@ def rules(points, now, policy):
             if field in {"noise_change", "modulation_change"}:
                 metric = "noise" if field == "noise_change" else "modulation"
                 # A disjoint preceding four-sample reference, never a guessed vendor baseline.
-                prior = [
-                    p["metrics"].get(metric)
-                    for p in reference[:4]
-                    if p["metrics"].get(metric) is not None
-                ]
+                # The same disjoint first four samples remain the reference
+                # until the exact existing context/uptime/gap reset. Compute
+                # their median once per call/reset, never across transactions.
+                if metric not in reference_baselines and len(reference) >= 4:
+                    prior = [p['metrics'].get(metric) for p in reference[:4]
+                             if p['metrics'].get(metric) is not None]
+                    reference_baselines[metric] = median(prior) if len(prior) >= 4 else None
+                baseline = reference_baselines.get(metric)
                 measured = point["metrics"].get(metric)
                 value = (
-                    measured - median(prior)
-                    if measured is not None and len(prior) >= 4
+                    measured - baseline
+                    if measured is not None and baseline is not None
                     else None
                 )
             if not fresh or value is None:
@@ -455,17 +458,35 @@ def history_receipt_snapshot(db, device_id, job_key, sample_id, *, now):
     return [r for r in rows if r.id is not None], bool(rows[0].duplicate)
 
 
+def group_history(db, rows):
+    """Same per-series/time last-write policy, without global tuple/sort churn.
+
+    Each point still passes
+    read_vectors; no history, validation, baseline or reset is omitted/cached.
+    Per-series insertion order equals the former stable global chronological sort.
+    """
+    grouped, ranks = {}, {}
+    ordinal = 0
+    for row in reversed(rows):
+        for vector in read_vectors(db, row):
+            key, at = vector["series"], vector["at"]
+            points = grouped.get(key)
+            if points is None:
+                grouped[key] = points = {}
+                ranks[key] = (at, ordinal)
+            elif at < ranks[key][0]:
+                ranks[key] = (at, ordinal)
+            points[at] = vector
+            ordinal += 1
+    return {key: [grouped[key][at] for at in sorted(grouped[key])]
+            for key in sorted(grouped, key=ranks.__getitem__)}
+
+
 def process(db, device_id, *, now, policy, history_rows=None):
     rows = history_rows if history_rows is not None else list(
         db.execute(history_source(db), {'history_device': device_id, 'history_since': now-timedelta(days=1)})
     )
-    unique = {}
-    for row in reversed(rows):
-        for vector in read_vectors(db, row):
-            unique[(vector["series"], vector["at"])] = vector
-    series = defaultdict(list)
-    for (_, at), point in sorted(unique.items(), key=lambda kv: kv[0][1]):
-        series[point["series"]].append(point)
+    series = group_history(db, rows)
     # execute() holds the per-device advisory lock. Lock existing alerts once,
     # rather than querying the same device for every rule. No cross-poll cache.
     alerts = list(db.scalars(ALERT_ROWS, {'alert_device': device_id}))

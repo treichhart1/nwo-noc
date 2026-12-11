@@ -1,0 +1,60 @@
+{
+  "measurement_status": "FAIL",
+  "qualification_status": "NOT TESTED",
+  "scope": "Unqualified pre-correction development executable; source evolved during preparation, no independently enforced container caps or verified ext4/scanned image provenance. Fixture clock and actual HTTP coverage subsequently corrected. Never use for qualification or causal before/after claim. Every measured round retained.",
+  "profiles": [
+    {
+      "customer_mappings": 500,
+      "all_round_seconds": [
+        22.182,
+        20.252,
+        19.149,
+        18.283,
+        20.09,
+        18.137
+      ],
+      "min": 18.137,
+      "median": 19.619500000000002,
+      "max": 22.182,
+      "over15": 6,
+      "new_samples_and_receipts": 6000,
+      "total_retained_samples_and_receipts": 1006000
+    },
+    {
+      "customer_mappings": 1000,
+      "all_round_seconds": [
+        16.551,
+        15.351,
+        15.317,
+        16.587,
+        16.514,
+        15.713
+      ],
+      "min": 15.317,
+      "median": 16.1135,
+      "max": 16.587,
+      "over15": 6,
+      "new_samples_and_receipts": 6000,
+      "total_retained_samples_and_receipts": 1006000
+    },
+    {
+      "customer_mappings": 2500,
+      "all_round_seconds": [
+        15.829,
+        15.233,
+        14.111,
+        14.542,
+        14.777,
+        14.885
+      ],
+      "min": 14.111,
+      "median": 14.831,
+      "max": 15.829,
+      "over15": 2,
+      "new_samples_and_receipts": 6000,
+      "total_retained_samples_and_receipts": 1006000
+    }
+  ],
+  "total_measured_rounds": 18,
+  "total_over15": 14
+}

@@ -46,6 +46,20 @@ def validate_image_source(source, approved):
             raise ValueError("Image source is not a reviewed immutable reference")
 
 
+def workflow_paths(root):
+    folder=root/'.github/workflows'
+    paths=sorted([*folder.glob('*.yml'),*folder.glob('*.yaml')])
+    if folder/'ci.yml' not in paths:raise ValueError('Original CI workflow required')
+    return paths
+
+
+def workflow_actions(root):
+    actions=[action for path in workflow_paths(root) for action in re.findall(r"uses:\s+(\S+)",path.read_text())]
+    if not actions or any(not re.fullmatch(r"actions/[\w-]+@[a-f0-9]{40}",action) for action in actions):
+        raise ValueError('Actions must use reviewed immutable commits in every workflow')
+    return actions
+
+
 def validate(root=ROOT):
     runtime = read_lock(root / "backend/requirements.lock")
     tests = read_lock(root / "backend/requirements-test.lock")
@@ -70,12 +84,7 @@ def validate(root=ROOT):
             closure = audit if filename == "requirements-audit.txt" else tests
             if closure.get(name) != version:
                 raise ValueError("Direct constraint differs from dependency lock")
-    ci = (root / ".github/workflows/ci.yml").read_text()
-    actions = re.findall(r"uses:\s+(\S+)", ci)
-    if not actions or any(
-        not re.fullmatch(r"actions/[\w-]+@[a-f0-9]{40}", a) for a in actions
-    ):
-        raise ValueError("Actions must use reviewed immutable commits")
+    actions = workflow_actions(root)
     images = json.loads((root / "deploy/image-lock.json").read_text())["images"]
     candidates = json.loads((root / "deploy/image-candidates.json").read_text())["images"]
     approved_images = set(images.values()) | set(candidates.values())
@@ -96,10 +105,10 @@ def validate(root=ROOT):
         "docker-compose.yml",
         "deploy/compose.isolated.yml",
         "scripts/release/pin_images.py",
-        ".github/workflows/ci.yml",
+        *(str(p.relative_to(root)) for p in workflow_paths(root)),
     ):
         source = (root / filename).read_text()
-        validate_image_source(source, approved_images if filename == ".github/workflows/ci.yml" else set(images.values()))
+        validate_image_source(source, approved_images if filename.startswith(".github/workflows/") else set(images.values()))
         for tag, reference in (images | candidates).items():
             if len(re.findall(re.escape(tag) + r"(?![A-Za-z0-9_.:-])", source)) != source.count(reference):
                 raise ValueError(f"Mutable or inconsistent image default in {filename}")

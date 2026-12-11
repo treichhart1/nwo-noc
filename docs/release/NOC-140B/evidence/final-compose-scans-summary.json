@@ -1,0 +1,74 @@
+[
+  {
+    "reference": "postgres:16-alpine3.23@sha256:9afe26709faad4c173fea5380b215bd6eb9691b05aa1be5b86cec8e0285da914",
+    "image_id": "sha256:44c4c0445b243ea9f24f9260f25a1834df074197acf56901180b4a22d6e856b1",
+    "critical": 1,
+    "high": 39,
+    "total": 107,
+    "status": "FAIL"
+  },
+  {
+    "reference": "noc117-baseline-backend",
+    "image_id": "sha256:21409b441ae91759c44754232b1e2459c8b09ca0625fd77aaae05ae52d254494",
+    "critical": 0,
+    "high": 52,
+    "total": 207,
+    "status": "FAIL"
+  },
+  {
+    "reference": "noc117-baseline-frontend",
+    "image_id": "sha256:17735ebdef6f24bb00fbbe3937bbb248f91eea6d34f058bf536734b6deee7706",
+    "critical": 0,
+    "high": 0,
+    "total": 7,
+    "status": "PASS"
+  },
+  {
+    "reference": "postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e",
+    "image_id": "sha256:3cbd775daa28461ef484ed88ca1e5a5a72ff126e196deeebce6fec764edf1200",
+    "critical": 1,
+    "high": 39,
+    "total": 107,
+    "status": "FAIL"
+  },
+  {
+    "reference": "redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+    "image_id": "sha256:bb8953020f6597e47d5d699a9910a25d77a69608dbd58e0f722940598ed85fc0",
+    "critical": 0,
+    "high": 7,
+    "total": 28,
+    "status": "FAIL"
+  },
+  {
+    "reference": "noc117-postgres:rc",
+    "image_id": "sha256:7b20ecc615a834b73ba20b1b262dbe7bae20c5ecbbb0b90e32ac6691126b00ac",
+    "critical": 0,
+    "high": 0,
+    "total": 6,
+    "status": "PASS"
+  },
+  {
+    "reference": "noc120-redis:rc",
+    "image_id": "sha256:cc3a0f49b358e72e8d59a1ec57622317fc71c4988ecccd19b08addd7af61293f",
+    "critical": 0,
+    "high": 0,
+    "total": 0,
+    "status": "PASS"
+  },
+  {
+    "reference": "nwo-noc-backend",
+    "image_id": "sha256:e30d8b3d03cf0371f88b94ec41ffa95b959b0ff4e2220c65bf532aeeb1ae52ad",
+    "critical": 0,
+    "high": 0,
+    "total": 79,
+    "status": "PASS"
+  },
+  {
+    "reference": "nwo-noc-frontend",
+    "image_id": "sha256:f52295027c6066db97bf41310ca72d093c589eb9e044f66f686b7d250497c0df",
+    "critical": 0,
+    "high": 0,
+    "total": 6,
+    "status": "PASS"
+  }
+]

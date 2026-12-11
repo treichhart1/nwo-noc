@@ -1,0 +1,60 @@
+{
+  "source_lock_spdx": "source-locks.spdx.json",
+  "scope": "Locked source dependencies only; image SBOMs remain bound to their original image/source identities in baseline artifacts; final candidate image SPDX required",
+  "baseline_containers": [
+    {
+      "run_number": 1043,
+      "name": "independent-pilot-vm-evidence",
+      "id": 16550979355,
+      "digest": "sha256:a53fdbb96f1787e7dcfb36623a4f6121cedf84907fa1a39721bb228ca0ec841c",
+      "size": 866848,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/48830777104/artifacts/16550979355",
+      "digest_source": "GitHub metadata; not independently downloaded here"
+    },
+    {
+      "run_number": 1043,
+      "name": "ubuntu-tested-runtime-security-evidence",
+      "id": 16550350319,
+      "digest": "sha256:1ae07823cd10f2cda1e150d88241be9c50b80cd59e1bc333b50273b1a1d45292",
+      "size": 1089557,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/48830777104/artifacts/16550350319",
+      "digest_source": "GitHub metadata; not independently downloaded here"
+    },
+    {
+      "run_number": 1043,
+      "name": "native-image-security-evidence",
+      "id": 16547926117,
+      "digest": "sha256:d15c911eae0dd46ae57e479dc492dd12c7dbe2a53d05fca46fd5d86862fef72f",
+      "size": 605416,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/48830777104/artifacts/16547926117",
+      "digest_source": "GitHub metadata; not independently downloaded here"
+    },
+    {
+      "run_number": 1044,
+      "name": "independent-pilot-vm-evidence",
+      "id": 16552296639,
+      "digest": "sha256:a9e5fadd0054436a7ad6585eadaa65dc63a2a43a517fd3ff3ef8093d8e36b5b4",
+      "size": 867453,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/48830790727/artifacts/16552296639",
+      "digest_source": "GitHub metadata; not independently downloaded here"
+    },
+    {
+      "run_number": 1044,
+      "name": "native-image-security-evidence",
+      "id": 16550723042,
+      "digest": "sha256:9a60227a2ef21cefaf0e1fd5521b1207ebc8d8d34e6da50c5f73e7f29bd20c24",
+      "size": 605340,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/48830790727/artifacts/16550723042",
+      "digest_source": "GitHub metadata; not independently downloaded here"
+    },
+    {
+      "run_number": 1044,
+      "name": "ubuntu-tested-runtime-security-evidence",
+      "id": 16550630239,
+      "digest": "sha256:c5f08086a0857b3b15bff7980d7965fd4b9adad1baa964e37b56674b08a86475",
+      "size": 1088255,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/48830790727/artifacts/16550630239",
+      "digest_source": "GitHub metadata; not independently downloaded here"
+    }
+  ]
+}

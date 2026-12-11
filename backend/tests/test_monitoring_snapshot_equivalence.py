@@ -1,5 +1,6 @@
 """Differential transaction outcomes and real concurrent lock-order checks."""
 import ast
+from collections import defaultdict
 import copy
 from datetime import timedelta
 import os
@@ -33,7 +34,7 @@ def function_from_baseline(path, name, namespace):
 
 @pytest.fixture(scope='module')
 def legacy_execute():
-    old_process=function_from_baseline('backend/app/services/monitoring_alerts.py','process',vars(alerts))
+    old_process=function_from_baseline('backend/app/services/monitoring_alerts.py','process',{**vars(alerts),'defaultdict':defaultdict})
     return function_from_baseline('backend/app/services/monitoring_scheduler.py','execute',
         {**vars(scheduler),'process':old_process})
 

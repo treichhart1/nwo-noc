@@ -134,6 +134,11 @@ def center(offset:int=Query(0,ge=0,le=100000),limit:int=Query(50,ge=1,le=100),si
     return {'items':service.fleet(db,offset=offset,limit=limit,site_id=site_id,device_id=device_id,attention_only=attention_only),'offset':offset,'limit':limit,'scope':'private_canonical_services'}
 
 
+@router.get('/summary')
+def summary(site_id:int|None=Query(None,gt=0),device_id:int|None=Query(None,gt=0),db=Depends(get_db)):
+    return service.summary(db,site_id=site_id,device_id=device_id)
+
+
 @router.get('/services/{service_id}')
 def profile(service_id:int,db=Depends(get_db)):
     canonical=db.get(CustomerService,service_id)
