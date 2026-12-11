@@ -78,11 +78,13 @@ def findings(metrics,fresh):
 
 def evidence_batch(db,service_ids,*,at=None):
     at=at or now()
+    cutoff=at-timedelta(seconds=settings.customer_support_source_max_age_seconds)
+    association_current=and_(CustomerService.mapping_state=='verified',CustomerService.source_deleted_at.is_(None),CustomerAccount.source_deleted_at.is_(None),CustomerService.last_synced_at>=cutoff,CustomerService.last_synced_at<=at,CustomerAccount.last_synced_at>=cutoff,CustomerAccount.last_synced_at<=at)
     latest=select(HealthSample.id).where(HealthSample.server_id==HealthBinding.server_id,HealthSample.circuit_id==HealthBinding.circuit_id).order_by(HealthSample.observed_at.desc()).limit(1).correlate(HealthBinding).scalar_subquery()
-    rows=db.execute(select(HealthBinding,HealthServer,HealthSample).join(HealthServer,HealthBinding.server_id==HealthServer.id).outerjoin(HealthSample,HealthSample.id==latest).where(HealthBinding.service_id.in_(service_ids)).order_by(HealthBinding.id).limit(1000)).all()
+    rows=db.execute(select(HealthBinding,HealthServer,HealthSample,association_current.label('association_current')).join(HealthServer,HealthBinding.server_id==HealthServer.id).join(CustomerService,CustomerService.id==HealthBinding.service_id).join(CustomerAccount,CustomerAccount.id==CustomerService.customer_id).outerjoin(HealthSample,HealthSample.id==latest).where(HealthBinding.service_id.in_(service_ids)).order_by(HealthBinding.id).limit(1000)).all()
     output={}
-    for binding,server,sample in rows:
-        fresh=bool(sample and server.enabled and server.approved and server.status=='connected' and sample.inventory_digest==binding.inventory_digest and 0<=(at-utc(sample.observed_at)).total_seconds()<=server.stale_seconds)
+    for binding,server,sample,association_current in rows:
+        fresh=bool(association_current and sample and server.enabled and server.approved and server.status=='connected' and sample.inventory_digest==binding.inventory_digest and 0<=(at-utc(sample.observed_at)).total_seconds()<=server.stale_seconds)
         if sample and sample.metrics.get('activity_age_seconds') is not None and sample.metrics['activity_age_seconds']>server.stale_seconds:
             fresh=False
         output.setdefault(binding.service_id,[]).append({'server_id':server.id,'server_name':server.name,'circuit_id':binding.circuit_id,'freshness':'current' if fresh else 'stale_or_unavailable','observed_at':sample.observed_at.isoformat() if sample else None,'metrics':sample.metrics if sample else {},'findings':findings(sample.metrics,fresh) if sample else [],'evidence_kind':sample.evidence_kind if sample else 'unavailable'})
@@ -114,6 +116,8 @@ def fleet(db,*,offset=0,limit=50,site_id=None,device_id=None,attention_only=Fals
     if device_id is not None:
         query=query.where(CustomerService.device_id==device_id)
     if attention_only:
+        cutoff=at-timedelta(seconds=settings.customer_support_source_max_age_seconds)
+        query=query.where(CustomerService.mapping_state=='verified',CustomerService.last_synced_at>=cutoff,CustomerService.last_synced_at<=at,CustomerAccount.last_synced_at>=cutoff,CustomerAccount.last_synced_at<=at)
         latest=select(HealthSample.id).where(HealthSample.server_id==HealthBinding.server_id,HealthSample.circuit_id==HealthBinding.circuit_id).order_by(HealthSample.observed_at.desc()).limit(1).correlate(HealthBinding).scalar_subquery()
         rules=[]
         for leg in ('down','up'):
@@ -136,7 +140,9 @@ def fleet(db,*,offset=0,limit=50,site_id=None,device_id=None,attention_only=Fals
 def ticket_preparation(db,service_id):
     from app.customer_support.models import Ticket
     service=db.get(CustomerService,service_id)
-    if not service or service.source_deleted_at or service.mapping_state!='verified':
+    account=db.get(CustomerAccount,service.customer_id) if service else None
+    at=now()
+    if not service or not account or account.source_deleted_at or service.source_deleted_at or service.mapping_state!='verified' or not 0<=(at-utc(service.last_synced_at)).total_seconds()<=settings.customer_support_source_max_age_seconds or not 0<=(at-utc(account.last_synced_at)).total_seconds()<=settings.customer_support_source_max_age_seconds:
         raise ValueError('Verified canonical service required')
     rows=evidence(db,service_id)
     current=[r for r in rows if r['freshness']=='current']

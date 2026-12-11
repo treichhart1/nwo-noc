@@ -6,7 +6,7 @@ from app.api.deps import require_admin
 from app.core.database import get_db
 from app.core.config import settings
 from app.customers.routes import customer_operator
-from app.customers.models import CustomerService
+from app.customers.models import CustomerService,CustomerAccount
 from app.models.entities import AuditLog
 from app.integrations.read_only import origin, IntegrationFailure
 from app.notifications.secrets import seal
@@ -133,7 +133,8 @@ def center(offset:int=Query(0,ge=0,le=100000),limit:int=Query(50,ge=1,le=100),si
 @router.get('/services/{service_id}')
 def profile(service_id:int,db=Depends(get_db)):
     canonical=db.get(CustomerService,service_id)
-    if not canonical or canonical.source_deleted_at:
+    account=db.get(CustomerAccount,canonical.customer_id) if canonical else None
+    if not canonical or not account or account.source_deleted_at or canonical.source_deleted_at:
         raise HTTPException(404,'Service unavailable')
     from app.customer_support.diagnostics import collect
     _,private=collect(db,canonical.customer_id,service_id)
@@ -155,6 +156,10 @@ def prepare_ticket(service_id:int,db=Depends(get_db),user=Depends(customer_opera
 def history(service_id:int,before:datetime|None=None,db=Depends(get_db)):
     if before is not None and before.tzinfo is None:
         raise HTTPException(422,'Timezone-aware history cursor required')
+    canonical=db.get(CustomerService,service_id)
+    account=db.get(CustomerAccount,canonical.customer_id) if canonical else None
+    if not canonical or not account or account.source_deleted_at or canonical.source_deleted_at:
+        raise HTTPException(404,'Service unavailable')
     rows=db.execute(select(HealthBinding.server_id,HealthBinding.circuit_id).where(HealthBinding.service_id==service_id).limit(10)).all()
     output=[]
     for server_id,circuit_id in rows:

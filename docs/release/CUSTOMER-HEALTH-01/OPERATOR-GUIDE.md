@@ -36,7 +36,7 @@ An authorized server operator must independently allowlist exact HTTPS origins i
 
 Keep global/native/server approval disabled until separately authorized. A connection test obeys the same interval, emergency latch, TLS/endpoint restrictions and offline controls as polling; it is not a bypass. On success it returns only private reviewed inventory hashes, nonbinding service candidates and global queue evidence. On failure previous history remains, connection status is error and evidence is not presented as current.
 
-IP/device/circuit suggestions require review of current authorized customer/service/device records. Only exact /32 IPv4 and /128 IPv6 host addresses are proposed; prefixes are not expanded. Shared addresses can match multiple services. A device-set change invalidates prior evidence until reviewed; a dynamic IP alone cannot switch an approved customer binding. A shaper origin with existing bindings cannot be silently repurposed. Create a separate reviewed identity.
+IP/device/circuit suggestions require review of current authorized customer/service/device records. Only exact /32 IPv4 and /128 IPv6 host addresses are proposed; prefixes are not expanded. Shared addresses can match multiple services. An ambiguous, expired or deleted canonical source invalidates current evidence and ticket preparation even if a prior circuit binding was approved. A device-set change invalidates prior evidence until reviewed; a dynamic IP alone cannot switch an approved customer binding. A shaper origin with existing bindings cannot be silently repurposed. Create a separate reviewed identity.
 
 ## Polling and retention
 

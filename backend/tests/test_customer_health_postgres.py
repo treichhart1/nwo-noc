@@ -197,3 +197,20 @@ def test_optional_retention_preserves_core_monitoring_and_current_health(health)
         assert service.prune(db)==2
         assert db.scalar(select(func.count()).select_from(TelemetrySample))==before
         assert len(list(db.scalars(select(HealthSample).where(HealthSample.server_id==sid))))==1
+
+
+@pytest.mark.parametrize('change',['ambiguous','stale_service','deleted_account'])
+def test_canonical_mapping_changes_invalidate_fresh_shaper_evidence(health,change):
+    from app.customers.models import CustomerService,CustomerAccount
+    factory,ids,sid=health
+    with factory.begin() as db:
+        service.poll(db,sid,transport=transport())
+        canonical=db.get(CustomerService,ids['service'])
+        if change=='ambiguous':canonical.mapping_state='ambiguous'
+        elif change=='stale_service':canonical.last_synced_at=now()-timedelta(days=2)
+        else:db.get(CustomerAccount,ids['customer']).source_deleted_at=now()
+        db.flush()
+        assert service.evidence(db,ids['service'])[0]['freshness']=='stale_or_unavailable'
+        assert service.safe_support(db,ids['service'])['evidence_status']=='unavailable'
+        assert service.fleet(db,site_id=ids['site'],attention_only=True)==[]
+        with pytest.raises(ValueError):service.ticket_preparation(db,ids['service'])
