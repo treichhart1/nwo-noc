@@ -102,20 +102,27 @@ def summarize_support_windows(windows):
             'scope':'Five independent original20-peer/200-per-hour fixtures, active only during the six timed rounds AFTER each retained-history seed. No long-lived verification or rate-limit bypass. Every support DB retained until final disposable cleanup.'}
 
 
-def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False):
+def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False, combined=False, combined_profile=None):
+    if combined_profile is not None and (not combined or combined_profile not in (500,1000,2500)):raise ValueError('Explicit combined profile required')
+    if combined:
+        if any((soak,stack_profile,extended,mature,longrun,support_load)):raise ValueError('Separate combined diagnostic required')
+        mature=True;verify_source=True
     if support_load and (stack_profile or extended or longrun):raise ValueError('Support load is supported only for original acceptance or separately labelled mature paired diagnostics')
     support_owned=False
     support_name=None
     if mature and (soak or stack_profile or extended or longrun):
         raise ValueError('Mature diagnostics cannot replace acceptance')
-    if longrun:
-        if soak or stack_profile or mature or extended:raise ValueError('Separate six-hour diagnostic required')
-        extended=True
+    if longrun or combined:
+        if longrun and (soak or stack_profile or mature or extended):raise ValueError('Separate six-hour diagnostic required')
+        from qualified_environment import read_host, require_host
+        qualified_host = read_host()
+        require_host(qualified_host)
+        if longrun:extended=True
     if extended:
         if soak or stack_profile:
             raise ValueError("Extended diagnostics cannot replace acceptance")
         soak = True
-    expected_rounds = 721 if longrun else 120 if extended else 60 if soak else 6
+    expected_rounds = 60 if combined else 721 if longrun else 120 if extended else 60 if soak else 6
     backend = command(['docker','image','inspect','--format','{{.Id}}',backend]).stdout.strip()
     postgres = command(['docker','image','inspect','--format','{{.Id}}',postgres]).stdout.strip()
     prefix = 'noc119-bench-' + uuid.uuid4().hex[:10]
@@ -154,6 +161,8 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 "rows=[r.split() for r in open('/proc/mounts')]; fs=[r[2] for r in rows if r[1]=='/volume']; assert len(fs)==1 and fs[0] not in ('tmpfs','ramfs'); print(fs[0])"]).stdout.strip()
             filesystems[label]=filesystem
         report['volume_filesystems']=filesystems
+        if (longrun or combined) and filesystems != {'postgres':'ext4','monitoring_outbox':'ext4'}:
+            raise ValueError('Qualified diagnostic execution requires actual ext4 on both volumes')
 
 
         uid=command(['docker','run','--rm','--network','none','--entrypoint','id',postgres,'-u','postgres']).stdout.strip()
@@ -174,6 +183,9 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 support_name=start_support(database,backend,network,prefix)
                 support_owned=True
         report['postgres_settings']=command(['docker','exec',database,'psql','-U','synthetic','-d','nwo_noc','-A','-t','-c',"SELECT name||'='||setting FROM pg_settings WHERE name IN('fsync','synchronous_commit','shared_buffers','max_connections','full_page_writes') ORDER BY name"]).stdout.splitlines()
+        if longrun or combined:
+            from qualified_environment import inspect_container
+            report['execution_environment']={'host':qualified_host,'containers':{'postgres':inspect_container(database)}}
         for repeat in (range(1,2) if soak or stack_profile or mature else range(1,4)):
             observation = {'repeat':repeat,'before':database_evidence(database)}
             report['database_observations'].append(observation)
@@ -185,8 +197,25 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 '-e','DATABASE_URL=postgresql+psycopg://synthetic:synthetic-ci-only@db:5432/nwo_noc',
                 '-e','APP_ENV=staging','-e','OFFLINE_MODE=true','-e','SYNTHETIC_MONITORING_ENABLED=true','-e','RF_SCHEDULER_ENABLED=true',
                 *(['-e','NOC_MONITORING_STACK_PROFILE=1'] if stack_profile else []),
-                '--entrypoint','python',backend,'-m','app.monitoring_longrun' if longrun else 'app.monitoring_mature' if mature else 'app.monitoring_extended' if extended else 'app.monitoring_soak' if soak else 'app.monitoring_benchmark']
-            if mature and support_load:
+                '--entrypoint','python',backend,'-m','app.monitoring_combined' if combined else 'app.monitoring_longrun' if longrun else 'app.monitoring_mature' if mature else 'app.monitoring_extended' if extended else 'app.monitoring_soak' if soak else 'app.monitoring_benchmark']
+            if combined_profile is not None:
+                report['combined_single_profile']=combined_profile
+            if longrun or combined:
+                # Inspect the actual created poller, then attest its own effective
+                # cgroups before any app import/seed. No probe-container substitution.
+                module='app.monitoring_combined' if combined else 'app.monitoring_longrun'
+                bootstrap="import json,runpy; from pathlib import Path; p={'cpu_max':Path('/sys/fs/cgroup/cpu.max').read_text().strip(),'memory_max':Path('/sys/fs/cgroup/memory.max').read_text().strip()}; q=p['cpu_max'].split(); assert len(q)==2 and q[0].isdigit() and q[1].isdigit() and int(q[0])==2*int(q[1]) and int(q[1])>0 and p['memory_max']=='805306368'; print(json.dumps({'qualified_resource':p}),flush=True); runpy.run_module('MODULE_NAME',run_name='__main__')".replace('MODULE_NAME',module)
+                if combined_profile is not None:bootstrap="import sys; sys.argv=['app.monitoring_combined','--customers','"+str(combined_profile)+"']; "+bootstrap
+                arguments[1]='create';arguments.remove('--rm');arguments[-2:]=['-c',bootstrap]
+                command(arguments)
+                config=json.loads(command(['docker','inspect','--format','{{json .HostConfig}}',prefix+'-poller']).stdout)
+                result=command(['docker','start','--attach',prefix+'-poller'],check=False,timeout=27000)
+                attested=[json.loads(line)['qualified_resource'] for line in result.stdout.splitlines() if line.startswith('{"qualified_resource":')]
+                if len(attested)!=1:raise ValueError('Actual poller runtime resource proof missing')
+                report['execution_environment']['containers']['backend']=attested[0]|{'configured_nanocpus':config['NanoCpus'],'configured_memory':config['Memory']}
+                from qualified_environment import validate as validate_environment
+                validate_environment(report['execution_environment'])
+            elif mature and support_load:
                 import sys
                 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
                 from support.mature_stream import stream as stream_mature
@@ -202,7 +231,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             else:
                 result=command(arguments,check=False,timeout=27000 if longrun else 7200 if mature else 4200 if extended else 2400 if soak else 1200)
             observation['after'] = database_evidence(database)
-            rows=[json.loads(l) for l in result.stdout.splitlines() if l.startswith('{')]
+            rows=[json.loads(l) for l in result.stdout.splitlines() if l.startswith('{') and not l.startswith('{"qualified_resource":')]
             records.extend({'repeat':repeat,**row} for row in rows)
             if result.returncode:
                 failure=output.with_suffix('.stderr.log')
@@ -210,8 +239,8 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 with open(failure,'x',opener=lambda path,flags:os.open(path,flags,0o600)) as stream:
                     stream.write(result.stderr.replace('synthetic-ci-only','[REDACTED]'))
                 raise RuntimeError('Diagnostic/benchmark process failed; completed reports, protected stderr and journals retained')
-            if mature and [r.get('seed_samples_per_device') for r in rows] != [0,60,100,1000,2000]:raise ValueError('Incomplete mature history profiles; all results retained')
-            if [r.get('devices') for r in rows] != ([1000]*5 if mature else [1000] if soak else [250,500,1000]):raise ValueError('Incomplete benchmark evidence')
+            if mature and not combined and [r.get('seed_samples_per_device') for r in rows] != [0,60,100,1000,2000]:raise ValueError('Incomplete mature history profiles; all results retained')
+            if [r.get('devices') for r in rows] != ([1000]*(1 if combined_profile else 3) if combined else [1000]*5 if mature else [1000] if soak else [250,500,1000]):raise ValueError('Incomplete benchmark evidence')
             for row in rows:
                 if row['samples_and_unique_receipts'] != row['devices']*expected_rounds or len(row['rounds']) != expected_rounds:raise ValueError('Lost sample/receipt evidence')
                 if row.get('spool_parent') != 'explicit_private_volume':raise ValueError('Durable outbox profile was not used')
@@ -219,6 +248,10 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
         report['sustained'] = soak
         report.update(min_seconds=min(samples),median_seconds=statistics.median(samples),max_seconds=max(samples),
                       target_status='PASS' if max(samples)<=15 else 'FAIL', measured_rounds=len(samples))
+        if combined:
+            report['combined_diagnostic']=True
+            report['scope']='Separate combined500/1000/2500 customer fixture workload,60real-clock rounds per profile; not a substitute for original acceptance or six-hour qualification'
+            report['combined_result']='PASS' if max(samples)<=15 else 'FAIL'
         if mature:
             report['target_status']='NOT TESTED'
             report['mature_diagnostic']=True
@@ -337,6 +370,41 @@ def require_soak(report):
         raise ValueError('Sustained summary incomplete')
 
 
+def require_combined(report, *, profile=None):
+    from qualified_environment import validate
+    require_durable_profile(report)
+    validate(report.get('execution_environment',{}))
+    if profile is not None and profile not in (500,1000,2500):raise ValueError('Unknown combined profile')
+    proofs=report.get('combined_execution_proofs')
+    if proofs is not None:
+        if [p.get('customer_mappings') for p in proofs]!=[500,1000,2500]:raise ValueError('Every independent runtime proof required')
+        for proof in proofs:validate(proof.get('execution_environment',{}))
+    expected=(profile,) if profile else (500,1000,2500)
+    records=report.get('records',[])
+    if profile is None and report.get('combined_single_profile') is not None:raise ValueError('One profile cannot qualify all capacities')
+    if not report.get('combined_diagnostic') or len(records)!=len(expected) or report.get('combined_result')!='PASS':
+        raise ValueError('Combined workload remains failed or incomplete; evidence retained')
+    for count,row in zip(expected,records):
+        companion=row.get('combined_workload',{})
+        if row.get('devices')!=1000 or row.get('sites')!=40 or row.get('concurrency')!=8 or row.get('sustained') is not True or row.get('scheduled_interval_seconds')!=30 or row.get('seed_samples_per_device')!=1000 or len(row.get('rounds',[]))!=60 or row.get('samples_and_unique_receipts')!=60000 or row.get('wall_seconds',0)<1770:
+            raise ValueError('Complete unchanged combined monitoring workload required')
+        cycles=companion.get('cycles',[])
+        if companion.get('customer_mappings')!=count or companion.get('errors')!=[] or companion.get('pool_checked_out_at_stop')!=0 or len(cycles)<100 or companion.get('fixture_http_requests',0)<20 or companion.get('successful_authentications',0)<2 or companion.get('worker_threads')!=1 or companion.get('dashboard_http_concurrency')!=1 or companion.get('database_pool_size')!=1 or not companion.get('same_backend_resource_limit'):
+            raise ValueError('Bounded concurrent customer/support/bulk workload required')
+        for cycle in cycles:
+            summary=cycle.get('summary',{})
+            if not 0<cycle.get('dashboard_http_seconds',0)<60 or summary.get('active_services')!=count or summary.get('active_customers')!=count or not summary.get('counts_reconciled') or cycle.get('canonical_tickets')!=1:
+                raise ValueError('Combined canonical customer/ticket reconciliation failed')
+        for n,r in enumerate(row['rounds'],1):
+            state=r.get('stability',{})
+            pool=r.get('runtime_diagnostics',{}).get('pool',{})
+            if pool.get('checked_out')!=0 or pool.get('checkouts')!=pool.get('checkins') or r.get('phase_profile_inclusive',{}).get('durability.fsync',{}).get('calls',0)<3000:
+                raise ValueError('Combined connection or filesystem durability evidence incomplete')
+            if r.get('combined_customer_mappings')!=count or r.get('round')!=n or not 0<r.get('elapsed_seconds',0)<=15 or r.get('samples')!=1000 or state.get('samples')!=(1000+n)*1000 or state.get('receipts')!=(1000+n)*1000 or any(state.get(k)!=0 for k in ('leased','due','outbox','incorrect_device_counts','duplicate_sample_slots','incorrect_receipt_devices')):
+                raise ValueError('Combined performance or integrity failed; all rounds retained')
+    return True
+
+
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--backend',required=True)
@@ -350,8 +418,13 @@ def main(argv=None):
     p.add_argument('--mature-diagnostic',action='store_true',help='Separate0/60/100/1000/2000 retained-samples/device diagnostics')
     p.add_argument('--six-hour-diagnostic',action='store_true',help='Separate721-round six-hour diagnostic; never acceptance')
     p.add_argument('--extended-diagnostic',action='store_true',help='Separate120-round60-minute diagnostic; never an acceptance substitute')
+    p.add_argument('--combined-profile',type=int,choices=(500,1000,2500),help='One independent combined profile; cannot alone qualify all capacities')
+    p.add_argument('--combined-diagnostic',action='store_true',help='Separate shared-schema500/1000/2500 customer workload with60real-clock mature rounds each')
     p.add_argument('--support-load',action='store_true',help='Additional bounded synthetic support worker on the same durable PostgreSQL instance; original monitoring profile unchanged')
     a=p.parse_args(argv)
+    if a.combined_profile is not None and not a.combined_diagnostic:p.error('Choose combined diagnostic for a single profile')
+    if a.combined_diagnostic and any((a.support_load,a.require_target,a.soak,a.diagnostic_stacks,a.extended_diagnostic,a.six_hour_diagnostic,a.mature_diagnostic)):
+        p.error('Combined diagnostic cannot replace original acceptance')
     if a.support_load and (a.diagnostic_stacks or a.extended_diagnostic or a.six_hour_diagnostic):p.error('Support load is supported only for original acceptance or mature paired diagnostics')
     if (a.mature_diagnostic or a.six_hour_diagnostic) and (a.require_target or a.soak or a.diagnostic_stacks or a.extended_diagnostic or (a.mature_diagnostic and a.six_hour_diagnostic)):
         p.error('Choose one separate diagnostic; never combine with acceptance')
@@ -360,7 +433,8 @@ def main(argv=None):
     if a.diagnostic_stacks and (a.require_target or a.soak):
         p.error('Diagnostic stack sampling cannot replace standard or sustained acceptance')
     options={}
-    if a.six_hour_diagnostic:options={'longrun':True}
+    if a.combined_diagnostic:options={'combined':True,'combined_profile':a.combined_profile}
+    elif a.six_hour_diagnostic:options={'longrun':True}
     elif a.mature_diagnostic:options={'mature':True,'verify_source':a.verify_source}
     elif a.extended_diagnostic:options={'extended':True}
     elif a.soak:options={'soak':True}
@@ -368,6 +442,7 @@ def main(argv=None):
     if a.support_load:options['support_load']=True
     report=measure(a.backend,a.postgres,a.output,**options)
 
+    if a.combined_diagnostic:require_combined(report,profile=a.combined_profile)
     if a.require_target:
         require_soak(report) if a.soak else require_acceptance(report)
 

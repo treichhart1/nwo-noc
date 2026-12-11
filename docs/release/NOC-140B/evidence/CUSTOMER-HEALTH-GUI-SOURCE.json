@@ -1,0 +1,10 @@
+{
+  "synthetic_only": true,
+  "services": 64,
+  "sites": 4,
+  "history_samples": 1280,
+  "native_providers_enabled": false,
+  "database": "disposable PostgreSQL",
+  "source_revision": "e9d121a02f1a3aea0ec414aa8fbc2662cf8d2a06",
+  "source_worktree_dirty": true
+}

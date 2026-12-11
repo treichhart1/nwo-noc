@@ -58,8 +58,15 @@ def proof():
                 "synchronous_commit=on",
             ],
             "volume_filesystems": {
-                "postgres": "overlay",
-                "monitoring_outbox": "overlay",
+                "postgres": "ext4",
+                "monitoring_outbox": "ext4",
+            },
+            "execution_environment": {
+                "host": {"cgroup_version":"2", "cgroup_driver":"systemd", "cpus":4},
+                "containers": {
+                    "backend": {"configured_nanocpus":2000000000,"configured_memory":805306368,"cpu_max":"200000 100000","memory_max":"805306368"},
+                    "postgres": {"configured_nanocpus":2000000000,"configured_memory":1073741824,"cpu_max":"200000 100000","memory_max":"1073741824"},
+                },
             },
             "records": [
                 {
@@ -124,6 +131,17 @@ def proof():
                 ],
             }
         )
+    result['combined']=copy.deepcopy(result['long_duration'])
+    combined=result['combined'];combined.update(combined_diagnostic=True,combined_result='PASS')
+    row=combined['records'][0]
+    row.update(sustained=True,scheduled_interval_seconds=30,wall_seconds=1780,samples_and_unique_receipts=60000)
+    row['rounds']=row['rounds'][:60];combined['records']=[]
+    for count in (500,1000,2500):
+        r=copy.deepcopy(row)
+        for measured in r['rounds']:measured['combined_customer_mappings']=count
+        r['combined_workload']={'customer_mappings':count,'successful_authentications':4,'worker_threads':1,'dashboard_http_concurrency':1,'database_pool_size':1,'pool_checked_out_at_stop':0,'same_backend_resource_limit':True,'fixture_http_requests':24,'errors':[],
+            'cycles':[{'dashboard_http_seconds':0.02,'canonical_tickets':1,'summary':{'active_services':count,'active_customers':count,'counts_reconciled':True}} for _ in range(178)]}
+        combined['records'].append(r)
     return result
 
 
@@ -195,7 +213,7 @@ def test_package_never_accepts_failed_ci_qualification(fixture):
     root, evidence, folder = fixture
     p = proof()
     p["workflows"][0]["jobs"][0]["conclusion"] = "failure"
-    p["long_duration"]["source_commit"] = p["mature"]["source_commit"] = git(
+    p["long_duration"]["source_commit"] = p["mature"]["source_commit"] = p["combined"]["source_commit"] = git(
         root, "rev-parse", "HEAD"
     )
     for r in p["workflows"]:
@@ -215,8 +233,8 @@ def test_only_complete_synthetic_qualification_selects_rc2(fixture):
     root, evidence, folder = fixture
     p = proof()
     commit = git(root, "rev-parse", "HEAD")
-    p["long_duration"]["source_commit"] = p["mature"]["source_commit"] = commit
-    p["long_duration"]["source_tree"] = p["mature"]["source_tree"] = git(
+    p["long_duration"]["source_commit"] = p["mature"]["source_commit"] = p["combined"]["source_commit"] = commit
+    p["long_duration"]["source_tree"] = p["mature"]["source_tree"] = p["combined"]["source_tree"] = git(
         root, "rev-parse", "HEAD^{tree}"
     )
     for r in p["workflows"]:
@@ -253,7 +271,7 @@ def test_incomplete_mature_evidence_rejects_qualification(defect):
         validate(p, "a" * 40)
 
 
-@pytest.mark.parametrize("mode", ["long_duration", "mature"])
+@pytest.mark.parametrize("mode", ["long_duration", "mature", "combined"])
 @pytest.mark.parametrize("role", ["backend", "postgres"])
 def test_unscanned_diagnostic_image_cannot_qualify_rc2(fixture, mode, role):
     from test_release_candidate_package import pkg, git
@@ -263,7 +281,7 @@ def test_unscanned_diagnostic_image_cannot_qualify_rc2(fixture, mode, role):
     p = proof()
     commit = git(root, "rev-parse", "HEAD")
     tree = git(root, "rev-parse", "HEAD^{tree}")
-    for name in ["long_duration", "mature"]:
+    for name in ["long_duration", "mature", "combined"]:
         p[name]["source_commit"] = commit
         p[name]["source_tree"] = tree
     for row in p["workflows"]:
@@ -295,3 +313,21 @@ def test_mutable_diagnostic_identity_rejected():
     p["long_duration"]["backend"] = "backend:latest"
     with pytest.raises(ValueError, match="Immutable diagnostic"):
         validate(p, "a" * 40)
+
+
+@pytest.mark.parametrize('filesystem',['overlay','xfs','tmpfs','ramfs',''])
+def test_non_ext4_six_hour_evidence_cannot_qualify(filesystem):
+    p=proof();p['long_duration']['volume_filesystems']['postgres']=filesystem
+    with pytest.raises(ValueError,match='ext4'):validate(p,'a'*40)
+
+
+@pytest.mark.parametrize('defect',['absent','no_driver','three_cpus','unlimited_cpu','wrong_memory','configured_mismatch'])
+def test_unenforced_resource_claims_cannot_qualify(defect):
+    p=proof();env=p['long_duration']['execution_environment']
+    if defect=='absent':p['long_duration'].pop('execution_environment')
+    if defect=='no_driver':env['host']['cgroup_driver']='none'
+    if defect=='three_cpus':env['host']['cpus']=3
+    if defect=='unlimited_cpu':env['containers']['backend']['cpu_max']='max 100000'
+    if defect=='wrong_memory':env['containers']['postgres']['memory_max']='max'
+    if defect=='configured_mismatch':env['containers']['backend']['configured_nanocpus']=4000000000
+    with pytest.raises(ValueError):validate(p,'a'*40)

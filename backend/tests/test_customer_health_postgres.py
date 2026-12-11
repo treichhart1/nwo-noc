@@ -115,10 +115,14 @@ def test_real_tokens_rbac_secret_redaction_and_default_off(health,monkeypatch):
             db.add(row);db.flush();tokens[role]=create_access_token(row.username,user_id=row.id)
     with TestClient(app) as client:
         assert client.get('/api/customer-health').status_code==401
+        assert client.get('/api/customer-health/summary').status_code==401
         for role in ['technician','viewer']:
             assert client.get('/api/customer-health',headers={'Authorization':'Bearer '+tokens[role]}).status_code==403
+            assert client.get('/api/customer-health/summary',headers={'Authorization':'Bearer '+tokens[role]}).status_code==403
         operator={'Authorization':'Bearer '+tokens['operator']}
         assert client.get('/api/customer-health',headers=operator).status_code==200
+        counts=client.get('/api/customer-health/summary',headers=operator)
+        assert counts.status_code==200 and counts.json()['counts_reconciled']
         assert client.get('/api/customer-health/servers',headers=operator).status_code==403
         admin={'Authorization':'Bearer '+tokens['admin']}
         response=client.get('/api/customer-health/servers',headers=admin)

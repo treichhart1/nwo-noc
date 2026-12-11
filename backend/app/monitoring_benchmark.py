@@ -31,7 +31,7 @@ from app.services.process_resources import (
 )
 
 
-def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=None, before_measurement=None):
+def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=None, before_measurement=None, combined_observer=None):
     if not (
         settings.offline_mode
         and settings.app_env == "staging"
@@ -47,6 +47,9 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
         raise ValueError('Unsupported retained-history diagnostic')
     if before_measurement is not None and mature_history is None:
         raise ValueError("Support coordination is limited to separate mature diagnostics")
+    if combined_observer is not None and (size!=1000 or mature_history!=1000 or before_measurement is not None):
+        raise ValueError("Separate mature1000 combined diagnostic required")
+    combined_report=None
     seed_depth = mature_history or 0
     round_count = diagnostic_rounds if diagnostic_rounds is not None else (60 if sustained else 6)
     if sustained and size != 1000:
@@ -77,7 +80,9 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
 
     # Keep the existing benchmark autoflush/defaults and resource profile.
     factory = sessionmaker(scoped, class_=ProfiledSession)
-    base = datetime.now(timezone.utc)
+    # A fixed future anchor lets the separately prepared synthetic history end
+    # immediately before real dashboard requests, without rewriting any sample.
+    base = datetime.now(timezone.utc)+timedelta(minutes=60) if combined_observer is not None else datetime.now(timezone.utc)
     rounds = []
     # Bounded statement categories only; never SQL text, parameters or credentials.
     sql_counts = {}
@@ -206,6 +211,16 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
                 connection.execute(text(f'ANALYZE "{schema}".monitoring_receipts'))
         if before_measurement is not None:
             before_measurement()
+        if combined_observer is not None:
+            remaining=(base-datetime.now(timezone.utc)).total_seconds()
+            if remaining<0:raise ValueError('Combined fixture preparation exceeded fixed60-minute budget; no measured rounds executed')
+            wait_started=time.monotonic()
+            while remaining>0:
+                time.sleep(min(30,remaining))
+                remaining=(base-datetime.now(timezone.utc)).total_seconds()
+            mature_preparation['fixture_start_at']=base.isoformat()
+            mature_preparation['clock_alignment_wait_seconds']=time.monotonic()-wait_started
+            combined_observer.start(factory,base)
         spool_parent = os.environ.get("NOC_BENCHMARK_SPOOL_ROOT")
         if sustained and not spool_parent:
             raise ValueError("Sustained acceptance requires explicit persistent spool")
@@ -312,6 +327,8 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
                     or rounds[-1]['runtime_diagnostics']['pool']['checked_out']
                     or rounds[-1]['runtime_diagnostics']['pool']['checkouts'] != rounds[-1]['runtime_diagnostics']['pool']['checkins']):
                     raise ValueError('Sustained sample/receipt/backlog/connection integrity failed')
+                if combined_observer is not None:
+                    rounds[-1]["combined_customer_mappings"]=combined_observer.customers
                 if mature_history is not None:
                     rounds[-1]["diagnostic_seed_depth"] = seed_depth
                 if sustained or mature_history is not None:
@@ -327,6 +344,9 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
                     finally:
                         os.close(fd)
             wall_seconds = time.monotonic() - soak_started
+        if combined_observer is not None:
+            combined_report=combined_observer.stop()
+            combined_observer=None
         with factory() as db:
             first_id = db.scalar(select(Device.id).order_by(Device.id).limit(1))
             history_since = base+timedelta(seconds=(round_count-1)*30)-timedelta(days=1)
@@ -362,6 +382,7 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
                 )
             ).one()
             return {
+                **({"combined_workload":combined_report} if combined_report is not None else {}),
                 "devices": size,
                 "mature_diagnostic": mature_history is not None,
                 "seed_samples_per_device": seed_depth,
@@ -395,10 +416,15 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
                 "profile_scope": "Concurrent inclusive wall time; nested phases overlap; SQL timings include driver/lock waits, never statements or parameters; original autoflush/resources/durability retained",
             }
     finally:
-        instrumentation.close()
-        with engine.begin() as c:
-            c.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
-        engine.dispose()
+        try:
+            if combined_observer is not None:
+                combined_observer.stop()
+        finally:
+            instrumentation.close()
+            with engine.begin() as c:
+                c.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+            engine.dispose()
+
 
 
 if __name__ == "__main__":

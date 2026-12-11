@@ -1,0 +1,15 @@
+{
+  "scope": "Unqualified local diagnostics; no independent backend/PostgreSQL cgroup enforcement",
+  "python": "3.12.14",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_mhz_snapshot": [
+    "2596.146",
+    "2596.146",
+    "2596.146"
+  ],
+  "visible_cpus": 3,
+  "workspace_filesystem": "overlayfs",
+  "actual_six_hour_execution": false,
+  "cpu.max": "200000 100000",
+  "memory.max": "8589934592"
+}

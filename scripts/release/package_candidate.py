@@ -88,9 +88,9 @@ def assemble(root, evidence, output, *, qualification=None):
     if qualification is not None:
         from collect_qualification import validate
         proof=json.loads(qualification.read_text());validate(proof,commit)
-        if any(proof[k].get('source_tree')!=tree for k in ['long_duration','mature']):raise ValueError('Long-duration source tree mismatch')
+        if any(proof[k].get('source_tree')!=tree for k in ['long_duration','mature','combined']):raise ValueError('Long-duration source tree mismatch')
         version='noc-140-rc.2'
-    required_images={proof[mode][role] for mode in ("long_duration","mature") for role in ("backend","postgres")} if proof is not None else frozenset()
+    required_images={proof[mode][role] for mode in ("long_duration","mature","combined") for role in ("backend","postgres")} if proof is not None else frozenset()
     files,sboms,summaries=evidence_files(evidence,commit,tree,required_images=required_images)
     if proof is not None:
         files['qualification.json']=(json.dumps(proof,indent=2,sort_keys=True)+'\n').encode()

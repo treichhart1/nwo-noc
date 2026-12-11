@@ -107,36 +107,14 @@ def safe_projection(rows):
     return {'evidence_status':'current' if current else 'unavailable','performance_review_recommended':any(r['findings'] for r in current),'restoration_estimate':None}
 
 
-def fleet(db,*,offset=0,limit=50,site_id=None,device_id=None,attention_only=False):
-    at=now()
-    if db.get_bind().dialect.name=='postgresql':
-        db.execute(text("SET LOCAL statement_timeout='5000ms'"))
-    outage=select(OutageEpisode.incident_id).join(IncidentCustomer,IncidentCustomer.incident_id==OutageEpisode.incident_id).where(IncidentCustomer.service_id==CustomerService.id,IncidentCustomer.evaluated_at>=at-timedelta(minutes=15),OutageEpisode.status=='active',OutageEpisode.confirmed_at<=at).order_by(OutageEpisode.confirmed_at.desc()).limit(1).correlate(CustomerService).scalar_subquery()
-    query=select(CustomerService,Site,Device,outage.label('incident_id'),Sector.device_id.label('access_point_id')).join(CustomerAccount,CustomerAccount.id==CustomerService.customer_id).outerjoin(Site,Site.id==CustomerService.site_id).outerjoin(Device,Device.id==CustomerService.device_id).outerjoin(Sector,and_(Sector.id==CustomerService.sector_id,Sector.site_id==CustomerService.site_id)).where(CustomerService.source_deleted_at.is_(None),CustomerAccount.source_deleted_at.is_(None))
-    if site_id is not None:
-        query=query.where(CustomerService.site_id==site_id)
-    if device_id is not None:
-        query=query.where(or_(CustomerService.device_id==device_id,Sector.device_id==device_id))
-    if attention_only:
-        cutoff=at-timedelta(seconds=settings.customer_support_source_max_age_seconds)
-        query=query.where(CustomerService.mapping_state=='verified',CustomerService.last_synced_at>=cutoff,CustomerService.last_synced_at<=at,CustomerAccount.last_synced_at>=cutoff,CustomerAccount.last_synced_at<=at)
-        latest=select(HealthSample.id).where(HealthSample.server_id==HealthBinding.server_id,HealthSample.circuit_id==HealthBinding.circuit_id).order_by(HealthSample.observed_at.desc()).limit(1).correlate(HealthBinding).scalar_subquery()
-        rules=[]
-        for leg in ('down','up'):
-            utilization=HealthSample.metrics['utilization_percent'][leg].as_float()
-            rtt=HealthSample.metrics['rtt_p50_ms'][leg].as_float()
-            retransmits=HealthSample.metrics['tcp_retransmits'][leg].as_float()
-            packets=HealthSample.metrics['tcp_packets'][leg].as_float()
-            rules.extend([utilization>=90,and_(rtt>=100,utilization>=50),and_(packets>0,retransmits>=packets*.05)])
-        active=select(HealthBinding.id).join(HealthServer,HealthServer.id==HealthBinding.server_id).join(HealthSample,HealthSample.id==latest).where(HealthBinding.service_id==CustomerService.id,HealthServer.enabled.is_(True),HealthServer.approved.is_(True),HealthServer.status=='connected',HealthSample.inventory_digest==HealthBinding.inventory_digest,HealthSample.observed_at<=at,HealthSample.observed_at>=at-func.make_interval(0,0,0,0,0,0,HealthServer.stale_seconds),or_(HealthSample.metrics['activity_age_seconds'].as_float().is_(None),HealthSample.metrics['activity_age_seconds'].as_float()<=HealthServer.stale_seconds),or_(*rules)).correlate(CustomerService).exists()
-        query=query.where(or_(outage.is_not(None),active))
-    rows=db.execute(query.order_by(CustomerService.id).offset(offset).limit(limit)).all()
-    metrics=evidence_batch(db,[r[0].id for r in rows],at=at) if rows else {}
-    result=[]
-    for s,site,device,incident_id,access_point_id in rows:
-        source_fresh=0<=(at-utc(s.last_synced_at)).total_seconds()<=settings.customer_support_source_max_age_seconds
-        result.append({'service_id':s.id,'customer_id':s.customer_id,'service_status':s.status,'source_freshness':'current' if source_fresh else 'stale','plan':s.plan,'mapping_state':s.mapping_state,'site_id':s.site_id,'site_name':site.name if site else None,'latitude':site.latitude if site else None,'longitude':site.longitude if site else None,'map_location_kind':'documented_tower_not_customer_address','device_id':s.device_id,'access_point_id':access_point_id if s.mapping_state=='verified' else None,'sector_id':s.sector_id,'device_status':device.monitor_status if device else 'unavailable','confirmed_incident_id':incident_id if source_fresh and s.mapping_state=='verified' else None,'libreqos':metrics.get(s.id,[])})
-    return result
+def fleet(db,*,offset=0,limit=50,site_id=None,device_id=None,attention_only=False,at=None):
+    from .projection import fleet as project
+    return project(db,offset=offset,limit=limit,site_id=site_id,device_id=device_id,attention_only=attention_only,at=at or now())
+
+
+def summary(db,*,site_id=None,device_id=None,at=None):
+    from .projection import summary as summarize
+    return summarize(db,site_id=site_id,device_id=device_id,at=at or now())
 
 
 def ticket_preparation(db,service_id):

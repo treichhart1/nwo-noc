@@ -85,7 +85,7 @@ def main():
                         incident=Incident(title='Synthetic shared infrastructure outage',status='investigating',severity='high',site_id=site.id);db.add(incident);db.flush();shared_incident_id=incident.id
                         state=OutageState(key='health-site-'+str(site.id),kind='site',target_id=site.id,site_id=site.id,first_seen=at,last_seen=at,state='down');db.add(state);db.flush()
                         db.add(OutageEpisode(key=state.key,incident_id=incident.id,started_at=at,confirmed_at=at,status='active',classification='backhaul',confidence='confirmed',evidence={'synthetic':True}))
-                    db.add(IncidentCustomer(incident_id=shared_incident_id,service_id=service.id,classification='affected',evidence={'synthetic':True},evaluated_at=at))
+                    db.add(IncidentCustomer(incident_id=shared_incident_id,service_id=service.id,classification='confirmed',evidence={'synthetic':True},evaluated_at=at))
             db.commit()
         log=(runtime/'application.log').open('w');logs.append(log)
         processes.append(subprocess.Popen([sys.executable,'-m','uvicorn','app.main:app','--host','127.0.0.1','--port','19183'],cwd=ROOT/'backend',env=env,stdout=log,stderr=subprocess.STDOUT))
@@ -121,7 +121,7 @@ def main():
         else:
             raise RuntimeError('Actual synthetic ASGI startup failed')
         subprocess.run(['node',str(ROOT/'frontend/tests/health01-acceptance.mjs')],cwd=ROOT/'frontend',env={**env,'HEALTH_PREVIEW_OUTPUT':str(output)},check=True)
-        (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':64,'sites':4,'history_samples':1280,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()},indent=2))
+        (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':64,'sites':4,'history_samples':1280,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'source_worktree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())},indent=2))
     finally:
         for server in servers:
             server.shutdown();server.server_close()
