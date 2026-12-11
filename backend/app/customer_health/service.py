@@ -30,10 +30,12 @@ def poll(db,server_id,*,transport=None,at=None):
         raise IntegrationFailure('overlap_skipped')
     server.last_attempt_at=at
     try:
+        bindings=list(db.scalars(select(HealthBinding).where(HealthBinding.server_id==server_id).limit(server.reviewed_circuit_cap+1)))
+        if len(bindings)>server.reviewed_circuit_cap:
+            raise IntegrationFailure('limit_exceeded')
         data=snapshot(server.origin,settings.libreqos_allowed_origins.split(','),unseal(settings.notifications_vault_key_file,server.credential),server.reviewed_circuit_cap,transport=transport)
         canonical=db.execute(select(CustomerService.id,Device.ip_address).join(Device,Device.id==CustomerService.device_id).where(CustomerService.source_deleted_at.is_(None),CustomerService.mapping_state=='verified').order_by(CustomerService.id).limit(10000)).all()
         proposals=address_candidates(data['devices'],[{'service_id':sid,'ips':[ip]} for sid,ip in canonical if ip])
-        bindings=list(db.scalars(select(HealthBinding).where(HealthBinding.server_id==server_id)))
         count=0
         for binding in bindings:
             digest=data['identities'].get(binding.circuit_id,'0'*64)

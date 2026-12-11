@@ -227,3 +227,44 @@ def test_ap_identity_requires_documented_sector_and_matching_site(health):
         assert service.fleet(db,site_id=ids['site'])[0]['access_point_id']==ids['device']
         db.get(CustomerService,ids['service']).site_id=None;db.flush()
         assert next(r for r in service.fleet(db) if r['service_id']==ids['service'])['access_point_id'] is None
+
+
+def test_binding_capacity_is_fail_closed_before_remote_collection(health):
+    factory,ids,sid=health
+    with factory.begin() as db:
+        db.get(HealthServer,sid).reviewed_circuit_cap=1
+        db.add(HealthBinding(server_id=sid,circuit_id='stale-extra-circuit',service_id=ids['service'],approved_by=ids['user'],inventory_digest='a'*64));db.flush()
+        seen=[]
+        result=service.poll(db,sid,transport=transport(seen=seen))
+        assert result['status']=='error' and result['error']=='limit_exceeded'
+        assert seen==[]
+        assert not list(db.scalars(select(HealthSample).where(HealthSample.server_id==sid)))
+
+
+def test_administration_cannot_add_bindings_beyond_reviewed_capacity(health):
+    from fastapi import HTTPException
+    from app.customer_health.routes import bind,BindingInput
+    from app.models.entities import User
+    factory,ids,sid=health
+    with factory.begin() as db:
+        db.get(HealthServer,sid).reviewed_circuit_cap=1;db.flush()
+        with pytest.raises(HTTPException) as error:
+            bind(sid,BindingInput(circuit_id='extra-circuit',service_id=ids['service'],inventory_digest='a'*64),db,db.get(User,ids['user']))
+        assert error.value.status_code==409
+
+
+def test_enabled_configuration_refuses_capacity_below_registry(health):
+    from fastapi import HTTPException
+    from app.customer_health.routes import configure,ServerInput
+    from app.models.entities import User
+    factory,ids,sid=health
+    with factory.begin() as db:
+        db.add(HealthBinding(server_id=sid,circuit_id='extra-reviewed-circuit',service_id=ids['service'],approved_by=ids['user'],inventory_digest='a'*64))
+    with factory() as db:
+        server=db.get(HealthServer,sid)
+        body=ServerInput(name=server.name,origin=server.origin,enabled=True,approved=True,reviewed_circuit_cap=1,entitlement_note='Synthetic entitlement review only')
+        with pytest.raises(HTTPException) as error:
+            configure(sid,body,db,db.get(User,ids['user']))
+        assert error.value.status_code==422
+    with factory() as db:
+        assert db.get(HealthServer,sid).reviewed_circuit_cap==1000

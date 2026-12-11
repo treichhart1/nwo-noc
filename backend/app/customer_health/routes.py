@@ -71,6 +71,8 @@ def configure(server_id:int,body:ServerInput,db=Depends(get_db),user=Depends(req
         if endpoint not in allowed or not 0<=server_id<=1000000 or body.stale_seconds<body.interval_seconds:
             raise ValueError('Invalid approved endpoint or bounds')
         row=server_get(db,server_id,lock=True) if server_id else HealthServer()
+        if server_id and body.enabled and db.scalar(select(func.count()).select_from(HealthBinding).where(HealthBinding.server_id==server_id))>body.reviewed_circuit_cap:
+            raise ValueError('Reviewed binding capacity is below the existing registry')
         if not server_id and db.scalar(select(func.count()).select_from(HealthServer))>=10:
             raise ValueError('Ten shapers maximum')
         if server_id and row.origin!=endpoint and db.scalar(select(HealthBinding.id).where(HealthBinding.server_id==server_id).limit(1)):
@@ -109,7 +111,7 @@ def server_history(server_id:int,db=Depends(get_db),user=Depends(require_admin))
 
 @router.put('/servers/{server_id}/bindings')
 def bind(server_id:int,body:BindingInput,db=Depends(get_db),user=Depends(require_admin)):
-    server_get(db,server_id,lock=True)
+    server=server_get(db,server_id,lock=True)
     canonical=db.scalar(select(CustomerService).where(CustomerService.id==body.service_id).with_for_update())
     if not canonical or canonical.source_deleted_at or canonical.mapping_state!='verified':
         raise HTTPException(409,'Verified canonical service required; ambiguous association refused')
@@ -117,6 +119,8 @@ def bind(server_id:int,body:BindingInput,db=Depends(get_db),user=Depends(require
     if row and row.service_id!=body.service_id:
         raise HTTPException(409,'Circuit already associated; investigated reassignment required')
     if row is None:
+        if db.scalar(select(func.count()).select_from(HealthBinding).where(HealthBinding.server_id==server_id))>=server.reviewed_circuit_cap:
+            raise HTTPException(409,'Reviewed server binding capacity reached; review associations and entitlement before expansion')
         if db.scalar(select(func.count()).select_from(HealthBinding).where(HealthBinding.service_id==body.service_id))>=10:
             raise HTTPException(409,'Ten separately reviewed circuit bindings per service maximum')
         row=HealthBinding(server_id=server_id,circuit_id=body.circuit_id,service_id=body.service_id)
