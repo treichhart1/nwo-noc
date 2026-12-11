@@ -1,3 +1,4 @@
+import {CustomerHealthEntry} from './CustomerHealth'
 import Table from './ui/Table'
 import React,{useEffect,useState} from 'react'
 import {request} from './lib/api'
@@ -24,7 +25,7 @@ export default function CustomerImpact({sites,devices,sectors,links,incidents,ma
  async function change(path:string,body:unknown){setBusy(true);setError('');setNotice('');try{await request(path,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});setNotice('NOC customer record saved. No billing or equipment changes.');setSelected(null);setPreview(null);await load()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  async function assess(start=0){setBusy(true);setError('');try{const result=await request('/customers/impact-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({[kind]:Number(target),offset:start,limit:100})});setPreview(result);setPreviewOffset(start)}catch(e){setPreview(null);setError((e as Error).message)}finally{setBusy(false)}}
  const options=kind==='site_id'?sites:kind==='device_id'?devices:kind==='sector_id'?sectors:kind==='link_id'?links:kind==='incident_id'?incidents.map(i=>({id:i.id,name:i.title})):maintenance.map(i=>({id:i.id,name:i.title}))
- return <section aria-label="Customer impact" className="customerImpact">
+ return <section aria-label="Customer impact" className="customerImpact"><CustomerHealthEntry/>
   <PowercodeIntegration/>
   <RetentionManagement/>
   <h2>Powercode customers and network impact</h2><p>Read-only customer foundation. Live Powercode is disabled. No SMS, Slack, billing writes or equipment changes.</p>

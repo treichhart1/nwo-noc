@@ -1,3 +1,4 @@
+import {CustomerHealthEntry} from './CustomerHealth'
 import {useEffect,useState} from "react"
 import {request} from "./lib/api"
 
@@ -22,7 +23,7 @@ export default function DeviceRFHealth({deviceId,reachability}:{deviceId:number;
     return()=>{active=false}
   },[deviceId])
   return <div className="monitorBox">
-    <h3>RF and reachability</h3>
+    <h3>RF and reachability</h3><CustomerHealthEntry deviceId={deviceId}/>
     <p>Device reachability: <strong>{reachability||"unknown"}</strong></p>
     {loading?<p>Loading RF diagnostics…</p>:
       error?<p role="status">{error}. Reachability is reported independently.</p>:

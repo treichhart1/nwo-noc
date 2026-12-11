@@ -1,0 +1,15 @@
+[Unit]
+Description=Optional approved read-only LibreQoS collection (disabled by default)
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+TimeoutStartSec=330
+# Review installed project/root paths before use; does not publish service ports.
+ExecStart=/usr/bin/docker compose --env-file /dev/null -p nwo-noc -f /opt/nwo-noc/current/compose.json --profile libreqos-readonly run --rm --no-deps -T libreqos-worker

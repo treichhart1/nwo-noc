@@ -206,4 +206,7 @@ def collect(db, customer_id, service_id, *, at=None):
                 if 0 <= (at - utc(state.last_seen)).total_seconds() <= 300
                 else "stale",
             )
+    from app.customer_health.service import safe_projection, evidence as health_evidence
+    private["libreqos"] = health_evidence(db, service.id, at=at)
+    safe["customer_performance"] = safe_projection(private["libreqos"])
     return safe, private

@@ -10,6 +10,18 @@ x-app: &app
   read_only: true
   tmpfs: ["/tmp:rw,noexec,nosuid,size=32m"]
 services:
+  libreqos-worker:
+    <<: *app
+    profiles: [libreqos-readonly]
+    command: [python, -m, app.customer_health.poll]
+    cpus: 0.25
+    mem_limit: 256m
+    pids_limit: 64
+    restart: 'no'
+    environment:
+      DATABASE_URL: ${NOC_RUNTIME_DATABASE_URL:-${DATABASE_URL}}
+      POSTGRES_PASSWORD: ""
+    volumes: [monitoring_spool:/var/lib/nwo-noc/monitoring:ro]
   db:
     image: ${NOC_POSTGRES_IMAGE:-noc117-postgres:rc}
     environment:

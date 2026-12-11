@@ -1,0 +1,104 @@
+{
+  "status": "offline_checkpoint_not_final_CI",
+  "baseline": "e6cf49709c70c351c0cdcceca478b40b0ce46ce6",
+  "focused_tests": {
+    "passed": 49,
+    "failed": 0,
+    "duration_seconds": 23.74,
+    "source_note": "Final counter-reset unit added afterward; must run in final CI"
+  },
+  "broader_support_checkpoint": {
+    "passed": 129,
+    "duration_seconds": 214.57
+  },
+  "gui": {
+    "actual_application": true,
+    "synthetic_only": true,
+    "acceptance_groups": 7,
+    "pngs": 26,
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "resolutions": [
+      [
+        1920,
+        1080
+      ],
+      [
+        2560,
+        1440
+      ],
+      [
+        1024,
+        768
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "document_overflow_failures": 0,
+    "zip_sha256": "baec90a7159ac7b233372e2b9c2acad05be9b038dce0d312f2533d37adcf24f7",
+    "source_note": "Final-source CI regenerates gallery; subsequent map stacking isolation adjustment retained"
+  },
+  "measurements": [
+    {
+      "synthetic_mapping_count": 500,
+      "elapsed_seconds": 0.0007229220063891262,
+      "native_calls": 0,
+      "entitlement_certified": false
+    },
+    {
+      "synthetic_mapping_count": 1000,
+      "elapsed_seconds": 0.0005267650121822953,
+      "native_calls": 0,
+      "entitlement_certified": false
+    },
+    {
+      "synthetic_mapping_count": 2500,
+      "elapsed_seconds": 0.001362226001219824,
+      "native_calls": 0,
+      "entitlement_certified": false
+    },
+    {
+      "bulk_circuits": 500,
+      "elapsed_seconds": 0.6027927129762247,
+      "http_requests": 4,
+      "native_entitlement_verified": false
+    },
+    {
+      "bulk_circuits": 1000,
+      "elapsed_seconds": 0.6023961780010723,
+      "http_requests": 4,
+      "native_entitlement_verified": false
+    },
+    {
+      "bulk_circuits": 2500,
+      "elapsed_seconds": 0.6041951329971198,
+      "http_requests": 4,
+      "native_entitlement_verified": false
+    }
+  ],
+  "npm_audit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "bandit_pinned": {
+    "version": "1.8.6",
+    "reviewed": 77,
+    "unreviewed": 0,
+    "high": 0
+  },
+  "installer_bandit": {
+    "reviewed": 25,
+    "unreviewed": 0,
+    "high": 0
+  },
+  "production_decision": "NO-GO",
+  "six_hour_qualified": "BLOCKED"
+}

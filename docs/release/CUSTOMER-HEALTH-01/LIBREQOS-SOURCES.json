@@ -1,0 +1,84 @@
+{
+  "repository": "https://github.com/LibreQoE/LibreQoS",
+  "revision": "265d26c2d29f287da64ef08e318254006f40c7af",
+  "tag": "v3.0.10",
+  "lqos_api_package_version": "0.2.0",
+  "live_compatibility": "NOT TESTED",
+  "readthedocs_url": "https://libreqos.readthedocs.io/",
+  "readthedocs_acquisition": "Earlier direct request failed: curl (56) CONNECT tunnel failed, response403; official versioned GitHub documentation/source reviewed instead",
+  "files": [
+    {
+      "path": "docs/v2.0/api.md",
+      "url": "https://github.com/LibreQoE/LibreQoS/blob/265d26c2d29f287da64ef08e318254006f40c7af/docs/v2.0/api.md",
+      "sha256": "a5baf3c266668df76984d9b5842f82e5659aecce410f8f80d376e0beec4505d9"
+    },
+    {
+      "path": "docs/v3/backup-restore-licensing.md",
+      "url": "https://github.com/LibreQoE/LibreQoS/blob/265d26c2d29f287da64ef08e318254006f40c7af/docs/v3/backup-restore-licensing.md",
+      "sha256": "b0da2285bd720a7d1d378d10b32abacbda474bfaf49009a4da63a35f47cd5293"
+    },
+    {
+      "path": "docs/v3/https-caddy.md",
+      "url": "https://github.com/LibreQoE/LibreQoS/blob/265d26c2d29f287da64ef08e318254006f40c7af/docs/v3/https-caddy.md",
+      "sha256": "bc86903b1ae4beeea069f429866d3baf0961c5645c16536d087234fd06603f54"
+    },
+    {
+      "path": "src/rust/lqos_api/Cargo.toml",
+      "url": "https://github.com/LibreQoE/LibreQoS/blob/265d26c2d29f287da64ef08e318254006f40c7af/src/rust/lqos_api/Cargo.toml",
+      "sha256": "7e6348101f07c2f7718dba24ba7151efac301952af0babd718e2da62443f6d2d"
+    },
+    {
+      "path": "src/rust/lqos_api/src/web.rs",
+      "url": "https://github.com/LibreQoE/LibreQoS/blob/265d26c2d29f287da64ef08e318254006f40c7af/src/rust/lqos_api/src/web.rs",
+      "sha256": "30876de60cc8e72f96bea622f07040e65b293a6c94fa36015122279fe4001013"
+    },
+    {
+      "path": "src/rust/lqos_api/src/transit_types.rs",
+      "url": "https://github.com/LibreQoE/LibreQoS/blob/265d26c2d29f287da64ef08e318254006f40c7af/src/rust/lqos_api/src/transit_types.rs",
+      "sha256": "789f3e72489163d9715db8c4d491abb7511bec77d6da0ec9e33586ca094b5ba0"
+    },
+    {
+      "path": "src/rust/lqos_api/src/api/version.rs",
+      "url": "https://github.com/LibreQoE/LibreQoS/blob/265d26c2d29f287da64ef08e318254006f40c7af/src/rust/lqos_api/src/api/version.rs",
+      "sha256": "3f44c3f85566a9ffae6a1f1dbcf07a8734dd325fd6179fdcde021f13168ad56a"
+    },
+    {
+      "path": "src/rust/lqos_api/src/api/shaped_devices.rs",
+      "url": "https://github.com/LibreQoE/LibreQoS/blob/265d26c2d29f287da64ef08e318254006f40c7af/src/rust/lqos_api/src/api/shaped_devices.rs",
+      "sha256": "3cab989b2f2d972abad8991460838a25f48d5467cdbb9da62741204653c8af89"
+    },
+    {
+      "path": "src/rust/lqos_api/src/api/circuit_rollups.rs",
+      "url": "https://github.com/LibreQoE/LibreQoS/blob/265d26c2d29f287da64ef08e318254006f40c7af/src/rust/lqos_api/src/api/circuit_rollups.rs",
+      "sha256": "ff13c356faf662f7e8ed5e63e7c6e4e3a44c3d9896e8df1567f36b1381fde087"
+    },
+    {
+      "path": "src/rust/lqos_api/src/api/node_manager_extras.rs",
+      "url": "https://github.com/LibreQoE/LibreQoS/blob/265d26c2d29f287da64ef08e318254006f40c7af/src/rust/lqos_api/src/api/node_manager_extras.rs",
+      "sha256": "7528c90ea2f743d5d1944422c87d76702a964cfb3df25fa82188045e42791b88"
+    }
+  ],
+  "api_contracts": [
+    {
+      "method": "GET",
+      "path": "/api/v3/version"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/shaped_devices"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/all_circuits_combined"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v3/queue_stats_total"
+    }
+  ],
+  "licensing": {
+    "api_access": "Local x-bearer key; no API circuit/subscription gate per pinned documentation",
+    "dataplane": "Separate v3 circuit entitlement; documented unlicensed1000 shaped-circuit floor, excess forwarded unshaped; actual entitlement requires operator review",
+    "source": "lqos_api Cargo metadata GPL-2.0-only; repository mixed component obligations require operator legal review; connector does not copy/link vendor implementation"
+  }
+}

@@ -1,0 +1,140 @@
+"""Actual compiled Customer Health UI + ASGI + disposable PostgreSQL, synthetic only."""
+import argparse
+import functools
+import http.client
+import http.server
+import json
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from uuid import uuid4
+from sqlalchemy import create_engine,text
+from sqlalchemy.engine import make_url
+from cryptography.fernet import Fernet
+
+ROOT=Path(__file__).resolve().parents[2]
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--isolated-synthetic',action='store_true',required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args()
+    base=make_url(os.environ['SUPPORT_INTEGRATION_DB_URL'])
+    if base.host not in {'localhost','127.0.0.1'}:
+        raise ValueError('Explicit loopback disposable PostgreSQL controller required')
+    output=args.output.resolve();output.mkdir(parents=True,exist_ok=True)
+    runtime=output/'.private';runtime.mkdir(mode=0o700,exist_ok=True)
+    key=runtime/'key';key.write_bytes(Fernet.generate_key());key.chmod(0o600)
+    name='healthgui_'+uuid4().hex
+    target=base.set(database=name)
+    control=create_engine(base,isolation_level='AUTOCOMMIT',hide_parameters=True)
+    env={**os.environ,'DATABASE_URL':target.render_as_string(hide_password=False),'SECRET_KEY':secrets.token_urlsafe(40),'ADMIN_PASSWORD':secrets.token_urlsafe(32),'APP_ENV':'staging','OFFLINE_MODE':'true','LIBREQOS_ENABLED':'false','NOTIFICATIONS_VAULT_KEY_FILE':str(key),'SIGNUP_PII_KEY_FILE':str(key),'CUSTOMER_SUPPORT_ENABLED':'true'}
+    processes=[];servers=[];logs=[];private=None
+    try:
+        with control.connect() as db:
+            db.execute(text('CREATE DATABASE "'+name+'"'))
+        subprocess.run([sys.executable,'-m','alembic','upgrade','head'],cwd=ROOT/'backend',env=env,check=True)
+        os.environ.update(env);sys.path.insert(0,str(ROOT/'backend'))
+        from datetime import timedelta
+        from sqlalchemy.orm import Session
+        from app.models.entities import User,Site,Device,TelemetrySample,Incident
+        from app.customers.models import CustomerAccount,CustomerService,IncidentCustomer
+        from app.customer_health.models import HealthServer,HealthBinding,HealthSample,now
+        from app.customer_health.libreqos import inventory,normalize
+        from app.notifications.secrets import seal
+        from app.down_detector.models import OutageState,OutageEpisode
+        from app.customer_support.models import Ticket
+        from app.signup import crypto
+        from app.core.security import hash_password
+        private=create_engine(target,hide_parameters=True)
+        with Session(private) as db:
+            admin=User(username='admin',email='admin@example.invalid',password_hash=hash_password(env['ADMIN_PASSWORD']),role='admin');db.add(admin);db.flush()
+            for role in ('operator','technician'):
+                db.add(User(username=role,email=role+'@example.invalid',password_hash=hash_password(env['ADMIN_PASSWORD']),role=role))
+            at=now();sites=[]
+            for label,lat,lon in [('Bowling Green',41.36,-83.65),('Defiance',41.28,-84.36),('Napoleon',41.39,-84.13),('Wauseon',41.55,-84.14)]:
+                site=Site(name='Synthetic '+label+' POP',latitude=lat,longitude=lon);db.add(site);db.flush();sites.append(site)
+            shaper=HealthServer(name='Synthetic west shaper',origin='https://shaper.example.invalid',credential=seal(str(key),'synthetic-token'),enabled=True,approved=True,status='connected',version='3.0.10',last_success_at=at,entitlement_note='Isolated fixture; no licensing approval');db.add(shaper);db.flush()
+            service_ids=[]
+            for i in range(64):
+                site=sites[i%4]
+                device=Device(source='synthetic',external_id='health-radio-'+str(i),name='Synthetic subscriber radio '+str(i),ip_address='192.0.2.'+str(i+1),wisp_site_id=site.id,monitor_status='up',monitor_last_checked_at=at);db.add(device)
+                customer=CustomerAccount(external_id='SYN-HEALTH-'+str(i),name='Synthetic customer',email='synthetic'+str(i)+'@example.invalid',source_updated_at=at,last_synced_at=at);db.add(customer);db.flush()
+                service=CustomerService(external_id='SYN-SERVICE-'+str(i),customer_id=customer.id,status='active',service_type='wireless',plan='Synthetic 100 / 20',mapping_state='verified',site_id=site.id,device_id=device.id,source_updated_at=at,last_synced_at=at);db.add(service);db.flush();service_ids.append(service.id)
+                db.add(TelemetrySample(device_id=device.id,sampled_at=at,latency_ms=12,packet_loss_percent=0,signal_dbm=-58,raw_data={}))
+                circuit='circuit-'+str(i+1);digest=inventory([{'circuit_id':circuit,'device_id':'device-'+str(i+1)}],1000)[circuit]
+                db.add(HealthBinding(server_id=shaper.id,circuit_id=circuit,service_id=service.id,approved_by=admin.id,inventory_digest=digest))
+                for n in range(20):
+                    row={'circuit_id':circuit,'plan_mbps':{'down':100,'up':20},'bytes_per_second':{'down':0 if i%11==0 else (12_000_000 if i%3==0 else 2_000_000)+(n%5)*10_000,'up':500_000},'rtt_current_p50_nanos':{'down':140_000_000 if i%3==0 else 14_000_000,'up':None},'tcp_retransmits':{'down':6 if i%3==0 else 0,'up':0},'tcp_packets':{'down':100,'up':10},'qoo':{'down':78.5,'up':None},'last_seen_nanos':2_000_000_000}
+                    metrics=normalize([row],{circuit:digest},1000)[circuit]
+                    observed=at-timedelta(seconds=(19-n)*300+(7200 if i==1 else 0))
+                    db.add(HealthSample(server_id=shaper.id,circuit_id=circuit,observed_at=observed,inventory_digest=digest,metrics=metrics,evidence_kind='fixture'))
+                if i==0:
+                    ticket=Ticket(submission_key=str(uuid4()),digest='synthetic',reference='NWO-HEALTH-SYNTHETIC',customer_id=customer.id,service_id=service.id,status='open',priority='normal');crypto.initialize(ticket,{'notes':'Synthetic reviewed performance concern'});db.add(ticket)
+                if i%16==0:
+                    incident=Incident(title='Synthetic shared infrastructure outage',status='investigating',severity='high',site_id=site.id);db.add(incident);db.flush()
+                    state=OutageState(key='health-site-'+str(i),kind='site',target_id=site.id,site_id=site.id,first_seen=at,last_seen=at,state='down');db.add(state);db.flush()
+                    db.add(OutageEpisode(key=state.key,incident_id=incident.id,started_at=at,confirmed_at=at,status='active',classification='backhaul',confidence='confirmed',evidence={'synthetic':True}))
+                    db.add(IncidentCustomer(incident_id=incident.id,service_id=service.id,classification='affected',evidence={'synthetic':True},evaluated_at=at))
+            db.commit()
+        log=(runtime/'application.log').open('w');logs.append(log)
+        processes.append(subprocess.Popen([sys.executable,'-m','uvicorn','app.main:app','--host','127.0.0.1','--port','19183'],cwd=ROOT/'backend',env=env,stdout=log,stderr=subprocess.STDOUT))
+        class Proxy(http.server.SimpleHTTPRequestHandler):
+            def log_message(self,*args):
+                pass
+            def route(self):
+                if self.path.startswith('/api/'):
+                    size=int(self.headers.get('Content-Length','0'))
+                    if size>32000:
+                        self.send_error(413);return
+                    conn=http.client.HTTPConnection('127.0.0.1',19183,timeout=15)
+                    headers={k:v for k,v in self.headers.items() if k.lower() not in {'host','connection'}}
+                    conn.request(self.command,self.path,self.rfile.read(size) if size else None,headers)
+                    response=conn.getresponse();data=response.read();self.send_response(response.status)
+                    for k,v in response.getheaders():
+                        if k.lower() not in {'content-length','connection','transfer-encoding'}:
+                            self.send_header(k,v)
+                    self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);conn.close();return
+                if self.command!='GET':
+                    self.send_error(405);return
+                super().do_GET()
+            do_GET=route;do_POST=route;do_PUT=route
+        server=http.server.ThreadingHTTPServer(('127.0.0.1',19181),functools.partial(Proxy,directory=str(ROOT/'frontend/dist')));servers.append(server);threading.Thread(target=server.serve_forever,daemon=True).start()
+        for _ in range(100):
+            try:
+                conn=http.client.HTTPConnection('127.0.0.1',19183,timeout=1);conn.request('GET','/health');response=conn.getresponse();response.read();conn.close()
+                if response.status==200:
+                    break
+            except OSError:
+                pass
+            time.sleep(.2)
+        else:
+            raise RuntimeError('Actual synthetic ASGI startup failed')
+        subprocess.run(['node',str(ROOT/'frontend/tests/health01-acceptance.mjs')],cwd=ROOT/'frontend',env={**env,'HEALTH_PREVIEW_OUTPUT':str(output)},check=True)
+        (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':64,'sites':4,'history_samples':1280,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()},indent=2))
+    finally:
+        for server in servers:
+            server.shutdown();server.server_close()
+        for process in processes:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill();process.wait()
+        for log in logs:
+            log.close()
+        if private:
+            private.dispose()
+        with control.connect() as db:
+            db.execute(text('DROP DATABASE IF EXISTS "'+name+'" WITH (FORCE)'))
+        control.dispose();shutil.rmtree(runtime)
+
+
+if __name__=='__main__':
+    main()

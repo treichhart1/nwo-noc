@@ -1,0 +1,47 @@
+{
+  "decision": "NO-GO",
+  "baseline": "e6cf49709c70c351c0cdcceca478b40b0ce46ce6",
+  "findings": [
+    {
+      "id": "NOC-140A-qualified-six-hour",
+      "status": "BLOCKED",
+      "action": "Execute and review original qualified six-hour diagnostic; current strict gates do not waive this."
+    },
+    {
+      "id": "historical-mature-support-performance",
+      "status": "FAIL",
+      "evidence": "Parent Support04 mature support maximum15.425 seconds; prior strict failures retained",
+      "action": "Investigate retained CPU/storage/history growth with controlled evidence; do not relax15-second gate."
+    },
+    {
+      "id": "libreqos-v3.0.10-contract",
+      "status": "PASS",
+      "scope": "Official pinned contracts and isolated fixtures only; live server acceptance NOT TESTED"
+    },
+    {
+      "id": "other-libreqos-builds",
+      "status": "BLOCKED",
+      "action": "Supply exact version/OpenAPI and sanitized responses; add separately reviewed adapter contract before activation."
+    },
+    {
+      "id": "customer-queue-and-parent-metrics",
+      "status": "BLOCKED",
+      "action": "Selected bulk contract does not establish customer queue delay/backlog/drops/ECN or parent capacity; do not assign global totals to customers."
+    },
+    {
+      "id": "native-hardware-provider-acceptance",
+      "status": "OPERATOR ACTION REQUIRED",
+      "action": "Independently authorize read-only equipment, Powercode, provider and shaper acceptance. No paid credentials needed for offline work."
+    },
+    {
+      "id": "licensing-signing-host-security",
+      "status": "OPERATOR ACTION REQUIRED",
+      "action": "Retain Redis/dependency/GIS/Fabric licensing, production signing/registry, vendor advisories, actual VPN/MFA/TLS, scanner definitions and physical off-site recovery requirements."
+    },
+    {
+      "id": "health-software-final-regression",
+      "status": "NOT TESTED",
+      "action": "Final source push/PR CI ledger must record every actual conclusion before acceptance; no implied pass from this pre-CI document."
+    }
+  ]
+}

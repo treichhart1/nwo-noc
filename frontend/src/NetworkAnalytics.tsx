@@ -1,3 +1,4 @@
+import {CustomerHealthEntry} from './CustomerHealth'
 import Table from './ui/Table'
 import React, { useEffect, useRef, useState } from "react";
 import { request, getToken } from "./lib/api";
@@ -128,6 +129,7 @@ export default function NetworkAnalytics() {
     hi = Math.max(...values.map((p: any) => p.value));
   return (
     <main className="fieldApp analyticsPage">
+      <CustomerHealthEntry siteId={site?Number(site):undefined} deviceId={device?Number(device):undefined}/>
       <header>
         <a href="/">← NOC</a>
         <h1>Network Analytics</h1>
