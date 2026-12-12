@@ -74,3 +74,10 @@ def test_frozen_inline_and_isolated_business_results_are_equivalent(isolated,mon
             with engine.begin() as db:db.execute(DropSchema(schema,cascade=True))
             engine.dispose()
     assert snapshots[0]==snapshots[1]
+
+
+@pytest.mark.parametrize('expected,actual,valid',[(1,1,True),(120,120,True),(120,1,False),(1,120,False),(0,0,False),(True,1,False),('1',1,False)])
+def test_controller_identity_allows_container_pid1_but_rejects_orphans(monkeypatch,expected,actual,valid):
+    from app import monitoring_isolation as isolation
+    monkeypatch.setattr(isolation.os,'getppid',lambda:actual)
+    assert isolation.controller_present(expected) is valid

@@ -17,6 +17,9 @@ jobs:
         run: |
           docker build -t noc140c-combined-backend:test backend
           docker build -t noc140c-combined-postgres:test -f deploy/Dockerfile.postgres .
+      - name: Verify actual Docker PID1 companion lifecycle before long qualification
+        run: |
+          docker run --rm --network none --read-only --cpus 2 --memory 768m --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,size=32m --mount type=bind,src="$PWD/tests/installer/combined_pid1.py",dst=/fixture.py,readonly --entrypoint python noc140c-combined-backend:test /fixture.py
       - name: Scan exact diagnostic images and retain complete SPDX and provenance
         run: |
           python3 scripts/release/image_security.py --require-no-high --output "$RUNNER_TEMP/combined-security" noc140c-combined-backend:test noc140c-combined-postgres:test

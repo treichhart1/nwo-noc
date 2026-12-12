@@ -18,11 +18,17 @@ def resource_proof():
     except OSError:return {'unavailable':True}
 
 
+def controller_present(expected_pid):
+    # A container's legitimate controller can be namespacePID1. Reparenting is
+    # detected by identity change, never by treatingPID1 itself as disappearance.
+    return type(expected_pid) is int and expected_pid>0 and os.getppid()==expected_pid
+
+
 def _worker(pipe,round_marker):
     companion=None;engine=None
     try:
         message=pipe.recv()
-        if os.getppid()!=message['parent_pid']:raise ValueError('Invalid controller process association')
+        if not controller_present(message['parent_pid']):raise ValueError('Invalid controller process association')
         # Validate isolation again in the spawned interpreter before DB/network use.
         from app.core.config import settings
         if not(settings.offline_mode and settings.app_env=='staging' and settings.synthetic_monitoring_enabled):raise ValueError('Offline staging required')
@@ -37,7 +43,7 @@ def _worker(pipe,round_marker):
         proof=resource_proof();pipe.send({'ready':True,'resources':proof,'pid':os.getpid()})
         while True:
             if not pipe.poll(1):
-                if not os.getppid() or os.getppid()==1:raise RuntimeError('Controller disappeared')
+                if not controller_present(message['parent_pid']):raise RuntimeError('Controller disappeared')
                 continue
             command=pipe.recv()
             if command['op']=='round':
