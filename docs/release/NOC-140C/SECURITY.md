@@ -1,0 +1,11 @@
+# Security and licensing disposition
+
+Historical NOC-140B exact-tested images: backend79 lower-severity findings,frontend6,PostgreSQL6,Redis0; all0HIGH/CRITICAL. These are baseline counts, not asserted new140C scans. Complete final140C image reports,SPDX,provenance and license inventory are emitted by the original workflow and supplemental image producer; exact final identities/counts must be reconciled from executed artifacts.
+
+No security floor is downgraded and no scanner advisory is suppressed. SQLite,Expat,ACL,util-linux,GCC/libstdc++ and other native findings require authoritative affected-version/vendor-fix evidence. Historical officialUbuntu advisory access returnedTunnel403; unavailable evidence does not establish a fix or non-exposure. This performance change does not install unsupported native packages. Redis/dependency/GIS/open-cellular/FCCFabric licensing and production-signing/operator approval remain unresolved requirements where previously recorded.
+
+The companion is synthetic-staging-only, validates its disposable benchmark schema and parent process, uses privateIPC rather than secretargv, stays in the poller's existing cgroup, uses bounded pool/concurrency/timeouts and fails on worker loss. It does not execute native providers, configuration writes or actual customer operations. Shared round metadata contains only an integer, not telemetry or credentials. Raw telemetry and receipts remain durable.
+
+Qualification input files are private, non-symlink0600 regular files with strict field schemas, exact source/image IDs, full current scan checksums and isolated-test-only authorization. Default inspection does not alter the host. Explicit enforcement probes are networkless, read-only, capability-free and removed only by owned names; their deliberateOOM verifies a separate memory limit. No signed production manifest is generated or bypassed. Self-hosted runner labels alone are insufficient: use enforced selected-workflow access or the manual isolated CLI.
+
+No authentication, authorization, customer consent, provider enablement, WordPress/public gateway, FCC snapshot or secret-vault contract is weakened. All13 original security/installation/recovery/GUI gates remain required; software tests cannot establish physical off-site recovery or live integration approval.

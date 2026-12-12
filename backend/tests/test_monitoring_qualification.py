@@ -1,3 +1,4 @@
+from qualification_fixtures import companion
 """Unit-only synthetic qualification records; never real release evidence."""
 
 import copy
@@ -131,6 +132,7 @@ def proof():
                 ],
             }
         )
+    result['long_duration']['records'][0]['combined_workload']=companion(500,cycles=1800,gets=288)
     result['combined']=copy.deepcopy(result['long_duration'])
     combined=result['combined'];combined.update(combined_diagnostic=True,combined_result='PASS')
     row=combined['records'][0]
@@ -139,8 +141,7 @@ def proof():
     for count in (500,1000,2500):
         r=copy.deepcopy(row)
         for measured in r['rounds']:measured['combined_customer_mappings']=count
-        r['combined_workload']={'customer_mappings':count,'successful_authentications':4,'worker_threads':1,'dashboard_http_concurrency':1,'database_pool_size':1,'pool_checked_out_at_stop':0,'same_backend_resource_limit':True,'fixture_http_requests':24,'errors':[],
-            'cycles':[{'dashboard_http_seconds':0.02,'canonical_tickets':1,'summary':{'active_services':count,'active_customers':count,'counts_reconciled':True}} for _ in range(178)]}
+        r['combined_workload']=companion(count)
         combined['records'].append(r)
     return result
 

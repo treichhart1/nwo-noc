@@ -242,6 +242,9 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
                             )
                         )
                         db.commit()
+                if combined_observer is not None and hasattr(combined_observer,'begin_round'):
+                    combined_observer.begin_round(n+1,at)
+                round_started_at=datetime.now(timezone.utc).isoformat()
                 profile.reset()
                 diagnostics.reset()
                 sql_before = dict(sql_counts)
@@ -277,6 +280,8 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
                 rounds.append(
                     {
                         "round": n + 1,
+                        "started_at":round_started_at,
+                        "completed_at":datetime.now(timezone.utc).isoformat(),
                         "sql_statements": {k: v - sql_before.get(k, 0) for k, v in sql_counts.items()},
                         "samples": accepted,
                         "phase_profile_inclusive": profile.snapshot(),
@@ -329,6 +334,7 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
                     raise ValueError('Sustained sample/receipt/backlog/connection integrity failed')
                 if combined_observer is not None:
                     rounds[-1]["combined_customer_mappings"]=combined_observer.customers
+                    rounds[-1]["component_mode"]=(combined_observer.schedule[n] if getattr(combined_observer,"schedule",None) else "F")
                 if mature_history is not None:
                     rounds[-1]["diagnostic_seed_depth"] = seed_depth
                 if sustained or mature_history is not None:

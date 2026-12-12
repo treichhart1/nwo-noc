@@ -31,7 +31,7 @@ jobs:
           ruff check backend/app scripts --select F821,F822,F823
           bandit -r backend/app -f json -o bandit.json --exit-zero
           python scripts/release/check_audit_findings.py bandit.json
-          bandit -r scripts/host scripts/release/package_candidate.py scripts/release/collect_qualification.py scripts/release/qualified_environment.py -f json -o installer-bandit.json --exit-zero
+          bandit -r scripts/host scripts/release/package_candidate.py scripts/release/collect_qualification.py scripts/release/qualified_environment.py scripts/release/qualification_preflight.py scripts/release/qualification_runner.py scripts/release/summarize_matched.py scripts/release/package_qualification_runner.py -f json -o installer-bandit.json --exit-zero
           python scripts/release/check_audit_findings.py installer-bandit.json docs/audits/NOC-113-installer-bandit-review.json
       - name: Audit npm dependencies and preserve complete findings
         working-directory: frontend
@@ -291,7 +291,7 @@ jobs:
       - name: Customer health native contracts, private PostgreSQL and permissions
         env:
           SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
-        run: python -m pytest -q -s tests/test_customer_health.py tests/test_customer_health_postgres.py tests/test_health_integration_acceptance.py tests/test_monitoring_combined.py
+        run: python -m pytest -q -s tests/test_customer_health.py tests/test_customer_health_postgres.py tests/test_health_integration_acceptance.py tests/test_monitoring_combined.py tests/test_monitoring_process_isolation.py
       - name: Actual customer health browser acceptance and gallery
         working-directory: .
         env:

@@ -1,0 +1,361 @@
+{
+  "milestone": "NOC-140C",
+  "source_matrix": "docs/release/NOC-140B/PRODUCTION-BLOCKERS.json",
+  "baseline_commit": "88135f12ecec598e6cd68839260a200179a91410",
+  "production_decision": "NO-GO",
+  "qualification": {
+    "combined": "PENDING final source execution; historical twice FAIL",
+    "six_hour": "BLOCKED:Cloud3CPUs,cgroupdriver none,VFS/overlay,unverified lifetime",
+    "qualified_rc2": "PROHIBITED until all required gates pass"
+  },
+  "inherited_matrix": {
+    "baseline": "e9d121a02f1a3aea0ec414aa8fbc2662cf8d2a06",
+    "decision": "NO-GO",
+    "execution_ledger": {
+      "baseline": "evidence/BASELINE-JOB-LEDGER.json",
+      "candidate": "Final push and PR ledger required at exact head; not inferred from baseline"
+    },
+    "allowed_statuses": [
+      "PASS",
+      "FAIL",
+      "BLOCKED",
+      "NOT TESTED",
+      "OPERATOR ACTION REQUIRED"
+    ],
+    "rows": [
+      {
+        "id": "MikroTik RouterOS6 API-SSL",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "live_equipment",
+        "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+        "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "MikroTik RouterOS7 API-SSL/REST",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "live_equipment",
+        "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+        "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Ubiquiti airMAX",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "live_equipment",
+        "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+        "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Cambium",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "live_equipment",
+        "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+        "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "RACOM RAy3",
+        "status": "BLOCKED",
+        "category": "live_equipment",
+        "evidence": "Reviewed cited guide does not establish required authPriv; no insecure fallback",
+        "operator_action": "Supply exact firmware secure protocol/MIB evidence before native acceptance.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "UISP",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "live_equipment",
+        "evidence": "Existing read-only contracts/synthetic fixtures; final regressions mandatory",
+        "operator_action": "Provide approved exact model/firmware, read-only permissions, TLS trust, sanitized samples; authorize one device,300-second polling and accuracy/recovery acceptance. No scanning/writes.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Ubiquiti Wave",
+        "status": "BLOCKED",
+        "category": "vendor_documentation",
+        "evidence": "Existing official MIB/API evidence limitation remains",
+        "operator_action": "Supply official firmware-specific MIB archives/imports/checksums and secure SNMPv3/UISP contract; then separate real-device acceptance. No guessed OIDs/insecure fallback.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Powercode",
+        "status": "BLOCKED",
+        "category": "vendor_documentation",
+        "evidence": "Synthetic contracts only; no verified native API",
+        "operator_action": "Provide authoritative API operations/auth/scopes/field docs and sanitized examples, then authorize read-only matching/consent/staleness acceptance. No invented gateway/endpoints/provisioning.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Twilio",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "credentials_and_provider",
+        "evidence": "Mocked contracts/approval/suppression/reconciliation tests; native disabled",
+        "operator_action": "Provide separately authorized provider account/sender/workspace/domain registrations, restricted credentials and test allowlist. Verify signatures, budgets, consent, opt-outs and ambiguous delivery without unsafe failover. Do not activate from this milestone.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Telnyx",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "credentials_and_provider",
+        "evidence": "Mocked contracts/approval/suppression/reconciliation tests; native disabled",
+        "operator_action": "Provide separately authorized provider account/sender/workspace/domain registrations, restricted credentials and test allowlist. Verify signatures, budgets, consent, opt-outs and ambiguous delivery without unsafe failover. Do not activate from this milestone.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Slack",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "credentials_and_provider",
+        "evidence": "Mocked contracts/approval/suppression/reconciliation tests; native disabled",
+        "operator_action": "Provide separately authorized provider account/sender/workspace/domain registrations, restricted credentials and test allowlist. Verify signatures, budgets, consent, opt-outs and ambiguous delivery without unsafe failover. Do not activate from this milestone.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "SendGrid",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "credentials_and_provider",
+        "evidence": "Mocked contracts/approval/suppression/reconciliation tests; native disabled",
+        "operator_action": "Provide separately authorized provider account/sender/workspace/domain registrations, restricted credentials and test allowlist. Verify signatures, budgets, consent, opt-outs and ambiguous delivery without unsafe failover. Do not activate from this milestone.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "SMTP",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "credentials_and_provider",
+        "evidence": "Mocked contracts/approval/suppression/reconciliation tests; native disabled",
+        "operator_action": "Provide separately authorized provider account/sender/workspace/domain registrations, restricted credentials and test allowlist. Verify signatures, budgets, consent, opt-outs and ambiguous delivery without unsafe failover. Do not activate from this milestone.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "WordPress",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "website",
+        "evidence": "Isolated pinned WordPress/plugin/Gateway tests; actual site unchanged",
+        "operator_action": "Review final GUI; approve host-theme, DNS/TLS, SSRF/cache/privacy and deployment separately. No live nwohiobb.com changes.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "FCC BDC",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "regulatory",
+        "evidence": "Synthetic validation/snapshots/private boundaries only",
+        "operator_action": "Verify current filing specification, Fabric license/version, real reviewed availability/subscriber/engineering evidence and certifying personnel; manually submit only after separate authorization.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "GIS and cellular data",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "dataset_licensing",
+        "evidence": "Source provenance/unknown confidence safeguards remain",
+        "operator_action": "Acquire approved regional sources and applicable ODbL/CC-BY-SA/terrain licenses; preserve attribution, updates, permitted use and uncertainty. No proprietary scraping or real restricted data in Git/CI.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "VPN and MFA",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "actual_host_security",
+        "evidence": "Private defaults and host templates, not a deployed VPN/MFA service",
+        "operator_action": "Operator deploys/tests VPN, MFA, SSH keys, allowlists, default-deny ingress and restricted outbound DNS/NTP/provider rules. Codex does not change a real server.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Production server installation",
+        "status": "BLOCKED",
+        "category": "operator_authorization",
+        "evidence": "Disposable Ubuntu/VM evidence is not production acceptance",
+        "operator_action": "Obtain owner GUI approval, security/license/trust acceptance, approved immutable signed release, vetted server sizing/backup/restore procedures and explicit installation authorization.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Vendor-native security",
+        "status": "BLOCKED",
+        "category": "vendor_security",
+        "evidence": "SQLite OS10CVE backports confirmed2026-12-05 at2.12; floor enforced. util-linux still vulnerable; Expat/ACL remain independently blocked. Raw findings retained.",
+        "operator_action": "Review every retained vendor advisory. Expat .8 floor fixes CVE-2026-137992 only. Await supported fixes/independent exposure dispositions; no blanket suppression or scanner-only clearance.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Redis and dependency licensing",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "legal",
+        "evidence": "Full source/container SPDX and raw license inventory",
+        "operator_action": "Legal/operator selects exact Redis7.4.12 RSALv2/SSPLv1 terms, deployment/distribution obligations, copyleft/custom/unknown notices/source duties. No incompatible replacement.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Production signing and registry publication",
+        "status": "BLOCKED",
+        "category": "trusted_artifacts",
+        "evidence": "Offline test keys/signature failure tests; no production keys or published release",
+        "operator_action": "Independent release authority provisions trusted public key out-of-band; approves exact source/digests/SBOM/provenance/reports; signs/publishes only with separate approval. Never store private signing keys on NOC host.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Malware definition freshness",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "live_security_service",
+        "evidence": "Real scanner engine with synthetic definitions in CI only",
+        "operator_action": "Approve scanner source/digest, trusted signed definitions and freshness limits. Run authenticated updates, EICAR/safe-negative and unavailable/quarantine tests; ensure fail-closed handling. Do not treat test definitions as active protection.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Physical off-site disaster recovery",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "physical_recovery",
+        "evidence": "Independent CI VMs/signed source-off restore/reboots; not an off-site physical test",
+        "operator_action": "Provision independent encrypted off-site backup store and separately recoverable keys, audit retention and permissions, restore onto a different physical recovery host and document measured RPO/RTO.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "GUI preservation",
+        "status": "PASS",
+        "category": "software_baseline",
+        "evidence": "PR142 baseline run963/964; untouched frontend/WordPress source; final all42 matrix repeat required",
+        "operator_action": "Owner reviews final672 actual screenshots. Automated checks do not grant visual or installation approval.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Monitoring soak",
+        "status": "NOT TESTED",
+        "category": "software_acceptance",
+        "evidence": "Baseline1043/1044 original strict gates passed; final candidate push/PR still required. Historical mature/qualified-six-hour failures remain.",
+        "operator_action": "Synthetic gate satisfied. Review final evidence; independently authorize real hardware acceptance under required controls. No production or live-provider GO.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "NOC-139 final qualification",
+        "status": "PASS",
+        "category": "software_acceptance",
+        "evidence": "Final983/984 each13/13; FINAL-ACCEPTANCE.json and checked artifact digests",
+        "operator_action": "Review retained final evidence; live acceptance is independent.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "NOC-140 final qualification",
+        "status": "NOT TESTED",
+        "category": "software_acceptance",
+        "evidence": "Final candidate push/PR qualification required",
+        "operator_action": "Review final13-job push and PR evidence and candidate package checksums.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Extended retained-history diagnostic",
+        "status": "NOT TESTED",
+        "category": "software_diagnostic",
+        "evidence": "Separate120-round60-minute diagnostic pending; not a replacement acceptance gate",
+        "operator_action": "Review all timings, history/CPU/memory/DB growth and any rounds over15 seconds.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Repository distribution license",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "licensing",
+        "evidence": "No root LICENSE observed; third-party notices and SPDX do not establish project distribution terms",
+        "operator_action": "Owner/legal review must establish permitted candidate and production distribution; no invented license.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "Aviat microwave",
+        "status": "OPERATOR ACTION REQUIRED",
+        "category": "live_equipment",
+        "evidence": "Exact model/firmware, SNMPv3 option/license, MIB and live metrics unverified",
+        "operator_action": "Supply exact secure contract and separately authorize read-only device acceptance.",
+        "inherited_evidence_scope": "Historical NOC140 record; not a new NOC140B live acceptance claim"
+      },
+      {
+        "id": "NOC-140A-qualified-six-hour",
+        "status": "BLOCKED",
+        "action": "Execute and review original qualified six-hour diagnostic; current strict gates do not waive this.",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "historical-mature-support-performance",
+        "status": "FAIL",
+        "evidence": "Parent Support04 mature support maximum15.425 seconds; prior strict failures retained",
+        "action": "Investigate retained CPU/storage/history growth with controlled evidence; do not relax15-second gate.",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "libreqos-v3.0.10-contract",
+        "status": "PASS",
+        "scope": "Official pinned contracts and isolated fixtures only; live server acceptance NOT TESTED",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "other-libreqos-builds",
+        "status": "BLOCKED",
+        "action": "Supply exact version/OpenAPI and sanitized responses; add separately reviewed adapter contract before activation.",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "customer-queue-and-parent-metrics",
+        "status": "BLOCKED",
+        "action": "Selected bulk contract does not establish customer queue delay/backlog/drops/ECN or parent capacity; do not assign global totals to customers.",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "native-hardware-provider-acceptance",
+        "status": "OPERATOR ACTION REQUIRED",
+        "action": "Independently authorize read-only equipment, Powercode, provider and shaper acceptance. No paid credentials needed for offline work.",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "licensing-signing-host-security",
+        "status": "OPERATOR ACTION REQUIRED",
+        "action": "Retain Redis/dependency/GIS/Fabric licensing, production signing/registry, vendor advisories, actual VPN/MFA/TLS, scanner definitions and physical off-site recovery requirements.",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "health-software-final-regression",
+        "status": "NOT TESTED",
+        "action": "Final source push/PR CI ledger must record every actual conclusion before acceptance; no implied pass from this pre-CI document.",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "health-mature-2000-depth-first-round",
+        "status": "FAIL",
+        "evidence": "RUN1043 original mature diagnostic15.554 seconds; all measurements retained",
+        "action": "Controlled candidate mature and full monitoring acceptance required; pure-function speedup is insufficient",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "combined-workload",
+        "status": "NOT TESTED",
+        "action": "Execute the new --combined-diagnostic with exact scanned images and enforced original limits; 4shared-schema component tests passed but do not replace all180concurrent measured rounds.",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "qualified-executor",
+        "status": "BLOCKED",
+        "evidence": "Cloud Docker cgroup_driver=none,3CPUs,VFS,workspace overlay; no verified suitable executor",
+        "action": "Provide separately authorized isolated cgroupv2 executor with enforced2CPU/768MiB backend and2CPU/1024MiB PostgreSQL, actual ext4 volumes, scanned exact images and lifetime exceeding six hours plus setup. No production equipment or Proxmox access required.",
+        "category": "integration_and_qualification"
+      },
+      {
+        "id": "canonical-health-impact-freshness",
+        "status": "PASS",
+        "category": "software",
+        "evidence": "16real-PostgreSQL synthetic health integration/capacity cases; confirmed classification/account-service freshness/canonical totals/ticket reuse. Live customer acceptance NOT TESTED",
+        "operator_action": "Review offline scope; do not treat observed-up as end-to-end service certification"
+      },
+      {
+        "id": "candidate-final-regression",
+        "status": "NOT TESTED",
+        "category": "software",
+        "evidence": "Local component results do not replace final independent13-job push andPR results",
+        "operator_action": "Review exact final source,all job conclusions,artifacts and new scan/combined results"
+      }
+    ],
+    "scope": "NOC140B consolidated blockers; inherited device/provider approvals remain outstanding, baseline evidence attributed separately from candidate qualification",
+    "qualified_workflows": [],
+    "historical_template_sha256": "6d991d7a1de9666b2708014795ff0239237ce4614103d53e74bca88e7cc94cf8",
+    "historical_source": "docs/release/NOC-140/PRODUCTION-BLOCKERS.json",
+    "acceptance_levels": {
+      "SOFTWARE ACCEPTANCE": "INCOMPLETE \u2014 final regression and combined workload qualification required",
+      "CONTROLLED INSTALLATION READINESS": "NO-GO \u2014 mature-history and qualified six-hour evidence required",
+      "LIVE INTEGRATION ACCEPTANCE": "NOT TESTED",
+      "PRODUCTION AUTHORIZATION": "NO-GO"
+    }
+  }
+}
