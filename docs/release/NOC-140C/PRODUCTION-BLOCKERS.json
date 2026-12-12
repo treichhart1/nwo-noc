@@ -4,9 +4,11 @@
   "baseline_commit": "88135f12ecec598e6cd68839260a200179a91410",
   "production_decision": "NO-GO",
   "qualification": {
-    "combined": "PENDING final source execution; historical twice FAIL",
+    "combined": "FAIL at0c:88/360 rounds>15s; one-pass reader continuation requires2new complete independent qualifications",
     "six_hour": "BLOCKED:Cloud3CPUs,cgroupdriver none,VFS/overlay,unverified lifetime",
-    "qualified_rc2": "PROHIBITED until all required gates pass"
+    "qualified_rc2": "PROHIBITED until all required gates pass",
+    "mature_history": "FAIL at0c:12/30; withsupport18/30; continuation not yet qualified",
+    "extended_120": "FAIL at0c:14/120; continuation not yet qualified"
   },
   "inherited_matrix": {
     "baseline": "e9d121a02f1a3aea0ec414aa8fbc2662cf8d2a06",
@@ -357,5 +359,11 @@
       "LIVE INTEGRATION ACCEPTANCE": "NOT TESTED",
       "PRODUCTION AUTHORIZATION": "NO-GO"
     }
+  },
+  "continuation": {
+    "change": "One-pass immutable-text projection read; no stored data/result cache",
+    "evidence": "PROJECTION-READER.md and evidence/projection-reader-control",
+    "status": "UNQUALIFIED pending final source/image CI and combined performance",
+    "six_hour_measured_hours": 0
   }
 }

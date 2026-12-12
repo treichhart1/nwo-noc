@@ -2,6 +2,14 @@
 
 **NO-GO. New feature development remains frozen.** This change preserves NOC-140B's application, migrations0001–0043, enterprise GUI, provider restrictions and release packaging. No production release candidate is approved or generated here. Base is PR153, `88135f12ecec598e6cd68839260a200179a91410`.
 
+
+## Continued software remediation
+
+[Projection-reader continuation](PROJECTION-READER.md) records the new controlled
+CPU experiment and one-pass read-path correction. Its final source/image
+acceptance must be verified independently; earlier0c results remain historical.
+Production and release qualification remain **NO-GO**.
+
 ## Historical evidence
 
 Original workflows1047/1048 each passed13 jobs; additional combined workloads failed twice. Six complete original combined reports (360 measured rounds, including every failure) are retained as deterministic gzip files in [evidence](evidence/). `historical-evidence.json` contains their uncompressed identities and all profile summaries. These records are historical acceptance evidence, not new test results.

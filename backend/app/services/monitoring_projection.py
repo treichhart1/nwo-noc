@@ -14,6 +14,7 @@ from pathlib import Path
 from importlib.metadata import version
 from datetime import datetime, timezone
 from sqlalchemy import Text, cast, func, literal, and_
+from pydantic_core import SchemaValidator, core_schema
 
 VERSION = 1
 
@@ -44,6 +45,63 @@ VALIDATOR_ID = validator_identity()
 
 class InvalidProjection(ValueError):
     pass
+
+
+def _json_reader():
+    """Compile shape checks, never cache an observation or a decoded result."""
+    def record(fields):
+        return core_schema.typed_dict_schema(
+            {
+                key: core_schema.typed_dict_field(schema, required=True)
+                for key, schema in fields.items()
+            },
+            strict=True,
+            extra_behavior="forbid",
+        )
+
+    # Preserve integer types within the JSON parser's exact native range.
+    # Larger integers and all other legacy representations take the original
+    # stdlib/guard path rather than being rounded, coerced or rejected here.
+    finite = core_schema.union_schema(
+        [
+            core_schema.int_schema(strict=True, ge=-(2**63), le=2**64 - 1),
+            core_schema.float_schema(strict=True, allow_inf_nan=False),
+        ],
+        mode="left_to_right",
+    )
+    context_value = core_schema.nullable_schema(core_schema.union_schema(
+        [
+            core_schema.str_schema(strict=True),
+            core_schema.int_schema(strict=True),
+            core_schema.float_schema(strict=True, allow_inf_nan=False),
+        ],
+        mode="left_to_right",
+    ))
+    point = record({
+        "series": core_schema.str_schema(strict=True),
+        "metrics": core_schema.dict_schema(
+            core_schema.str_schema(strict=True),
+            core_schema.nullable_schema(finite), strict=True,
+        ),
+        "radio_status": core_schema.nullable_schema(core_schema.str_schema(strict=True)),
+        "context": core_schema.nullable_schema(
+            core_schema.tuple_variable_schema(context_value, strict=True)
+        ),
+        "link_id": core_schema.nullable_schema(core_schema.int_schema(strict=True)),
+        "ethernet_status": core_schema.nullable_schema(core_schema.str_schema(strict=True)),
+    })
+    return SchemaValidator(record({
+        "version": core_schema.chain_schema([
+            core_schema.int_schema(strict=True), core_schema.literal_schema([VERSION]),
+        ]),
+        "validator": core_schema.chain_schema([
+            core_schema.str_schema(strict=True), core_schema.literal_schema([VALIDATOR_ID]),
+        ]),
+        "points": core_schema.list_schema(point, strict=True, max_length=65),
+    }), config=core_schema.CoreConfig(cache_strings="keys"))
+
+
+_JSON_READER = _json_reader()
 
 
 def digest_expression(raw, projection):
@@ -129,9 +187,33 @@ def valid_expression():
 
 
 def decode(row):
+    payload = row.verified_projection
+    if not isinstance(payload, str):
+        return _decode_mapping(row, payload)
+    try:
+        parsed = _JSON_READER.validate_json(payload)
+    except ValueError:
+        # Keep every old shape/type/finite guard and raw-data fallback. In
+        # particular, stdlib NaN identity in legacy contexts affects resets;
+        # do not normalize it with another parser or narrow legacy statuses.
+        return _decode_mapping(row, json.loads(payload))
+    points = parsed["points"]
+    if points:
+        from app.services.rf_analytics_queries import utc
+
+        at = utc(row.sampled_at)
+        for point in points:
+            point["at"] = at
+            point["source_id"] = row.id
+    # The row holds immutable JSON text. Every point/metrics dictionary above
+    # was newly parsed and validated in this call; callers cannot poison a
+    # later read. There is no mutable 'already validated' marker or data cache.
+    return points
+
+
+def _decode_mapping(row, payload):
     from app.services.rf_analytics_queries import utc
 
-    payload = row.verified_projection
     if (
         not isinstance(payload, dict)
         or set(payload) != {"version", "validator", "points"}
