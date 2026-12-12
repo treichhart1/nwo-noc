@@ -1,0 +1,14 @@
+{
+  "source_superseded": "19cd85f88f05f0abfe86d383f3e0e015cafeed6f",
+  "error": "Malformed text raised JSONDecodeError instead of InvalidProjection; canonical raw reread signal must be preserved",
+  "before": "4failed,12deselected",
+  "after": "16passed",
+  "cancelled_runs": [
+    49032926926,
+    49032933863,
+    49032926918
+  ],
+  "reason": "Concrete fail-closed fallback compatibility correction before new performance measurement; not a favorable timing retry",
+  "timing_measurements_before_cancellation": "No monitoring performance job had begun timed rounds; producerwasuploadingimages,hostjobswereinstallationsteps. Retain partial results and cancellation metadata.",
+  "performance_gate_changed": false
+}

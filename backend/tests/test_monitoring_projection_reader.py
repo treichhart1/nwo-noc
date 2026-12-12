@@ -136,6 +136,12 @@ def test_empty_projection_does_not_require_timestamp_or_identity():
     assert projection.decode(SimpleNamespace(verified_projection=json.dumps(item))) == []
 
 
+@pytest.mark.parametrize("raw", ["", "not-json", "{", '{"version":1'])
+def test_malformed_projection_text_keeps_canonical_raw_fallback_signal(raw):
+    with pytest.raises(projection.InvalidProjection):
+        projection.decode(SimpleNamespace(verified_projection=raw))
+
+
 @pytest.mark.parametrize("where", ["root", "point"])
 def test_extra_fields_are_rejected(where):
     item = payload()

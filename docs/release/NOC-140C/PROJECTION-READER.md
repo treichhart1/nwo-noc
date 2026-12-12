@@ -78,9 +78,9 @@ precision cases, malformed shapes, strict bool/integer distinctions, large
 integers, nonfinite values, surrogates, legacy fields and detached results. The
 experimental reader also passed113 existing PostgreSQL projection/snapshot tests.
 
-The adopted source passed2117 backend tests (1409 environment-dependent skips),
-326 focused PostgreSQL/projection/history/grouping/snapshot differential tests,
-and12 new reader tests against the frozen0c guard algorithm. These suites overlap;
+The adopted source passed2121 backend tests (1409 environment-dependent skips),
+330 focused PostgreSQL/projection/history/grouping/snapshot differential tests,
+and16 new reader tests against the frozen0c guard algorithm. These suites overlap;
 do not sum them as separate unique cases. Ruff undefined-name checks passed.
 Static review retained77 findings,0unreviewed,0HIGH. Source locks remain55runtime,
 60test,33audit dependencies,72immutable action uses and6primary image pins.
@@ -105,3 +105,13 @@ an isolated executor is independent of production access or deployment approval.
 Do not issue approvedrc.2 or authorize installation while any required gate fails
 or remains blocked. Native providers, equipment, customer communications and FCC
 submission remain disabled/unexecuted.
+
+### Pre-qualification malformed-text correction
+
+Four additional negative cases demonstrated that malformed text initially raised
+a JSON parser exception instead of `InvalidProjection`. The reader now preserves
+that canonical-raw-reread signal without exposing payloads. The four before-fix
+failures and sixteen after-fix reader passes are retained in the control evidence.
+Workflows1063/1064 and supplemental8 were superseded for this concrete correction
+before timed monitoring rounds; cancellation and partial results are retained.
+No unfavorable timing prompted cancellation and no gate was weakened.

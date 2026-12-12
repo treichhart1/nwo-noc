@@ -196,7 +196,13 @@ def decode(row):
         # Keep every old shape/type/finite guard and raw-data fallback. In
         # particular, stdlib NaN identity in legacy contexts affects resets;
         # do not normalize it with another parser or narrow legacy statuses.
-        return _decode_mapping(row, json.loads(payload))
+        try:
+            legacy = json.loads(payload)
+        except json.JSONDecodeError:
+            # Keep read_vectors()' canonical raw reread signal even for a
+            # malformed text row supplied by a fixture or damaged adapter.
+            raise InvalidProjection("Invalid projection JSON") from None
+        return _decode_mapping(row, legacy)
     points = parsed["points"]
     if points:
         from app.services.rf_analytics_queries import utc
