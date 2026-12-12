@@ -296,11 +296,11 @@
       "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
     },
     {
-      "fingerprint": "3563530389a160dcd1cc609888f1ff5e21ef23ef75161561bc01ec9c4dcf6029",
+      "fingerprint": "3d7daadaee4b24b42ffcd52be25a0acb2214b69705014af891f49191306960b6",
       "file": "./scripts/release/qualification_runner.py",
       "test_id": "B603",
       "severity": "LOW",
-      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+      "justification": "ReviewedNOC140C source change: fixed Python reconciliation helper, fixed private evidence paths, reviewed phase-controlled command argv, shell=False, now bounded120s. No public input, native provider, credentials, production signing or installation. Missing evidence preflight now returns its BLOCKED report before creating directories; no host change on rejection."
     }
   ]
 }

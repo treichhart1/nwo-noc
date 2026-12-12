@@ -41,9 +41,9 @@ def run(args):
     if not args.execute:
         print(json.dumps({'status':'PLAN_ONLY','commands':commands,'host_changes':False,'production_authorized':False},indent=2));return 0
     report=preflight(args.inputs,args.evidence,args.phase,probe=True)
+    if report['status']!='PASS':print(json.dumps(report));return 2
     directory=args.evidence/('run-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+uuid.uuid4().hex[:8]);directory.mkdir(mode=0o700)
     (directory/'preflight.json').write_text(json.dumps(report,indent=2)+'\n')
-    if report['status']!='PASS':print(json.dumps(report));return 2
     commands=plan(data,args.phase,directory);results=[]
     try:
         for n,command in enumerate(commands):
@@ -58,7 +58,7 @@ def run(args):
         if args.phase=='combined':
             for run in [1,2]:
                 paths=[str(directory/f'combined-{run}-{cap}.json') for cap in [500,1000,2500]]
-                result=subprocess.run([sys.executable,str(ROOT/'scripts/release/combine_workloads.py'),'--profiles',*paths,'--output',str(directory/f'combined-{run}.json')],cwd=ROOT,check=False);results.append({'reconciliation':run,'return_code':result.returncode})
+                result=subprocess.run([sys.executable,str(ROOT/'scripts/release/combine_workloads.py'),'--profiles',*paths,'--output',str(directory/f'combined-{run}.json')],cwd=ROOT,check=False,timeout=120);results.append({'reconciliation':run,'return_code':result.returncode})
     finally:
         summary={'source_commit':data['source_commit'],'source_tree':data['source_tree'],'phase':args.phase,'results':results,'status':'PASS' if len(results)>=len(commands) and all(r['return_code']==0 for r in results) else 'FAIL','production_authorized':False}
         (directory/'execution.json').write_text(json.dumps(summary,indent=2)+'\n')

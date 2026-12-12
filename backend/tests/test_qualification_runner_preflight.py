@@ -56,6 +56,7 @@ def test_enforcement_probes_verify_kernel_events_and_cleanup_only_owned_names():
     result=runtime_probes('sha256:'+'a'*64,run);assert result['memory_limit_oom_verified']
     removes=[a for a in calls if a[:3]==['docker','rm','-f']];assert len(removes)==2 and all(a[-1].startswith('noc140c-probe-') for a in removes)
     assert not any('prune' in a for a in calls)
+    assert all(a[a.index('--memory-swap')+1]=='64m' for a in calls if a[:2]==['docker','create'])
 
 
 @pytest.mark.parametrize('field',['parent_resources','final_resources','resources'])
@@ -68,3 +69,16 @@ def test_monitor_only_or_partial_six_hours_cannot_qualify():
     p=proof()['long_duration'];assert require_six_hour(p)
     p['records'][0].pop('combined_workload')
     with pytest.raises(ValueError):require_six_hour(p)
+
+
+def test_blocked_execution_reports_remediation_without_creating_paths(tmp_path,monkeypatch,capsys):
+    import qualification_runner as runner
+    from types import SimpleNamespace
+    target=tmp_path/'absent'/'evidence'
+    monkeypatch.setattr(runner,'inputs',lambda *a,**k:{'backend':{'image_id':'sha256:'+'a'*64},'postgres':{'image_id':'sha256:'+'b'*64},'customer_profile':500})
+    report={'status':'BLOCKED','checks':[{'check':'persistent_storage','remediation':'Private writable persistentext4 evidence directory required'}]}
+    monkeypatch.setattr(runner,'preflight',lambda *a,**k:report)
+    args=SimpleNamespace(inputs=tmp_path/'inputs.json',phase='six-hour',evidence=target,execute=True)
+    assert runner.run(args)==2
+    assert json.loads(capsys.readouterr().out)==report
+    assert not target.exists()

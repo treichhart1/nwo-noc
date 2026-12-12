@@ -129,3 +129,7 @@ An authorized repository administrator may use the disabled example `deploy/qual
 ## Cleanup and failure handling
 
 Preserve every raw result and checksum before cleanup. Do not run global `docker system prune`, remove unrelated containers/volumes, delete databases or rewrite evidence. The harness removes only its uniquely named disposable resources; if interrupted inspect retained names/logs and approve targeted cleanup. Remove ephemeral runner registration after its one job, invalidate its registration token, and destroy **only this separately identified disposable VM** after archive verification. Reboot/recovery/installation acceptance remains in the original13-job workflow and is not inferred from a benchmark. Six-hour/combined failures remainNO-GO and require investigation, not unchanged reruns.
+
+### Preflight edge-case protections
+
+The networkless memory probe explicitly sets64MiB RAM **and64MiB total memory+swap**, so the deliberate96MiB allocation verifies enforcement even when the test VM has swap. This probe-only setting does not alter the original backend/PostgreSQL profile. If the private evidence directory is missing or unsafe, the execution utility returns the structuredBLOCKED preflight/remediation without creating directories or attempting commands. Reconciliation is bounded120s. These checks have dedicated regression coverage.

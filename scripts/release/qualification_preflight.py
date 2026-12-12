@@ -46,7 +46,7 @@ def runtime_probes(image,run=call):
     """Exercise enforcement, then remove only freshly generated owned names."""
     if not IMAGE.fullmatch(image):raise ValueError('Approved immutable probe image required')
     names=['noc140c-probe-'+uuid.uuid4().hex[:12] for _ in range(2)]
-    base=['--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--memory','64m','--entrypoint','python']
+    base=['--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--memory','64m','--memory-swap','64m','--entrypoint','python']
     owned=[]
     try:
         code="import json,time;from pathlib import Path;t=time.monotonic();\nwhile time.monotonic()-t<3:pass\np=Path('/sys/fs/cgroup');print(json.dumps({'quota':(p/'cpu.max').read_text().strip(),'stat':(p/'cpu.stat').read_text()}))"
