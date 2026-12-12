@@ -36,3 +36,7 @@ Matched scopes are A monitoring with idle companion fixture; B support; C direct
 The current Cloud has3 CPUs, cgroup driver `none`, VFS and overlay storage. It cannot enforce the required profile or prove persistentext4. **Qualified six-hour execution: BLOCKED,0 measured hours.** No shorter or overlay diagnostic substitutes for it. [Runner setup](RUNNER-SETUP.md) provides a reproducible isolatedUbuntu24.04 procedure without production access. The kit is explicitly unqualified and contains no image, key, credential or production signature. No rc.2 may be approved while either combined or six-hour acceptance is failed/blocked.
 
 See [performance protocol](PERFORMANCE.md), [operator checklist](OPERATOR-CHECKLIST.md), [security disposition](SECURITY.md) and [blocker matrix](PRODUCTION-BLOCKERS.json). Software acceptance, controlled installation readiness, live integration acceptance and production authorization remain separate decisions.
+
+## Security-driven source supersession
+
+The first140C scan found a supported Go1.27.5 patch for all six derivative-helper advisories. Official OSV evidence and the immutable official image manifest are retained. The PostgreSQL build-toolchain andSBOM were updated; its16 engine/entrypoint/schema remain unchanged. Initial847d028 runs are retained as **superseded/cancelled**, not successful qualification. Both final original workflows and the predetermined combined/matched experiment must run against the corrected source/images. SeeSECURITY.md.

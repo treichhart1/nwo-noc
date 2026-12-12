@@ -1,6 +1,6 @@
 # PostgreSQL16 engine/entrypoint/data layout remain vendor-provided. Rebuild only
 # the privilege-drop helper from reviewed immutable source with patched Go.
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS gosu
+FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS gosu
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 WORKDIR /src
 COPY deploy/vendor/gosu/go.mod deploy/vendor/gosu/go.sum ./
@@ -20,4 +20,4 @@ RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi; \
     apk upgrade --no-cache && gosu nobody true && test "$(gosu postgres id -u)" = "70"
 LABEL com.nwo-noc.gosu.revision="29b939aa5bd4dc588af765b8248f6e39150d2565" \
-      com.nwo-noc.gosu.toolchain="go1.27.4"
+      com.nwo-noc.gosu.toolchain="go1.27.5"
