@@ -655,6 +655,16 @@ jobs:
           python3 tests/installer/postgres_readiness.py --postgres noc117-postgres:rc --execute-disposable-test
       - name: Execute disposable Ubuntu systemd install, verification, encrypted restore and upgrade failure acceptance
         run: sudo python3 tests/installer/test_ubuntu_host.py --workspace /var/tmp/noc113-acceptance --extended
+      - name: Retain whitelisted disposable-host failure diagnostics
+        if: failure()
+        run: sudo python3 tests/installer/pilot_diagnostics.py --synthetic-disposable-host > host-failure-diagnostics.json
+      - name: Archive sanitized host failure evidence
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: host-failure-diagnostics
+          path: host-failure-diagnostics.json
+          if-no-files-found: error
       - name: Scan the exact immutable runtime images exercised by Ubuntu acceptance
         run: |
           sudo python3 - <<'PY'
