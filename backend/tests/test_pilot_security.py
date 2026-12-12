@@ -983,3 +983,20 @@ def test_support_recovery_completion_marker_matches_independent_consumer():
                if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
                and n.func.id == 'print' and n.args and isinstance(n.args[0], ast.Constant)]
     assert marker in printed
+
+
+def test_managed_failure_diagnostics_whitelist_units_and_never_export_raw_logs(monkeypatch):
+    import pilot_diagnostics as diagnostic
+    from types import SimpleNamespace
+    calls=[]
+    def command(argv):
+        calls.append(argv)
+        if argv[0]=='systemctl':return SimpleNamespace(returncode=0,stdout='ActiveState=failed\nResult=start-limit-hit\nNRestarts=2\nStartLimitBurst=3\nSecret=do-not-export\n')
+        return SimpleNamespace(returncode=0,stdout='start request repeated too quickly\npassword=do-not-export\n')
+    monkeypatch.setattr(diagnostic,'command',command)
+    data=diagnostic.unit_diagnostics('nwo-noc.service')
+    assert data['properties']['Result']=='start-limit-hit' and data['properties']['StartLimitBurst']==3
+    assert data['journal_signals']['flags']['start_limit'] is True
+    assert 'do-not-export' not in __import__('json').dumps(data) and 'Secret' not in data['properties']
+    with pytest.raises(ValueError):diagnostic.unit_diagnostics('unrelated-production.service')
+    assert len(calls)==2

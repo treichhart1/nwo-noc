@@ -1,0 +1,11 @@
+{
+  "superseded_commit": "847d0283b57c09df88c55b887a28a2f73c0f24a4",
+  "runs": [
+    48989958302,
+    48990003179,
+    48989958461
+  ],
+  "reason": "Authoritative Go1.27.5 securityfix verified for all6 PostgreSQL-helper findings; exact final image must be rebuilt andtested. Not an unchanged performance rerun. Prior results/metadata/scan retained.",
+  "full_combined_acceptance_completed": false,
+  "six_hour_executed": false
+}

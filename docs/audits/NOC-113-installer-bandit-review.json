@@ -1,5 +1,5 @@
 {
-  "scope": "scripts/host only; exact reviewed fingerprints, no blanket ignores; high/new/stale findings fail",
+  "scope": "scripts/host and explicit release/qualification entrypoints scanned byci.yml; exact source-reviewed fingerprints, no blanket ignores; high/new/stale findings fail",
   "reviewed_results": [
     {
       "fingerprint": "66214bf1c1cdb0e2600dbdb4f36b235a1e28d6b4da43496b3409b10f3fa16917",
@@ -175,6 +175,132 @@
       "test_id": "B603",
       "severity": "LOW",
       "justification": "Reviewed NOC122: fixed local inventory callsites only (findmnt/lsblk/docker Unix socket/ip/getent/timedatectl/ss/ufw), no shell or mutation. PATH is restricted to root-owned system directories and environment is replaced, preventing DOCKER_HOST/CONTEXT redirection. Only user arguments are a literal findmnt target and validated opt-in hostname; default performs no DNS. Popen stdout is bounded256KiB with8s deadline and kill/wait cleanup; stderr is discarded, no credentials/config/management addresses returned.30preflight boundary/read-only cases cover rejection and protected existing installs. This exact LOW source review grants no HIGH/CVE exemption."
+    },
+    {
+      "fingerprint": "53ac052d28c7638a2fc5b636adab3a834093006423a893bff0cfa01879e00297",
+      "file": "./scripts/release/package_qualification_runner.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: local fixed git status/rev-parse argv, shell=False, bounded30s, clean reviewed checkout only. Deterministic private-source preparation kit; no executable archive input, host install, network, signing or production approval. Trusted disposable executor PATH is an explicit prerequisite; no untrusted request reaches these commands."
+    },
+    {
+      "fingerprint": "d445bf90f206b8bf97013da2d58b867e6377dc8cc42217404d0a351e2282575b",
+      "file": "./scripts/release/package_qualification_runner.py",
+      "test_id": "B607",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: local fixed git status/rev-parse argv, shell=False, bounded30s, clean reviewed checkout only. Deterministic private-source preparation kit; no executable archive input, host install, network, signing or production approval. Trusted disposable executor PATH is an explicit prerequisite; no untrusted request reaches these commands."
+    },
+    {
+      "fingerprint": "50270b23fcf1209b2e570546baa08211963c6b0329b5ffda625db58db1929554",
+      "file": "./scripts/release/package_qualification_runner.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: local fixed git status/rev-parse argv, shell=False, bounded30s, clean reviewed checkout only. Deterministic private-source preparation kit; no executable archive input, host install, network, signing or production approval. Trusted disposable executor PATH is an explicit prerequisite; no untrusted request reaches these commands."
+    },
+    {
+      "fingerprint": "b52afa59b17dc5c98d4e027b3d6345f9f777cbbeff6ce8fd4b9536a6eb91b115",
+      "file": "./scripts/release/package_qualification_runner.py",
+      "test_id": "B607",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: local fixed git status/rev-parse argv, shell=False, bounded30s, clean reviewed checkout only. Deterministic private-source preparation kit; no executable archive input, host install, network, signing or production approval. Trusted disposable executor PATH is an explicit prerequisite; no untrusted request reaches these commands."
+    },
+    {
+      "fingerprint": "5b83a21e99d03bf09c1ec903392478b21465d5bce0c3fa1b3322a04126efbdd2",
+      "file": "./scripts/release/package_qualification_runner.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: local fixed git status/rev-parse argv, shell=False, bounded30s, clean reviewed checkout only. Deterministic private-source preparation kit; no executable archive input, host install, network, signing or production approval. Trusted disposable executor PATH is an explicit prerequisite; no untrusted request reaches these commands."
+    },
+    {
+      "fingerprint": "7090f2630cbcb368b52be4b6a9b23844eb774a804cf7cea3ee9863345e2cdc82",
+      "file": "./scripts/release/package_qualification_runner.py",
+      "test_id": "B607",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: local fixed git status/rev-parse argv, shell=False, bounded30s, clean reviewed checkout only. Deterministic private-source preparation kit; no executable archive input, host install, network, signing or production approval. Trusted disposable executor PATH is an explicit prerequisite; no untrusted request reaches these commands."
+    },
+    {
+      "fingerprint": "8220db653ac234298808920f607fa6b9b0bef05c30d779506d5a688612b0825c",
+      "file": "./scripts/release/package_qualification_runner.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: local fixed git status/rev-parse argv, shell=False, bounded30s, clean reviewed checkout only. Deterministic private-source preparation kit; no executable archive input, host install, network, signing or production approval. Trusted disposable executor PATH is an explicit prerequisite; no untrusted request reaches these commands."
+    },
+    {
+      "fingerprint": "fa30184bbe49a7d33b8ac1f0a7c2faffe6b7bfd49e7e5b5f3cd49d6340e6e369",
+      "file": "./scripts/release/qualification_preflight.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: bounded30s structured argv from fixed internal callers (Docker/read-only host inspection or uniquely owned networkless CPU/OOM probes), shell=False. Exact immutable approved image regex; cleanup removes only freshly owned random names and fails closed. Default is read-only. No incoming public/API command input or production host authorization."
+    },
+    {
+      "fingerprint": "9938dd46985a4c4f132ba217b66699bc1dd6ea931395cb8c3d651e4d70993a71",
+      "file": "./scripts/release/qualification_preflight.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: bounded30s structured argv from fixed internal callers (Docker/read-only host inspection or uniquely owned networkless CPU/OOM probes), shell=False. Exact immutable approved image regex; cleanup removes only freshly owned random names and fails closed. Default is read-only. No incoming public/API command input or production host authorization."
+    },
+    {
+      "fingerprint": "f2cc548c117b03cfb071df1df6254d79174789d1f4e57b845fdb473fb05bb2ca",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+    },
+    {
+      "fingerprint": "1b8231bebeb066bd780250c61281a8aea9a56147db3d315f62e850418471addb",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B607",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+    },
+    {
+      "fingerprint": "2ada1f424299dee9bcf70955aec14f761ee28fb2323f7cb378ee94eb41e41f2e",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+    },
+    {
+      "fingerprint": "9f1947ccfd2f65cf2b88b19ce7e50b087e779d58498aa6a6d2b121d65fbdfaba",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B607",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+    },
+    {
+      "fingerprint": "3568daa83dd7c39877e480dfa236e408853c3e94317f0c84c94a130253909786",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+    },
+    {
+      "fingerprint": "9fd967968ab0ef88bfd5ec1e516e221c589003292c7feb9afe2a6a903cbe4925",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B607",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+    },
+    {
+      "fingerprint": "2038ae79bfe8044f1c3564f7241903ec781b4184fd01427855150e3c4aab47e4",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+    },
+    {
+      "fingerprint": "c7c23d9944af0ed568bbf6dda210a243efa6146af2c04d523ecff49929eec100",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+    },
+    {
+      "fingerprint": "3d7daadaee4b24b42ffcd52be25a0acb2214b69705014af891f49191306960b6",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C source change: fixed Python reconciliation helper, fixed private evidence paths, reviewed phase-controlled command argv, shell=False, now bounded120s. No public input, native provider, credentials, production signing or installation. Missing evidence preflight now returns its BLOCKED report before creating directories; no host change on rejection."
     }
   ]
 }

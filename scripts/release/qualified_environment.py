@@ -42,6 +42,21 @@ def inspect_container(name, run=None):
 
 
 if __name__ == '__main__':
+    import argparse
+    from pathlib import Path
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--inputs',type=Path)
+    parser.add_argument('--evidence',type=Path)
+    parser.add_argument('--phase',choices=('original','combined','matched','six-hour'),default='six-hour')
+    parser.add_argument('--probe-runtime',action='store_true')
+    parser.add_argument('--output',type=Path)
+    args=parser.parse_args()
+    if args.inputs:
+        if not args.evidence or not args.output:parser.error('--evidence and --output required with --inputs')
+        from qualification_preflight import preflight
+        result=preflight(args.inputs,args.evidence,args.phase,probe=args.probe_runtime)
+        with args.output.open('x') as stream:json.dump(result,stream,indent=2);stream.write('\n')
+        print(json.dumps(result));raise SystemExit(0 if result['status']=='PASS' else 2)
     host = read_host()
     try:
         require_host(host)

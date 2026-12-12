@@ -1,0 +1,16 @@
+{
+  "checked_at": "2026-12-12",
+  "checks": [
+    {
+      "url": "https://ubuntu.com/security/notices/USN-9276-1",
+      "error": "<urlopen error Tunnel connection failed: 403 Forbidden>",
+      "status": "UNAVAILABLE"
+    },
+    {
+      "url": "https://ubuntu.com/security/CVE-2026-76642",
+      "error": "<urlopen error Tunnel connection failed: 403 Forbidden>",
+      "status": "UNAVAILABLE"
+    }
+  ],
+  "interpretation": "Unavailable authoritative evidence cannot establish a supported fix or non-exposure"
+}

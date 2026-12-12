@@ -102,7 +102,11 @@ def summarize_support_windows(windows):
             'scope':'Five independent original20-peer/200-per-hour fixtures, active only during the six timed rounds AFTER each retained-history seed. No long-lived verification or rate-limit bypass. Every support DB retained until final disposable cleanup.'}
 
 
-def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False, combined=False, combined_profile=None):
+def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False, combined=False, combined_profile=None, matched_layout=None, longrun_customers=None):
+    if matched_layout is not None:
+        if matched_layout not in ('inline','process') or any((combined,soak,stack_profile,extended,mature,longrun,support_load,combined_profile)):raise ValueError('Separate matched diagnosis required')
+        combined=True;combined_profile=500
+    if longrun_customers is not None and (not longrun or longrun_customers not in (500,1000,2500)):raise ValueError('Explicit six-hour customer profile required')
     if combined_profile is not None and (not combined or combined_profile not in (500,1000,2500)):raise ValueError('Explicit combined profile required')
     if combined:
         if any((soak,stack_profile,extended,mature,longrun,support_load)):raise ValueError('Separate combined diagnostic required')
@@ -122,7 +126,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
         if soak or stack_profile:
             raise ValueError("Extended diagnostics cannot replace acceptance")
         soak = True
-    expected_rounds = 60 if combined else 721 if longrun else 120 if extended else 60 if soak else 6
+    expected_rounds = 120 if matched_layout else 60 if combined else 721 if longrun else 120 if extended else 60 if soak else 6
     backend = command(['docker','image','inspect','--format','{{.Id}}',backend]).stdout.strip()
     postgres = command(['docker','image','inspect','--format','{{.Id}}',postgres]).stdout.strip()
     prefix = 'noc119-bench-' + uuid.uuid4().hex[:10]
@@ -139,6 +143,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
               'monitoring_spool_storage':'Separate private named Docker volume; not tmpfs; every file/directory fsync preserved',
               'database_observations':[],
               'diagnostic_scope':'Additional read-only observations outside timed rounds; PG counters are cluster-wide/cumulative and may lag; disabled I/O timings are null',
+              'controller_boot_id_sha256':__import__('hashlib').sha256(Path('/proc/sys/kernel/random/boot_id').read_bytes()).hexdigest(),
               'records':records,'target_seconds':15,'target_status':'NOT TESTED'}
     if longrun or (mature and verify_source):report.update(verified_longrun_source(backend,full_clean=longrun))
     try:
@@ -203,9 +208,11 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             if longrun or combined:
                 # Inspect the actual created poller, then attest its own effective
                 # cgroups before any app import/seed. No probe-container substitution.
-                module='app.monitoring_combined' if combined else 'app.monitoring_longrun'
+                module='app.monitoring_matched' if matched_layout else 'app.monitoring_combined' if combined else 'app.monitoring_longrun'
                 bootstrap="import json,runpy; from pathlib import Path; p={'cpu_max':Path('/sys/fs/cgroup/cpu.max').read_text().strip(),'memory_max':Path('/sys/fs/cgroup/memory.max').read_text().strip()}; q=p['cpu_max'].split(); assert len(q)==2 and q[0].isdigit() and q[1].isdigit() and int(q[0])==2*int(q[1]) and int(q[1])>0 and p['memory_max']=='805306368'; print(json.dumps({'qualified_resource':p}),flush=True); runpy.run_module('MODULE_NAME',run_name='__main__')".replace('MODULE_NAME',module)
-                if combined_profile is not None:bootstrap="import sys; sys.argv=['app.monitoring_combined','--customers','"+str(combined_profile)+"']; "+bootstrap
+                if longrun_customers is not None:bootstrap="import sys; sys.argv=['app.monitoring_longrun','--customers','"+str(longrun_customers)+"']; "+bootstrap
+                if combined_profile is not None and not matched_layout:bootstrap="import sys; sys.argv=['app.monitoring_combined','--customers','"+str(combined_profile)+"']; "+bootstrap
+                if matched_layout:bootstrap="import sys; sys.argv=['app.monitoring_matched','--layout','"+matched_layout+"']; "+bootstrap
                 arguments[1]='create';arguments.remove('--rm');arguments[-2:]=['-c',bootstrap]
                 command(arguments)
                 config=json.loads(command(['docker','inspect','--format','{{json .HostConfig}}',prefix+'-poller']).stdout)
@@ -252,6 +259,9 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             report['combined_diagnostic']=True
             report['scope']='Separate combined500/1000/2500 customer fixture workload,60real-clock rounds per profile; not a substitute for original acceptance or six-hour qualification'
             report['combined_result']='PASS' if max(samples)<=15 else 'FAIL'
+        if matched_layout:
+            report['matched_diagnostic']=True;report['matched_layout']=matched_layout;report['combined_result']='NOT TESTED'
+            report['scope']='CounterbalancedA-F same-hardware component diagnosis;120real-clock rounds; cannot certify combined or six-hour acceptance'
         if mature:
             report['target_status']='NOT TESTED'
             report['mature_diagnostic']=True
@@ -370,8 +380,55 @@ def require_soak(report):
         raise ValueError('Sustained summary incomplete')
 
 
+def require_isolation(companion):
+    resources=companion.get('resources',{})
+    quota=str(resources.get('cpu_max','')).split()
+    if companion.get('round_correlation')!='nonblocking_shared_counter' or companion.get('execution_layout')!='isolated_process_same_cgroup' or resources!=companion.get('final_resources') or resources!=companion.get('parent_resources') or type(resources.get('cgroup_inode')) is not int or resources['cgroup_inode']<=0 or len(quota)!=2 or not all(x.isdecimal() for x in quota) or int(quota[1])<=0 or int(quota[0])!=2*int(quota[1]) or resources.get('memory_max')!='805306368':
+        raise ValueError('Actual colocated API process must share the unchanged poller cgroup')
+    return True
+
+
+def require_matched(report):
+    require_durable_profile(report)
+    from qualified_environment import validate
+    validate(report.get('execution_environment',{}))
+    expected=[m for m in 'ABCDEFFEDCBA' for _ in range(10)]
+    if not report.get('matched_diagnostic') or report.get('matched_layout') not in ('inline','process') or len(report.get('records',[]))!=1:raise ValueError('Matched diagnosis required')
+    row=report['records'][0];rounds=row.get('rounds',[])
+    if row.get('devices')!=1000 or row.get('sites')!=40 or row.get('concurrency')!=8 or row.get('seed_samples_per_device')!=1000 or row.get('samples_and_unique_receipts')!=120000 or not row.get('sustained') or row.get('scheduled_interval_seconds')!=30 or row.get('wall_seconds',0)<3570 or len(rounds)!=120:raise ValueError('Complete mature counterbalanced diagnosis required')
+    for n,(r,mode) in enumerate(zip(rounds,expected),1):
+        if r.get('round')!=n or r.get('component_mode')!=mode or r.get('samples')!=1000 or r.get('stability',{}).get('samples')!=(1000+n)*1000 or r.get('stability',{}).get('receipts')!=(1000+n)*1000:raise ValueError('Matched round/integrity evidence incomplete')
+    for r in rounds:
+        state=r['stability'];pool=r.get('runtime_diagnostics',{}).get('pool',{})
+        if any(state.get(k)!=0 for k in ('leased','due','outbox','incorrect_device_counts','duplicate_sample_slots','incorrect_receipt_devices')) or pool.get('checked_out')!=0 or pool.get('checkouts')!=pool.get('checkins') or r.get('phase_profile_inclusive',{}).get('durability.fsync',{}).get('calls',0)<3000:raise ValueError('Matched backlog/pool/durability incomplete')
+    counts={m:sum(c.get('mode')==m for c in row.get('combined_workload',{}).get('cycles',[])) for m in 'BCDEF'}
+    if any(n<40 for n in counts.values()):raise ValueError('Every matched component must actually execute')
+    if report['matched_layout']=='process':require_isolation(row.get('combined_workload',{}))
+    if row.get('combined_workload',{}).get('errors') or row.get('combined_workload',{}).get('pool_checked_out_at_stop')!=0:raise ValueError('Matched workload failed')
+    return True
+
+def require_six_hour(report):
+    require_durable_profile(report)
+    from qualified_environment import validate
+    validate(report.get('execution_environment',{}))
+    rows=report.get('records',[])
+    if len(rows)!=1 or report.get('verified_backend_source') is not True:raise ValueError('Exact-source six-hour evidence required')
+    row=rows[0];rounds=row.get('rounds',[]);c=row.get('combined_workload',{})
+    require_isolation(c)
+    count=c.get('customer_mappings')
+    if count not in (500,1000,2500) or c.get('errors')!=[] or c.get('pool_checked_out_at_stop')!=0 or c.get('worker_threads')!=1 or c.get('database_pool_size')!=1 or c.get('dashboard_http_concurrency')!=1 or not c.get('same_backend_resource_limit') or c.get('successful_authentications',0)<40 or len(c.get('cycles',[]))<1800 or c.get('fixture_http_requests',0)<280:raise ValueError('Continuous bounded combined activity required throughout six hours')
+    for cycle in c['cycles']:
+        if cycle.get('canonical_tickets')!=1 or cycle.get('summary',{}).get('active_services')!=count or cycle.get('summary',{}).get('active_customers')!=count or not cycle.get('summary',{}).get('counts_reconciled'):raise ValueError('Six-hour customer/ticket totals do not reconcile')
+    if row.get('devices')!=1000 or row.get('sites')!=40 or row.get('concurrency')!=8 or row.get('seed_samples_per_device')!=1000 or row.get('wall_seconds',0)<21600 or row.get('samples_and_unique_receipts')!=721000 or len(rounds)!=721:raise ValueError('Six full measured hours and original workload required')
+    for n,r in enumerate(rounds,1):
+        state=r.get('stability',{});pool=r.get('runtime_diagnostics',{}).get('pool',{})
+        if r.get('round')!=n or not 0<r.get('elapsed_seconds',0)<=15 or r.get('samples')!=1000 or state.get('samples')!=(1000+n)*1000 or state.get('receipts')!=(1000+n)*1000 or any(state.get(k)!=0 for k in ('leased','due','outbox','incorrect_device_counts','duplicate_sample_slots','incorrect_receipt_devices')) or pool.get('checked_out')!=0 or pool.get('checkouts')!=pool.get('checkins') or r.get('phase_profile_inclusive',{}).get('durability.fsync',{}).get('calls',0)<3000:raise ValueError('Six-hour performance/durability/integrity remains failed; every round retained')
+    return True
+
+
 def require_combined(report, *, profile=None):
     from qualified_environment import validate
+    if report.get('matched_diagnostic'):raise ValueError('Matched diagnosis cannot qualify combined workload')
     require_durable_profile(report)
     validate(report.get('execution_environment',{}))
     if profile is not None and profile not in (500,1000,2500):raise ValueError('Unknown combined profile')
@@ -386,6 +443,7 @@ def require_combined(report, *, profile=None):
         raise ValueError('Combined workload remains failed or incomplete; evidence retained')
     for count,row in zip(expected,records):
         companion=row.get('combined_workload',{})
+        require_isolation(companion)
         if row.get('devices')!=1000 or row.get('sites')!=40 or row.get('concurrency')!=8 or row.get('sustained') is not True or row.get('scheduled_interval_seconds')!=30 or row.get('seed_samples_per_device')!=1000 or len(row.get('rounds',[]))!=60 or row.get('samples_and_unique_receipts')!=60000 or row.get('wall_seconds',0)<1770:
             raise ValueError('Complete unchanged combined monitoring workload required')
         cycles=companion.get('cycles',[])
@@ -418,10 +476,14 @@ def main(argv=None):
     p.add_argument('--mature-diagnostic',action='store_true',help='Separate0/60/100/1000/2000 retained-samples/device diagnostics')
     p.add_argument('--six-hour-diagnostic',action='store_true',help='Separate721-round six-hour diagnostic; never acceptance')
     p.add_argument('--extended-diagnostic',action='store_true',help='Separate120-round60-minute diagnostic; never an acceptance substitute')
+    p.add_argument('--matched-layout',choices=('inline','process'),help='Counterbalanced component diagnosis only, not qualification')
+    p.add_argument('--longrun-customers',type=int,choices=(500,1000,2500),help='Approved concurrent workload for six-hour qualification')
     p.add_argument('--combined-profile',type=int,choices=(500,1000,2500),help='One independent combined profile; cannot alone qualify all capacities')
     p.add_argument('--combined-diagnostic',action='store_true',help='Separate shared-schema500/1000/2500 customer workload with60real-clock mature rounds each')
     p.add_argument('--support-load',action='store_true',help='Additional bounded synthetic support worker on the same durable PostgreSQL instance; original monitoring profile unchanged')
     a=p.parse_args(argv)
+    if a.matched_layout and any((a.combined_diagnostic,a.six_hour_diagnostic,a.extended_diagnostic,a.mature_diagnostic,a.soak,a.require_target,a.support_load)):p.error('Separate matched diagnosis required')
+    if a.longrun_customers and not a.six_hour_diagnostic:p.error('Choose six-hour diagnosis')
     if a.combined_profile is not None and not a.combined_diagnostic:p.error('Choose combined diagnostic for a single profile')
     if a.combined_diagnostic and any((a.support_load,a.require_target,a.soak,a.diagnostic_stacks,a.extended_diagnostic,a.six_hour_diagnostic,a.mature_diagnostic)):
         p.error('Combined diagnostic cannot replace original acceptance')
@@ -433,8 +495,9 @@ def main(argv=None):
     if a.diagnostic_stacks and (a.require_target or a.soak):
         p.error('Diagnostic stack sampling cannot replace standard or sustained acceptance')
     options={}
-    if a.combined_diagnostic:options={'combined':True,'combined_profile':a.combined_profile}
-    elif a.six_hour_diagnostic:options={'longrun':True}
+    if a.matched_layout:options={'matched_layout':a.matched_layout}
+    elif a.combined_diagnostic:options={'combined':True,'combined_profile':a.combined_profile}
+    elif a.six_hour_diagnostic:options={'longrun':True,'longrun_customers':a.longrun_customers}
     elif a.mature_diagnostic:options={'mature':True,'verify_source':a.verify_source}
     elif a.extended_diagnostic:options={'extended':True}
     elif a.soak:options={'soak':True}
@@ -442,6 +505,8 @@ def main(argv=None):
     if a.support_load:options['support_load']=True
     report=measure(a.backend,a.postgres,a.output,**options)
 
+    if a.longrun_customers:require_six_hour(report)
+    if a.matched_layout:require_matched(report)
     if a.combined_diagnostic:require_combined(report,profile=a.combined_profile)
     if a.require_target:
         require_soak(report) if a.soak else require_acceptance(report)
