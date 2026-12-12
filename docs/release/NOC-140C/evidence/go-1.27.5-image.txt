@@ -1,0 +1,172 @@
+Name:      docker.io/library/golang:1.27.5-alpine
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1
+           
+Manifests: 
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:8880bf9b77fb0f31eaf36b526f5a11eeaa808318e3d54468af6ec8771f2229fb
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/amd64
+  Annotations: 
+    org.opencontainers.image.url:             https://hub.docker.com/_/golang
+    org.opencontainers.image.version:         1.27.5-alpine3.25
+    com.docker.official-images.bashbrew.arch: amd64
+    org.opencontainers.image.base.digest:     sha256:9a02d613f3a6d99870f9a9dd74a8cd2fe7cd1e61ff8d0b44381464e26b8b8d0d
+    org.opencontainers.image.base.name:       alpine:3.25
+    org.opencontainers.image.created:         2026-12-08T18:11:22Z
+    org.opencontainers.image.revision:        6a281cfd65917e30ce60ab1398cf98e1e661c124
+    org.opencontainers.image.source:          https://github.com/docker-library/golang.git#6a281cfd65917e30ce60ab1398cf98e1e661c124:1.27/alpine3.25
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:99d1e14fded7e1ab0181c6c4bc73ee630a094d0035d602e9c8e3becada9b834b
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    com.docker.official-images.bashbrew.arch: amd64
+    vnd.docker.reference.digest:              sha256:8880bf9b77fb0f31eaf36b526f5a11eeaa808318e3d54468af6ec8771f2229fb
+    vnd.docker.reference.type:                attestation-manifest
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:b25d09c90442daeacb4925e39e6ce6e98bafcd5fe0b11b48e3ff500f7473eb36
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/arm/v6
+  Annotations: 
+    org.opencontainers.image.created:         2026-12-08T18:08:39Z
+    org.opencontainers.image.revision:        6a281cfd65917e30ce60ab1398cf98e1e661c124
+    org.opencontainers.image.source:          https://github.com/docker-library/golang.git#6a281cfd65917e30ce60ab1398cf98e1e661c124:1.27/alpine3.25
+    org.opencontainers.image.url:             https://hub.docker.com/_/golang
+    org.opencontainers.image.version:         1.27.5-alpine3.25
+    com.docker.official-images.bashbrew.arch: arm32v6
+    org.opencontainers.image.base.digest:     sha256:013d4b1f958cb9e97fae0fd22c00403e65cba2fcac67b9d11388a05c4a0a0b48
+    org.opencontainers.image.base.name:       alpine:3.25
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:9fe6fe0f8d927b23c77b835f51bb663b74ff3ac6f3d85de23282440fdc06a497
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    com.docker.official-images.bashbrew.arch: arm32v6
+    vnd.docker.reference.digest:              sha256:b25d09c90442daeacb4925e39e6ce6e98bafcd5fe0b11b48e3ff500f7473eb36
+    vnd.docker.reference.type:                attestation-manifest
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:22aace955c0d96639996cc9238f15236928c2b8cea4c9648f1d99b07f07129f2
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/arm/v7
+  Annotations: 
+    org.opencontainers.image.source:          https://github.com/docker-library/golang.git#6a281cfd65917e30ce60ab1398cf98e1e661c124:1.27/alpine3.25
+    org.opencontainers.image.url:             https://hub.docker.com/_/golang
+    org.opencontainers.image.version:         1.27.5-alpine3.25
+    com.docker.official-images.bashbrew.arch: arm32v7
+    org.opencontainers.image.base.digest:     sha256:2589c13df8c95f86ae29ee05de363a64e5e54349b4b8ba7e9c7b0f7b5e61d827
+    org.opencontainers.image.base.name:       alpine:3.25
+    org.opencontainers.image.created:         2026-12-08T18:09:06Z
+    org.opencontainers.image.revision:        6a281cfd65917e30ce60ab1398cf98e1e661c124
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:0ecf01bf8a1bd2f7122fc7e0b5ddcc2ffb3c4e4a735d2615f6d8b0e45140b04b
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    com.docker.official-images.bashbrew.arch: arm32v7
+    vnd.docker.reference.digest:              sha256:22aace955c0d96639996cc9238f15236928c2b8cea4c9648f1d99b07f07129f2
+    vnd.docker.reference.type:                attestation-manifest
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:65d3a95d796975da5652187b1a07f045db323be4f36a9549d40b7a6ae36f51dc
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/arm64/v8
+  Annotations: 
+    com.docker.official-images.bashbrew.arch: arm64v8
+    org.opencontainers.image.base.digest:     sha256:ca854714302d4ae20c984954864dd1e314230ddbf2164d78300429d975f9c306
+    org.opencontainers.image.base.name:       alpine:3.25
+    org.opencontainers.image.created:         2026-12-08T18:12:02Z
+    org.opencontainers.image.revision:        6a281cfd65917e30ce60ab1398cf98e1e661c124
+    org.opencontainers.image.source:          https://github.com/docker-library/golang.git#6a281cfd65917e30ce60ab1398cf98e1e661c124:1.27/alpine3.25
+    org.opencontainers.image.url:             https://hub.docker.com/_/golang
+    org.opencontainers.image.version:         1.27.5-alpine3.25
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:dca2418653ef1783a2bf411d56e19f1532ba3dc7f3bf4c5d7e2dec07cc2cc9d2
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    com.docker.official-images.bashbrew.arch: arm64v8
+    vnd.docker.reference.digest:              sha256:65d3a95d796975da5652187b1a07f045db323be4f36a9549d40b7a6ae36f51dc
+    vnd.docker.reference.type:                attestation-manifest
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:7ea7679b4fe27751d20d06c484c6f5a423f2043f7249a394f977b252f2ae94fd
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/386
+  Annotations: 
+    org.opencontainers.image.base.digest:     sha256:4161e7fa1f9c7291989509793408a17e5b39a562b65f875d73a61eade273c17e
+    org.opencontainers.image.base.name:       alpine:3.25
+    org.opencontainers.image.created:         2026-12-08T18:08:46Z
+    org.opencontainers.image.revision:        6a281cfd65917e30ce60ab1398cf98e1e661c124
+    org.opencontainers.image.source:          https://github.com/docker-library/golang.git#6a281cfd65917e30ce60ab1398cf98e1e661c124:1.27/alpine3.25
+    org.opencontainers.image.url:             https://hub.docker.com/_/golang
+    org.opencontainers.image.version:         1.27.5-alpine3.25
+    com.docker.official-images.bashbrew.arch: i386
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:5718e9ad612f86d4c15ed75751263b7ca7cf1c90cab12ac7ecc481dcc559dc76
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    com.docker.official-images.bashbrew.arch: i386
+    vnd.docker.reference.digest:              sha256:7ea7679b4fe27751d20d06c484c6f5a423f2043f7249a394f977b252f2ae94fd
+    vnd.docker.reference.type:                attestation-manifest
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:94070b43065205228d8ea27dd1e9c218f1f0057a39013b6867fb0a96b39695ec
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/ppc64le
+  Annotations: 
+    org.opencontainers.image.url:             https://hub.docker.com/_/golang
+    org.opencontainers.image.version:         1.27.5-alpine3.25
+    com.docker.official-images.bashbrew.arch: ppc64le
+    org.opencontainers.image.base.digest:     sha256:b13a7855da906c85166e5ba4028759397f8bf6e94cead6c64a8f8e32b0c5e214
+    org.opencontainers.image.base.name:       alpine:3.25
+    org.opencontainers.image.created:         2026-12-08T18:30:20Z
+    org.opencontainers.image.revision:        6a281cfd65917e30ce60ab1398cf98e1e661c124
+    org.opencontainers.image.source:          https://github.com/docker-library/golang.git#6a281cfd65917e30ce60ab1398cf98e1e661c124:1.27/alpine3.25
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:da1bda5b57ccc472ba562e7e2ef368d2d56f0a0aaaf68689b334dca2a7ecad29
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    vnd.docker.reference.type:                attestation-manifest
+    com.docker.official-images.bashbrew.arch: ppc64le
+    vnd.docker.reference.digest:              sha256:94070b43065205228d8ea27dd1e9c218f1f0057a39013b6867fb0a96b39695ec
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:94e123d5fbbaecec555bdd8b3cd1ba74e01fdbfff68e7cdbe6fc3dfc416a4345
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/riscv64
+  Annotations: 
+    org.opencontainers.image.source:          https://github.com/docker-library/golang.git#6a281cfd65917e30ce60ab1398cf98e1e661c124:1.27/alpine3.25
+    org.opencontainers.image.url:             https://hub.docker.com/_/golang
+    org.opencontainers.image.version:         1.27.5-alpine3.25
+    com.docker.official-images.bashbrew.arch: riscv64
+    org.opencontainers.image.base.digest:     sha256:080660c3b2fed47b182bba56da3be7b2156ec1551c1d79c5cfcfc27c7c3ca219
+    org.opencontainers.image.base.name:       alpine:3.25
+    org.opencontainers.image.created:         2026-12-11T07:23:59Z
+    org.opencontainers.image.revision:        6a281cfd65917e30ce60ab1398cf98e1e661c124
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:180378ed8667d9d2b4881dddf3ee1621d3f3f044ad79ed4138925381535699aa
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    com.docker.official-images.bashbrew.arch: riscv64
+    vnd.docker.reference.digest:              sha256:94e123d5fbbaecec555bdd8b3cd1ba74e01fdbfff68e7cdbe6fc3dfc416a4345
+    vnd.docker.reference.type:                attestation-manifest
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:455663100697afa3314b2906cb323379cb7334245c0c707d51b7a2d682962e41
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/s390x
+  Annotations: 
+    org.opencontainers.image.base.name:       alpine:3.25
+    org.opencontainers.image.created:         2026-12-08T18:16:42Z
+    org.opencontainers.image.revision:        6a281cfd65917e30ce60ab1398cf98e1e661c124
+    org.opencontainers.image.source:          https://github.com/docker-library/golang.git#6a281cfd65917e30ce60ab1398cf98e1e661c124:1.27/alpine3.25
+    org.opencontainers.image.url:             https://hub.docker.com/_/golang
+    org.opencontainers.image.version:         1.27.5-alpine3.25
+    com.docker.official-images.bashbrew.arch: s390x
+    org.opencontainers.image.base.digest:     sha256:b4f721eeb9e031d0426e4d6d64f6ab523e8c58bbe97c20cfeb98b0a034b50e95
+               
+  Name:        docker.io/library/golang:1.27.5-alpine@sha256:7bfa74a288361458271cb100a86c5e7691a458bdbdfe4fe0ec5486ae2405ffb6
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    com.docker.official-images.bashbrew.arch: s390x
+    vnd.docker.reference.digest:              sha256:455663100697afa3314b2906cb323379cb7334245c0c707d51b7a2d682962e41
+    vnd.docker.reference.type:                attestation-manifest

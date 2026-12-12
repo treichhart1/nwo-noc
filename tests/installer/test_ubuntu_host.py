@@ -35,6 +35,13 @@ def command(argv, *, data=None, success=True, cwd=None, env=None):
         timeout=1800,
     )
     if success and p.returncode:
+        if Path(str(argv[0])).name in ('install.sh','upgrade.sh','verify.sh'):
+            # Reuse the strict synthetic-host collector; never export raw logs,
+            # environment, credential-bearing URLs or protected key files.
+            import pilot_diagnostics
+            try:print(json.dumps({'managed_wrapper_failure':pilot_diagnostics.collect()}),flush=True)
+            except (ValueError,OSError,subprocess.SubprocessError) as error:
+                print(json.dumps({'managed_diagnostics_unavailable':type(error).__name__}),flush=True)
         if str(argv[0]) == "systemctl" and any("nwo-noc" in str(v) for v in argv):
             journal = subprocess.run(
                 [
@@ -700,6 +707,11 @@ print(json.dumps({'scheme':pwd_context.identify(hashed),'policy_rounds':pwd_cont
         "Synthetic approved compatible packaging upgrade",
     )
     second, second_approval = approve([first])
+    if not args.rehearsal:
+        import pilot_diagnostics
+        print(json.dumps({'before_guarded_upgrade':{
+            'service':pilot_diagnostics.unit_diagnostics('nwo-noc.service'),
+            'ingress':pilot_diagnostics.ingress_diagnostics()}}),flush=True)
     passed("upgrade_success", invoke("upgrade", second_approval).returncode == 0)
     passed("upgrade_verification", invoke("verify").returncode == 0)
     passed(

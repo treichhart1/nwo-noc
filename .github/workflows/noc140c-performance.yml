@@ -1,0 +1,149 @@
+name: NOC140C combined workload qualification
+on:
+  push:
+    branches: [feature/noc-140c-combined-remediation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Build the existing reviewed backend and PostgreSQL derivative
+        run: |
+          docker build -t noc140c-combined-backend:test backend
+          docker build -t noc140c-combined-postgres:test -f deploy/Dockerfile.postgres .
+      - name: Verify actual Docker PID1 companion lifecycle before long qualification
+        run: |
+          docker run --rm --network none --read-only --cpus 2 --memory 768m --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,noexec,nosuid,size=32m --mount type=bind,src="$PWD/tests/installer/combined_pid1.py",dst=/app/fixture.py,readonly --entrypoint python noc140c-combined-backend:test /app/fixture.py
+      - name: Scan exact diagnostic images and retain complete SPDX and provenance
+        run: |
+          python3 scripts/release/image_security.py --require-no-high --output "$RUNNER_TEMP/combined-security" noc140c-combined-backend:test noc140c-combined-postgres:test
+          python3 scripts/release/image_sbom.py "$RUNNER_TEMP/combined-security"
+          python3 scripts/release/build_provenance.py "$RUNNER_TEMP/combined-security"
+          python3 scripts/release/license_inventory.py "$RUNNER_TEMP/combined-security" --output "$RUNNER_TEMP/combined-security/license-inventory.json"
+      - name: Build reproducible unqualified operator runner kit
+        run: python3 scripts/release/package_qualification_runner.py --output "$RUNNER_TEMP/qualification-runner-kit"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: noc140c-qualification-runner-kit
+          path: ${{ runner.temp }}/qualification-runner-kit
+          if-no-files-found: error
+      - name: Export the same immutable images for all three isolated executors
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/combined-images"
+          docker image inspect --format '{{.Id}}' noc140c-combined-backend:test noc140c-combined-postgres:test > "$RUNNER_TEMP/combined-images/identities.txt"
+          docker save noc140c-combined-backend:test noc140c-combined-postgres:test | gzip -n > "$RUNNER_TEMP/combined-images/images.tar.gz"
+          cd "$RUNNER_TEMP/combined-images"
+          sha256sum images.tar.gz identities.txt > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: noc140c-combined-test-images
+          path: ${{ runner.temp }}/combined-images
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: noc140c-combined-image-security
+          path: ${{ runner.temp }}/combined-security
+          if-no-files-found: error
+  workload:
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        customers: [500, 1000, 2500]
+        execution: [1, 2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: noc140c-combined-test-images
+          path: ${{ runner.temp }}/combined-images
+      - name: Verify artifact checksums and exact loaded image identities
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/combined-images"
+          sha256sum -c SHA256SUMS
+          gzip -dc images.tar.gz | docker load
+          docker image inspect --format '{{.Id}}' noc140c-combined-backend:test noc140c-combined-postgres:test > actual-identities.txt
+          cmp identities.txt actual-identities.txt
+      - name: Execute every original round under verified resource and ext4 limits
+        run: |
+          python3 scripts/release/pilot_benchmark.py --backend noc140c-combined-backend:test --postgres noc140c-combined-postgres:test --output "$RUNNER_TEMP/combined-results/e${{ matrix.execution }}-profile-${{ matrix.customers }}.json" --combined-diagnostic --combined-profile ${{ matrix.customers }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: noc140c-e${{ matrix.execution }}-profile-${{ matrix.customers }}
+          path: ${{ runner.temp }}/combined-results
+          if-no-files-found: error
+  matched:
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: noc140c-combined-test-images
+          path: ${{ runner.temp }}/combined-images
+      - name: Load identical scanned images for both layouts on this same hardware
+        run: |
+          cd "$RUNNER_TEMP/combined-images"
+          sha256sum -c SHA256SUMS
+          gzip -dc images.tar.gz | docker load
+          docker image inspect --format '{{.Id}}' noc140c-combined-backend:test noc140c-combined-postgres:test > actual-identities.txt
+          cmp identities.txt actual-identities.txt
+      - name: Counterbalanced A-F component profiles under both execution layouts
+        run: |
+          mkdir "$RUNNER_TEMP/matched"
+          python3 scripts/release/pilot_benchmark.py --backend noc140c-combined-backend:test --postgres noc140c-combined-postgres:test --output "$RUNNER_TEMP/matched/inline.json" --matched-layout inline
+          python3 scripts/release/pilot_benchmark.py --backend noc140c-combined-backend:test --postgres noc140c-combined-postgres:test --output "$RUNNER_TEMP/matched/process.json" --matched-layout process
+          python3 scripts/release/summarize_matched.py "$RUNNER_TEMP/matched/inline.json" "$RUNNER_TEMP/matched/process.json" --output "$RUNNER_TEMP/matched/comparison.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: noc140c-same-hardware-matched
+          path: ${{ runner.temp }}/matched
+          if-no-files-found: error
+  reconcile:
+    strategy:
+      fail-fast: false
+      matrix:
+        execution: [1, 2]
+    needs: [images, workload]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: noc140c-e${{ matrix.execution }}-profile-*
+          path: ${{ runner.temp }}/combined-inputs
+          merge-multiple: true
+      - name: Reconcile all180 rounds, source, images, cgroups and integrity
+        run: |
+          mkdir "$RUNNER_TEMP/combined-qualified"
+          python3 scripts/release/combine_workloads.py --profiles "$RUNNER_TEMP/combined-inputs/e${{ matrix.execution }}-profile-500.json" "$RUNNER_TEMP/combined-inputs/e${{ matrix.execution }}-profile-1000.json" "$RUNNER_TEMP/combined-inputs/e${{ matrix.execution }}-profile-2500.json" --output "$RUNNER_TEMP/combined-qualified/combined.json"
+          cd "$RUNNER_TEMP/combined-qualified"
+          sha256sum combined.json > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: noc140c-e${{ matrix.execution }}-combined-workload-evidence
+          path: ${{ runner.temp }}/combined-qualified
+          if-no-files-found: error

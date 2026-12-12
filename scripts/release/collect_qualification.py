@@ -6,7 +6,7 @@ import re
 import subprocess
 from pathlib import Path
 from qualified_environment import validate as validate_environment
-from pilot_benchmark import require_combined
+from pilot_benchmark import require_combined,require_six_hour
 
 REPOSITORY = "treichhart1/nwo-noc"
 JOBS = {
@@ -86,6 +86,7 @@ def validate(proof, commit):
                     "Mature performance/integrity remains unresolved; no rc.2"
                 )
     longrun = proof["long_duration"]
+    require_six_hour(longrun)
     if (
         longrun.get("source_commit") != commit
         or longrun.get("verified_backend_source") is not True

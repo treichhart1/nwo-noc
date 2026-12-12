@@ -1,0 +1,42 @@
+# DISABLED EXAMPLE, deliberately outside .github/workflows.
+# Enable only on a separately approved control ref with an enforced runner-group
+# selected-workflow restriction. Labels alone DO NOT isolate a privileged runner.
+name: Operator-approved ephemeral offline qualification
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_commit:
+        description: Independently reviewed full40-character source commit
+        required: true
+permissions:
+  contents: read
+jobs:
+  qualify:
+    environment: offline-qualification-operator-approval
+    runs-on:
+      group: restricted-offline-qualification
+      labels: noc140c-ephemeral
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.reviewed_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Execute only separately prepared and reviewed local inputs
+        env:
+          REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
+        run: |
+          set -euo pipefail
+          [[ "$REVIEWED_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$REVIEWED_COMMIT"
+          python3 scripts/release/qualification_runner.py run --inputs /srv/noc-qualification/inputs.json --evidence /srv/noc-qualification/evidence --phase six-hour --execute
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: noc140c-qualified-runner-raw-evidence
+          path: /srv/noc-qualification/evidence
+          if-no-files-found: error
+# Remove registration and destroy this disposable VM after archiving evidence.
+# If repository/plan cannot enforce selected-workflow runner access, DO NOT
+# register a privileged Actions runner: execute the pinned CLI manually instead.

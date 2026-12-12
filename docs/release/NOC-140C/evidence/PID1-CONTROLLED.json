@@ -1,0 +1,16 @@
+[
+  {
+    "rule": "legacy_rule",
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"/fixture.py\", line 35, in <module>\n    if __name__=='__main__':main()\n                            ^^^^^^\n  File \"/fixture.py\", line 28, in main\n    if worker.is_alive() or worker.exitcode!=0 or len(rows)!=3 or any(r['parent_pid']!=1 or r['controller_present'] is not True for r in rows):raise RuntimeError('LivePID1 controller was rejected')\n                                                                                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: LivePID1 controller was rejected\n",
+    "scope": "Controlled namespace functionality only; unqualified Cloud,no timing acceptance"
+  },
+  {
+    "rule": "corrected_rule",
+    "exit_code": 0,
+    "stdout": "{\"scope\": \"FunctionalPIDnamespace regression only; not performance qualification\", \"parent_pid\": 1, \"observations\": [{\"parent_pid\": 1, \"controller_present\": true}, {\"parent_pid\": 1, \"controller_present\": true}, {\"parent_pid\": 1, \"controller_present\": true}], \"elapsed_seconds\": 3.453, \"status\": \"PASS\"}\n",
+    "stderr": "",
+    "scope": "Controlled namespace functionality only; unqualified Cloud,no timing acceptance"
+  }
+]

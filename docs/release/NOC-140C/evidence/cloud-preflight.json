@@ -1,0 +1,1 @@
+{"status": "BLOCKED", "host": {"cgroup_version": "2", "cgroup_driver": "none", "cpus": 3, "storage_driver": "vfs"}, "reason": "Qualified executor requires enforced cgroup v2 limits and at least four CPUs", "six_hour_test_executed": false}

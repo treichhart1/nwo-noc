@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 from statistics import median
-from sqlalchemy import select, literal, true, bindparam, case
+from sqlalchemy import select, literal, true, bindparam, case, cast, Text
 from app.models.entities import TelemetrySample, MonitoringAlert, AuditLog, MonitoringReceipt
 from app.services.monitoring_collectors import (
     RadioObservation,
@@ -412,7 +412,10 @@ def projected_history():
     valid = valid_expression()
     return (select(TelemetrySample.id, TelemetrySample.sampled_at,
                    case((valid, None), else_=TelemetrySample.raw_data).label('raw_data'),
-                   case((valid, TelemetrySample.alert_projection), else_=None).label('verified_projection'))
+                   # Parse and validate once in decode(), rather than a driver
+                   # JSON parse followed by Python shape checks and copies.
+                   # The exact database source/time/digest guards stay intact.
+                   case((valid, cast(TelemetrySample.alert_projection, Text)), else_=None).label('verified_projection'))
         .where(TelemetrySample.device_id == bindparam('history_device', type_=TelemetrySample.device_id.type),
                TelemetrySample.sampled_at >= bindparam('history_since', type_=TelemetrySample.sampled_at.type))
         .order_by(TelemetrySample.sampled_at.desc(), TelemetrySample.id.desc()).limit(100))

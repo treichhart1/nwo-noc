@@ -1,0 +1,33 @@
+{
+  "scope": "UNQUALIFIED fixedA-B-B-A wholepollerCPU comparison,not15sacceptance. SameCloudhost,3CPUs,overlay,unenforcedlimits.100samplematureanalysiswindow,all24knewrecordsretained.",
+  "qualification": false,
+  "source_before_adoption": "0c8ba80e958bd4958df483ac7a60e8493c910c81",
+  "all_rounds_retained": 24,
+  "new_samples_and_receipts": 24000,
+  "fixed_order": [
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline"
+  ],
+  "baseline": {
+    "rounds": 12,
+    "cpu_mean": 13.00775,
+    "cpu_median": 13.04,
+    "wall_mean": 13.064166666666667,
+    "wall_median": 13.005500000000001,
+    "wall_max": 14.368,
+    "above15s": 0
+  },
+  "candidate": {
+    "rounds": 12,
+    "cpu_mean": 11.708833333333333,
+    "cpu_median": 11.4625,
+    "wall_mean": 11.796916666666666,
+    "wall_median": 11.529499999999999,
+    "wall_max": 15.129,
+    "above15s": 1
+  },
+  "mean_cpu_reduction_fraction": 0.09985713645070571,
+  "interpretation": "Controlled diagnostic supports a one-pass read-path optimization, not complete root resolution or15s qualification. Candidate trial2 round1=15.129s is retained. Exact same SELECT count5834/round,full24knew records,locks/fsync/history/alert work unchanged. Cloud caps/storage unqualified."
+}
