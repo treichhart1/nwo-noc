@@ -41,6 +41,8 @@ Predeclared review criterion: at least5% improvement in both mean and median acr
 
 ## Current acceptance ledger
 
+The first storage workflow (`49065202904`, source `b751ef3840b9bd882bc60938132fc765c75e308f`) built/scanned the exact images and completed the disposable storage assessment. It then failed before any matched round: the pre-existing qualification runner incorrectly passed `opener` to `Path.open`, which Python does not support. Both reviewed-input and command-log creation now use exclusive built-in `open` with mode0600 and `O_NOFOLLOW`. Real-file regression tests verify permissions, existing-file/symlink preservation and failed-command evidence retention. This is a runner correction, not a PostgreSQL tuning change or a retry of failed benchmark rounds. The original failed workflow and assessment remain historical evidence.
+
 Local verification before the first CI push:2,179 backend tests passed,1,410 environment-dependent checks skipped; the focused diagnostic/qualification suite passed130 tests with1integration skip. A separately supplied real disposablePG16 database passed all19 storage-contract tests. Suites overlap and must not be added as unique totals. Python compilation, undefined-name checks and pinned supply-chain checks passed. The first full-suite command used the wrong working directory and failed collection; the corrected CI-equivalent invocation passed without weakening any test. Failed fixture startup logs and all measurements remain retained.
 
 | Requirement | Status |
