@@ -4,6 +4,8 @@ This supplements the [existing qualification runner procedure](../NOC-140C/RUNNE
 
 No actual Proxmox, production LibreQoS, Powercode, customer or equipment access is needed. The current Cloud host3CPU/drivernone/VFS/overlay is not eligible. A GitHub executor must pass its **actual** storage assessment; do not assume adequate capacity. Failure isBLOCKED, not permission to skip preflight. Continue independent software work.
 
+The first GitHub assessment reported a virtual disk with `nobarrier`. Current qualification rejects `nobarrier`, `barrier=0`, disabled journal recovery and read-only mounts. Use the default protected ext4 ordering on a separately provisioned isolated test disk; obtain the VM/storage provider's flush and power-loss guarantees. Do not remount the GitHub host, create a loopback filesystem to disguise its backing storage, or infer protection from low measured latency. Merely passing mount checks still does not certify the physical device. No production host change is authorized.
+
 ## Prepare and assess storage
 
 Use the reviewed current-source runner kit, independently verified source commit/tree, exact scanned image IDs and existing input approval procedure. Preserve the historicalNOC-140C kit and evidence; do not overwrite them. The new kit remains unqualified and contains no production signing material.
@@ -35,6 +37,27 @@ This performs64bounded4KiB private-file lifecycles, retaining every write/file-f
 ## Fixed matched experiments
 
 Prepare `inputs.json` using the existing `qualification_runner.py prepare` command and reviewed immutable backend/PostgreSQL IDs, current full Trivy JSON and an actual reserved lease. These are **test** authorization inputs, not production signatures. Keep inputs0600 and never include passwords/private keys. Scans must be no older than24hours and contain0HIGH/CRITICAL. Use the existing `qualified_environment.py --probe-runtime` procedure to verify actual enforcement on the isolated VM; never treat a configured Docker limit as proof.
+
+For the NOC-140E run, download `noc140e-storage-images`, `noc140e-storage-security` and `noc140e-runner-kit` from the same reviewed workflow. Verify their GitHub artifact digests before extraction. Keep the directories private and separate. The image archive contains no production credentials:
+
+```bash
+cd /srv/noc-qualification/images
+sha256sum -c SHA256SUMS
+gzip -dc images.tar.gz | docker load
+docker image inspect --format '{{.Id}}' noc140e-backend:test noc140e-postgres:test > actual-identities.txt
+cmp identities.txt actual-identities.txt
+BACKEND_IMAGE=$(sed -n '1p' identities.txt)
+POSTGRES_IMAGE=$(sed -n '2p' identities.txt)
+cd /srv/noc-qualification/source
+read -r -p 'Actual reserved UTC lease expiry (ISO8601): ' LEASE_EXPIRY
+python3 scripts/release/qualification_runner.py prepare \
+  --backend "$BACKEND_IMAGE" --postgres "$POSTGRES_IMAGE" \
+  --security /srv/noc-qualification/security --customers 500 \
+  --authorization-reference "$AUTH_REFERENCE" --lease-expires-at "$LEASE_EXPIRY" \
+  --inputs /srv/noc-qualification/inputs.json
+```
+
+Review the resulting source commit/tree and scan hashes against the kit's `SOURCE.json` and independently checked artifacts. The file must not already exist. `prepare` is not a grant of production approval or permission to execute; it leaves the reviewed plan/execute boundary intact.
 
 ```bash
 python3 scripts/release/storage_experiments.py \

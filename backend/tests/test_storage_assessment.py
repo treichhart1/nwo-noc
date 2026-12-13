@@ -60,3 +60,18 @@ def test_symlink_or_public_directory_rejected_before_docker(tmp_path):
     with pytest.raises(ValueError,match='0700'):assessment.inspect(tmp_path)
     link=tmp_path/'link';link.symlink_to(tmp_path,target_is_directory=True)
     with pytest.raises(ValueError):assessment.inspect(link)
+
+
+@pytest.mark.parametrize('options',['rw,nobarrier,data=writeback','rw,barrier=0','rw,barriers=0',
+                                   'ro,relatime','rw,noload','rw,norecovery',''])
+def test_mount_flags_cannot_silently_weaken_qualification(options):
+    from qualified_environment import require_storage_mount
+    with pytest.raises(ValueError):require_storage_mount('ext4',options)
+
+
+def test_default_barriers_are_supported_without_claiming_physical_guarantees():
+    from qualified_environment import require_storage_mount
+    result=require_storage_mount('ext4','rw,relatime,data=ordered')
+    assert result['write_barriers_not_explicitly_disabled']
+    assert 'operator' in result['physical_flush_guarantees']
+    with pytest.raises(ValueError):require_storage_mount('overlay','rw')

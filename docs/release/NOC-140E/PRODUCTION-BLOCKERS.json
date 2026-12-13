@@ -26,6 +26,11 @@
       "detail": "Newsource13push+13PRjobsrequired;baselinef5all26passed."
     },
     {
+      "id": "qualified-storage-ordering",
+      "status": "BLOCKED",
+      "detail": "Observed GitHub ext4 virtual disk uses nobarrier; backing flush/power-loss protection not verified. New preflight rejects disabled barriers/recovery. Supply isolated protected ext4 storage; no automatic remount or loopback substitution."
+    },
+    {
       "id": "new-combined-qualification",
       "status": "NOT TESTED",
       "detail": "After supportedremediation:twoindependent500/1000/2500x60runs,all360<=15s."

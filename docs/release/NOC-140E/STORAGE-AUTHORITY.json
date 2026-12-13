@@ -1,0 +1,18 @@
+{
+  "repository": "torvalds/linux",
+  "ref": "v6.14",
+  "path": "Documentation/admin-guide/ext4.rst",
+  "sha": "2418b0c2d3dfccabdb91592106e6f978b6f77058",
+  "url": "https://github.com/torvalds/linux/blob/v6.14/Documentation/admin-guide/ext4.rst",
+  "excerpts": [
+    {
+      "lines": "198-209",
+      "text": "  barrier=<0|1(*)>, barrier(*), nobarrier\n        This enables/disables the use of write barriers in the jbd code.\n        barrier=0 disables, barrier=1 enables.  This also requires an IO stack\n        which can support barriers, and if jbd gets an error on a barrier\n        write, it will disable again with a warning.  Write barriers enforce\n        proper on-disk ordering of journal commits, making volatile disk write\n        caches safe to use, at some performance penalty.  If your disks are\n        battery-backed in one way or another, disabling barriers may safely\n        improve performance.  The mount options \"barrier\" and \"nobarrier\" can\n        also be used to enable or disable barriers, for consistency with other\n        ext4 mount options.\n"
+    },
+    {
+      "lines": "179-184",
+      "text": "        metadata being committed to the journal.\n\n  data=writeback\n        Data ordering is not preserved, data may be written into the main file\n        system after its metadata has been committed to the journal.\n"
+    }
+  ],
+  "interpretation": "Barriers enforce journal commit ordering. A virtual disk/nobarrier mount without independent backing-storage guarantees is not qualified. This does not establish the cause of historical latency failures."
+}

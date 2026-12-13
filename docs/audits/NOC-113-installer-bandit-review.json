@@ -289,11 +289,11 @@
       "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
     },
     {
-      "fingerprint": "c7c23d9944af0ed568bbf6dda210a243efa6146af2c04d523ecff49929eec100",
+      "fingerprint": "6b9637bdc68dad26b909a35647d896c6fb0b7ed1dc296964808a906261fa8974",
       "file": "./scripts/release/qualification_runner.py",
       "test_id": "B603",
       "severity": "LOW",
-      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths. NOC140E exact-context re-review: adjacent command-log creation now uses supported builtin open with exclusive creation,0600 andO_NOFOLLOW; subprocess argv/cwd/shell/timeout remain unchanged. Real-file regression verifies private logs and retained failed-command evidence; no broad ignore or high-severity exception."
     },
     {
       "fingerprint": "3d7daadaee4b24b42ffcd52be25a0acb2214b69705014af891f49191306960b6",

@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 import time
 from datetime import datetime, timezone
-from qualified_environment import read_host, require_host
+from qualified_environment import read_host, require_host, require_storage_mount
 
 
 def latency(values):
@@ -44,8 +44,11 @@ def inspect(path):
     result=subprocess.run(['findmnt','--json','--target',str(path),'--output',
         'TARGET,SOURCE,FSTYPE,OPTIONS,MAJ:MIN'],capture_output=True,text=True,check=True,timeout=10)
     mount=json.loads(result.stdout)['filesystems']
-    if len(mount)!=1 or mount[0]['fstype']!='ext4' or 'ro' in mount[0]['options'].split(','):
+    if len(mount)!=1:
         raise ValueError('Writable persistentext4 required; no overlay/tmpfs/VFS substitute')
+    try:require_storage_mount(mount[0]['fstype'],mount[0]['options'])
+    except ValueError as error:
+        raise ValueError(str(error)+'; observed mount '+json.dumps(mount[0],sort_keys=True)) from None
     free=shutil.disk_usage(path).free
     if free<80*1024**3:
         raise ValueError('At least80GiB free persistentext4 storage required')

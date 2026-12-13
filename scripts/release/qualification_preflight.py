@@ -99,10 +99,13 @@ def preflight(path,evidence,phase,*,probe=False):
         result={}
         for name,target in [('evidence',e),('docker',docker)]:
             fs=call(['findmnt','-n','-o','FSTYPE','--target',str(target)]);free=shutil.disk_usage(target).free
+            from qualified_environment import require_storage_mount
+            options=call(['findmnt','-n','-o','OPTIONS','--target',str(target)])
+            mount=require_storage_mount(fs,options)
             if fs!='ext4' or free<MIN_FREE:raise ValueError(name+' requires persistentext4 and>=80GiBfree; no overlay/VFS/tmpfs substitution')
-            result[name]={'filesystem':fs,'free_bytes':free}
+            result[name]={**mount,'free_bytes':free}
         return result
-    check('persistent_storage',storage,'Prepare a private evidence path and Docker data on persistentext4; recommend200GiBSSD/NVMe. Never format an unreviewed device.')
+    check('persistent_storage',storage,'Prepare private evidence and Docker data on persistentext4 with write barriers/recovery enabled; recommend200GiBSSD/NVMe. Never format/remount an unreviewed device. Obtain independent backing-storage flush evidence.')
     data=check('reviewed_inputs_and_lifetime',lambda:inputs(path,phase=phase),'Review source/image/scans,authorize only the isolated test,and attest an execution lease long enough for preparation+measurements+collection. Future uptime is attested,not guaranteed.')
     if data:
         def source():
