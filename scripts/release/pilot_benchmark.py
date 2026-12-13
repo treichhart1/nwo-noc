@@ -141,6 +141,11 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             raise ValueError("Extended diagnostics cannot replace acceptance")
         soak = True
     expected_rounds = 60 if storage_customers else 120 if matched_layout else 60 if combined else 721 if longrun else 120 if extended else 60 if soak else 6
+    output=Path(output)
+    evidence_paths=[output,*[output.with_suffix(suffix) for suffix in
+        ('.rounds.jsonl','.stderr.log','.attach.stdout.log','.attach.stderr.log','.attach.resources.jsonl','.attach.json')]]
+    if any(path.exists() or path.is_symlink() for path in evidence_paths):
+        raise ValueError('Fresh benchmark evidence prefix required; existing attempts retained')
     backend = command(['docker','image','inspect','--format','{{.Id}}',backend]).stdout.strip()
     postgres = command(['docker','image','inspect','--format','{{.Id}}',postgres]).stdout.strip()
     prefix = 'noc119-bench-' + uuid.uuid4().hex[:10]
@@ -390,7 +395,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 '--entrypoint','python',backend,'-c',
                 "from pathlib import Path; p=Path('/volume/soak-progress.jsonl'); print(p.read_text() if p.exists() else '',end='')"],check=False)
             output.parent.mkdir(parents=True,exist_ok=True)
-            output.with_suffix('.rounds.jsonl').write_text(journal.stdout)
+            with open(output.with_suffix('.rounds.jsonl'),'x',opener=lambda p,f:os.open(p,f|os.O_NOFOLLOW,0o600)) as stream:stream.write(journal.stdout)
         if owned_database:cleanup(['docker','rm','-f',database],check=False)
         if owned_volume:cleanup(['docker','volume','rm',volume],check=False)
         if owned_spool:cleanup(['docker','volume','rm',spool_volume],check=False)
@@ -399,7 +404,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
         if fixture_stage is not None:fixture_stage.__exit__(None,None,None)
         controller_progress('cleanup','complete' if not report.get('cleanup_errors') else 'failed')
         controller_progress('controller_evidence_serialization','start')
-        output.write_text(json.dumps(report,indent=2)+'\n')
+        with open(output,'x',opener=lambda p,f:os.open(p,f|os.O_NOFOLLOW,0o600)) as stream:stream.write(json.dumps(report,indent=2)+'\n')
         controller_progress('controller_evidence_serialization','complete')
         print(json.dumps({'storage_profile':storage_profile,'retained_report':str(output),'scope':'DIAGNOSTIC ONLY'}) if storage_profile else json.dumps(report),flush=True)
 

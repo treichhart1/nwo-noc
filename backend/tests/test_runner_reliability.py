@@ -143,3 +143,17 @@ def test_smoke_ownership_preparation_works_with_only_chown_capability(tmp_path,m
         return subprocess.CompletedProcess(args,0,raw,'')
     report=storage_smoke.smoke('sha256:'+'a'*64,'sha256:'+'b'*64,tmp_path/'smoke.json',run)
     assert owner['uid']==10001 and report['status']=='PASS' and not report['cleanup_errors']
+
+
+@pytest.mark.parametrize('existing',['report','journal','symlink'])
+def test_existing_attempt_evidence_refused_before_docker(tmp_path,monkeypatch,existing):
+    import pilot_benchmark as benchmark
+    output=tmp_path/'trial.json'
+    protected=output if existing=='report' else output.with_suffix('.rounds.jsonl')
+    if existing=='symlink':output.symlink_to(tmp_path/'missing-target')
+    else:protected.write_text('original failed attempt')
+    monkeypatch.setattr(benchmark,'command',lambda *a,**k:pytest.fail('No Docker operation allowed'))
+    with pytest.raises(ValueError,match='existing attempts retained'):
+        benchmark.measure('synthetic','synthetic',output)
+    if existing!='symlink':assert protected.read_text()=='original failed attempt'
+    else:assert output.is_symlink() and not (tmp_path/'missing-target').exists()

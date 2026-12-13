@@ -17,7 +17,7 @@ def smoke(backend,postgres,output,run=command):
     names=[];volume=None;owned_volumes=[];started=time.monotonic()
     report={'purpose':'READINESS SMOKE ONLY; NO PERFORMANCE QUALIFICATION','status':'FAIL','production_authorized':False}
     output.parent.mkdir(parents=True,exist_ok=True)
-    if output.exists():raise ValueError('Fresh smoke evidence file required')
+    if output.exists() or output.is_symlink():raise ValueError('Fresh smoke evidence file required')
     try:
         with readable_fixture(Path(__file__).with_name('storage_polling_fixture.py')) as files:
             report['fixture']=check_readable(backend,files,run)
