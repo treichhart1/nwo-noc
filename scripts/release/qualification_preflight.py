@@ -12,7 +12,7 @@ from qualified_environment import read_host,require_host
 
 IMAGE=re.compile(r'sha256:[0-9a-f]{64}')
 MIN_FREE=80*1024**3
-HOURS={'original':4,'combined':12,'six-hour':8,'matched':5}
+HOURS={'original':4,'combined':12,'six-hour':8,'matched':5,'storage-controls':20}
 
 
 def call(args,**kw):

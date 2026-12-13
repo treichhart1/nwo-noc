@@ -1,0 +1,101 @@
+name: NOC140E controlled PostgreSQL storage experiments
+on:
+  push:
+    branches: [feature/noc-140e-storage-latency]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Build unchanged application and PostgreSQL security floors
+        run: |
+          docker build -t noc140e-backend:test backend
+          docker build -t noc140e-postgres:test -f deploy/Dockerfile.postgres .
+      - name: Complete exact-image security and licensing evidence
+        run: |
+          python3 scripts/release/image_security.py --require-no-high --output "$RUNNER_TEMP/storage-security" noc140e-backend:test noc140e-postgres:test
+          python3 scripts/release/image_sbom.py "$RUNNER_TEMP/storage-security"
+          python3 scripts/release/build_provenance.py "$RUNNER_TEMP/storage-security"
+          python3 scripts/release/license_inventory.py "$RUNNER_TEMP/storage-security" --output "$RUNNER_TEMP/storage-security/license-inventory.json"
+      - name: Reproducible unqualified runner kit
+        run: python3 scripts/release/package_qualification_runner.py --output "$RUNNER_TEMP/storage-kit"
+      - name: Export immutable images once for the matched executor
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/storage-images"
+          docker image inspect --format '{{.Id}}' noc140e-backend:test noc140e-postgres:test > "$RUNNER_TEMP/storage-images/identities.txt"
+          docker save noc140e-backend:test noc140e-postgres:test | gzip -n > "$RUNNER_TEMP/storage-images/images.tar.gz"
+          cd "$RUNNER_TEMP/storage-images"
+          sha256sum images.tar.gz identities.txt > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: noc140e-storage-images
+          path: ${{ runner.temp }}/storage-images
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: noc140e-storage-security
+          path: ${{ runner.temp }}/storage-security
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: noc140e-runner-kit
+          path: ${{ runner.temp }}/storage-kit
+          if-no-files-found: error
+  storage:
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - name: Reserve bounded diagnostic deadline with evidence margin
+        run: echo "NOC_STORAGE_LEASE_EXPIRY=$(date -u -d '+320 minutes' '+%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: noc140e-storage-images
+          path: ${{ runner.temp }}/storage-images
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: noc140e-storage-security
+          path: ${{ runner.temp }}/storage-security
+      - name: Verify image identities, capacity and disposable storage latency
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/storage-images"
+          sha256sum -c SHA256SUMS
+          gzip -dc images.tar.gz | docker load
+          docker image inspect --format '{{.Id}}' noc140e-backend:test noc140e-postgres:test > actual-identities.txt
+          cmp identities.txt actual-identities.txt
+          cd "$GITHUB_WORKSPACE"
+          install -d -m 0700 "$RUNNER_TEMP/storage-assessment"
+          python3 scripts/release/storage_assessment.py --directory "$RUNNER_TEMP/storage-assessment" --output "$RUNNER_TEMP/storage-capability.json" --execute --authorization-reference "NOC-140E-disposable-GitHub-$GITHUB_RUN_ID"
+      - name: Prepare existing reviewed inputs without production authorization
+        run: |
+          set -euo pipefail
+          BACKEND_IMAGE=$(sed -n '1p' "$RUNNER_TEMP/storage-images/identities.txt")
+          POSTGRES_IMAGE=$(sed -n '2p' "$RUNNER_TEMP/storage-images/identities.txt")
+          python3 scripts/release/qualification_runner.py prepare --backend "$BACKEND_IMAGE" --postgres "$POSTGRES_IMAGE" --security "$RUNNER_TEMP/storage-security" --customers 500 --authorization-reference "NOC-140E-disposable-GitHub-$GITHUB_RUN_ID" --lease-expires-at "$NOC_STORAGE_LEASE_EXPIRY" --inputs "$RUNNER_TEMP/storage-inputs.json"
+      - name: Predetermined matched A-B-C-D-D-C-B-A measurements
+        run: |
+          set -euo pipefail
+          BACKEND_IMAGE=$(sed -n '1p' "$RUNNER_TEMP/storage-images/identities.txt")
+          POSTGRES_IMAGE=$(sed -n '2p' "$RUNNER_TEMP/storage-images/identities.txt")
+          python3 scripts/release/storage_experiments.py --backend "$BACKEND_IMAGE" --postgres "$POSTGRES_IMAGE" --inputs "$RUNNER_TEMP/storage-inputs.json" --output "$RUNNER_TEMP/storage-experiments" --execute
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: noc140e-storage-experiments
+          path: |
+            ${{ runner.temp }}/storage-experiments
+            ${{ runner.temp }}/storage-capability.json
+          if-no-files-found: error
+          retention-days: 90

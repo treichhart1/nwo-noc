@@ -20,7 +20,9 @@ def build(output):
                 'repository': 'treichhart1/nwo-noc', 'requires_complete_reviewed_checkout': True,
                 'contains_images_credentials_or_production_signature': False}
     paths = sorted(set(ROOT.glob('scripts/release/*.py')) | set(ROOT.glob('deploy/qualification/*')) |
-                   set(p for p in (ROOT/'docs/release/NOC-140C').glob('*.md')))
+                   set(p for p in (ROOT/'docs/release/NOC-140C').glob('*.md')) |
+                   set(p for p in (ROOT/'docs/release/NOC-140E').glob('*.md')) |
+                   set(p for p in (ROOT/'docs/release/NOC-140E').glob('*.json')))
     entries = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in paths if p.is_file()}
     entries['SOURCE.json'] = (json.dumps(manifest, indent=2)+'\n').encode()
     entries['SHA256SUMS'] = ''.join(hashlib.sha256(v).hexdigest()+'  '+k+'\n' for k,v in sorted(entries.items())).encode()
