@@ -9,6 +9,8 @@ import threading
 import signal
 import time
 from datetime import datetime, timezone
+from contextlib import ExitStack
+from unittest.mock import patch
 from sqlalchemy.orm import Session
 from app.monitoring_benchmark import measure
 
@@ -16,6 +18,65 @@ from app.monitoring_benchmark import measure
 def main():
     if os.environ.get('NOC_STORAGE_DIAGNOSTIC_PROFILE') not in {'A','B','C','D'}:
         raise ValueError('Explicit separate storage diagnostic required')
+    progress=None
+    hooks=ExitStack()
+    if os.environ.get('NOC_STORAGE_PROGRESS')=='1':
+        from runner_runtime import Progress
+        progress=Progress();progress.start()
+        # External diagnostic wrappers only: immutable image/application unchanged.
+        # Reset occurs before the original timed interval; snapshot follows it.
+        from app import monitoring_benchmark as benchmark
+        from app import monitoring_seed, monitoring_backfill
+        state={'round':0,'integrity_pending':False,'final':False}
+        def phase(phase_name, fn):
+            def wrapped(*args,**kwargs):
+                progress.enter(phase_name)
+                result=fn(*args,**kwargs)
+                progress.complete(phase_name)
+                return result
+            return wrapped
+        hooks.enter_context(patch.object(benchmark.Base.metadata,'create_all',phase('migrations_metadata',benchmark.Base.metadata.create_all)))
+        hooks.enter_context(patch.object(monitoring_seed,'seed',phase('historical_seeding',monitoring_seed.seed)))
+        hooks.enter_context(patch.object(monitoring_backfill,'batch',phase('historical_projection_backfill',monitoring_backfill.batch)))
+        reset=benchmark.PollProfile.reset
+        def round_start(*args,**kwargs):
+            if state['integrity_pending']:
+                progress.complete('integrity_verification',round_number=state['round'])
+            state['round']+=1;state['integrity_pending']=False
+            progress.enter('monitoring_round',round_number=state['round'])
+            return reset(*args,**kwargs)
+        hooks.enter_context(patch.object(benchmark.PollProfile,'reset',round_start))
+        snapshot=benchmark.RuntimeDiagnostics.snapshot
+        def integrity(*args,**kwargs):
+            # Original timing has stopped before diagnostics.snapshot is called.
+            progress.complete('monitoring_round')
+            progress.enter('integrity_verification',round_number=state['round'])
+            state['integrity_pending']=True
+            return snapshot(*args,**kwargs)
+        hooks.enter_context(patch.object(benchmark.RuntimeDiagnostics,'snapshot',integrity))
+        health=benchmark.health
+        def final_integrity(*args,**kwargs):
+            if state['integrity_pending']:
+                progress.complete('integrity_verification',round_number=state['round'])
+                state['integrity_pending']=False
+            state['final']=True
+            return phase('final_integrity_verification',health)(*args,**kwargs)
+        hooks.enter_context(patch.object(benchmark,'health',final_integrity))
+        create_engine=benchmark.create_engine
+        def engine_with_progress(*args,**kwargs):
+            engine=create_engine(*args,**kwargs)
+            begin=engine.begin;dispose=engine.dispose
+            def beginning(*a,**kw):
+                if state['final']:progress.enter('cleanup')
+                return begin(*a,**kw)
+            def disposing(*a,**kw):
+                result=dispose(*a,**kw)
+                if state['final']:progress.complete('cleanup')
+                return result
+            engine.begin=beginning;engine.dispose=disposing
+            return engine
+        hooks.enter_context(patch.object(benchmark,'create_engine',engine_with_progress))
+        progress.enter('database_initialization')
     events=[]
     overflow=[]
     original_fsync=os.fsync
@@ -69,7 +130,9 @@ def main():
             row=measure(1000,mature_history=1000,before_measurement=begin)
         row['storage_transaction_events']={'events':events,'overflow':bool(overflow),
             'scope':'Bounded in-memory UTC/monotonic events. No SQL, parameters, payloads or credentials. Inclusive concurrent durations must not be summed as wall time.'}
+        if progress:progress.enter('evidence_serialization')
         print(json.dumps(row),flush=True)
+        if progress:progress.complete('evidence_serialization')
         if overflow:raise RuntimeError('Storage timing events incomplete; all retained events preserved')
     except BaseException as error:
         print(json.dumps({'storage_incomplete':True,'failure_type':type(error).__name__,
@@ -80,6 +143,8 @@ def main():
         os.fsync=original_fsync
         Session.commit=original_commit
         signal.signal(signal.SIGTERM,original_term)
+        hooks.close()
+        if progress:progress.close()
 
 
 if __name__=='__main__':

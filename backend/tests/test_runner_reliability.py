@@ -1,0 +1,120 @@
+"""External runner orchestration tests; synthetic processes, not timing qualification."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import pytest
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts/release'))
+import runner_runtime as runtime
+
+
+def test_private_checkout_staged_without_chmod_or_content_changes(tmp_path):
+    source=tmp_path/'storage_polling_fixture.py';source.write_text('print(1)\n');source.chmod(0o600)
+    old=os.umask(0o077)
+    try:
+        with runtime.readable_fixture(source) as files:
+            staged=Path(files[source.name]['path']);parent=staged.parent
+            assert staged.stat().st_mode & 0o777==0o444
+            assert parent.stat().st_mode & 0o777==0o700
+            assert staged.read_bytes()==source.read_bytes()
+            assert files[source.name]['sha256']==hashlib.sha256(source.read_bytes()).hexdigest()
+            assert source.stat().st_mode & 0o777==0o600
+        assert not parent.exists()
+    finally:os.umask(old)
+
+
+def test_readability_uses_default_uid_and_checks_exact_hashes(tmp_path):
+    source=tmp_path/'storage_polling_fixture.py';source.write_text('pass\n')
+    with runtime.readable_fixture(source) as files:
+        def run(args,**kwargs):
+            assert '--user' not in args and '--network' in args and 'none' in args
+            assert kwargs['timeout']==30
+            # Execute only generated read/compile code with fixture paths substituted.
+            code=args[-1].replace("Path('/diagnostic',n)",f"Path({str(Path(files[source.name]['path']).parent)!r},n)")
+            result=subprocess.run([sys.executable,'-c',code],capture_output=True,text=True,check=True)
+            return result
+        assert runtime.check_readable('synthetic-image',files,run)['fixture_readability']=='PASS'
+
+
+def test_progress_does_not_claim_unfinished_round_complete(capsys):
+    p=runtime.Progress(interval=0.005);p.start()
+    p.enter('monitoring_round',round_number=1)
+    p.complete('monitoring_round');p.enter('integrity_verification')
+    time.sleep(.02);p.close()
+    rows=[json.loads(l) for l in capsys.readouterr().out.splitlines()]
+    assert any(r['event']=='heartbeat' for r in rows)
+    assert rows[-1]['last_completed_round']==0
+    p.complete('integrity_verification',round_number=1)
+    assert json.loads(capsys.readouterr().out)['last_completed_round']==1
+
+
+def fake_run(args,**kwargs):
+    if args[:2]==['docker','inspect']:
+        return subprocess.CompletedProcess(args,0,json.dumps({'Status':'exited','OOMKilled':False,'ExitCode':137,'Error':'private-error'}),'')
+    return subprocess.CompletedProcess(args,0,'{}','')
+
+
+def test_attach_timeout_retains_phase_and_private_evidence(tmp_path,monkeypatch):
+    real=subprocess.Popen
+    code="import json,time;print(json.dumps({'runner_progress':True,'phase':'historical_seeding','round':0,'last_completed_round':0}),flush=True);print('private-stderr',file=__import__('sys').stderr,flush=True);time.sleep(10)"
+    monkeypatch.setattr(runtime.subprocess,'Popen',lambda args,**kwargs:real([sys.executable,'-c',code],**kwargs))
+    out=tmp_path/'trial.json'
+    with pytest.raises(TimeoutError,match='timed out'):
+        runtime.attach('owned-test',out,timeout=.15,heartbeat=.03,run=fake_run)
+    report=json.loads(out.with_suffix('.attach.json').read_text())
+    assert report['timed_out'] and report['last_progress']['phase']=='historical_seeding'
+    assert not report['qualification_passed'] and 'Error' not in report['diagnostics']['state']
+    for name in ('.attach.stdout.log','.attach.stderr.log','.attach.json'):
+        assert out.with_suffix(name).stat().st_mode & 0o777==0o600
+    assert 'private-stderr' in out.with_suffix('.attach.stderr.log').read_text()
+
+
+def test_attach_success_retains_complete_stdout_and_redacts_fixture_password(tmp_path,monkeypatch):
+    real=subprocess.Popen
+    monkeypatch.setattr(runtime.subprocess,'Popen',lambda args,**kwargs:real([sys.executable,'-c',"print('complete-record');print('synthetic-ci-only',file=__import__('sys').stderr)"],**kwargs))
+    result=runtime.attach('owned-test',tmp_path/'trial.json',timeout=2,run=fake_run)
+    assert result.returncode==0 and result.stdout=='complete-record\n'
+    assert result.stderr=='[REDACTED]\n'
+
+
+def test_smoke_failure_cleans_only_owned_resources_and_retains_error(tmp_path,monkeypatch):
+    import storage_smoke
+    monkeypatch.setattr(storage_smoke,'check_readable',lambda *a: {'status':'PASS'})
+    calls=[]
+    def run(args,**kwargs):
+        calls.append(args)
+        if args[:3]==['docker','volume','inspect']:return subprocess.CompletedProcess(args,1,'','')
+        if args[:2]==['docker','run']:raise RuntimeError('fixture initialization failure')
+        return subprocess.CompletedProcess(args,0,'','')
+    output=tmp_path/'smoke.json'
+    with pytest.raises(RuntimeError):storage_smoke.smoke('sha256:'+'a'*64,'sha256:'+'b'*64,output,run)
+    report=json.loads(output.read_text());assert report['status']=='FAIL'
+    removed=[args[-1] for args in calls if args[:3] in (['docker','rm','-f'],['docker','volume','rm'])]
+    assert removed and all(n.startswith('noc-storage-smoke-') for n in removed)
+    assert not any('prune' in args for args in calls)
+
+
+def test_failed_fixture_preflight_precedes_all_expensive_initialization(tmp_path,monkeypatch):
+    import pilot_benchmark as benchmark
+    import qualified_environment
+    monkeypatch.setattr(qualified_environment,'read_host',lambda:{'cpus':8,'cgroup_version':'2','cgroup_driver':'systemd'})
+    monkeypatch.setattr(benchmark,'verified_longrun_source',lambda *a,**k:{'source_commit':'synthetic'})
+    calls=[]
+    def run(args,**kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(args,0,'sha256:'+'a'*64+'\n','')
+    monkeypatch.setattr(benchmark,'command',run)
+    staged=[]
+    def fail(backend,files,run):
+        staged.extend(Path(r['path']).parent for r in files.values())
+        raise PermissionError('synthetic unreadable mount')
+    monkeypatch.setattr(runtime,'check_readable',fail)
+    output=tmp_path/'report.json'
+    with pytest.raises(PermissionError):benchmark.measure('fixture','fixture',output,storage_profile='A')
+    assert not any(args[:3] in (['docker','volume','create'],['docker','network','create']) for args in calls)
+    assert staged and all(not p.exists() for p in staged)
+    report=json.loads(output.read_text())
+    assert report['target_status']=='NOT TESTED' and report['records']==[]

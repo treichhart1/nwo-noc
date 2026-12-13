@@ -133,6 +133,14 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.lock
       - run: 'pip install --require-hashes --only-binary=:all: -r requirements-test.lock'
+      - name: Package exact-source external qualification runner
+        working-directory: .
+        run: python3 scripts/release/package_qualification_runner.py --output "$RUNNER_TEMP/external-runner-kit"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: noc140e-external-runner-kit
+          path: ${{ runner.temp }}/external-runner-kit
+          if-no-files-found: error
       - run: python -m compileall -q app alembic
       - run: python -m pytest -q
 
@@ -722,6 +730,13 @@ jobs:
           test "$result" -ne 0
           grep -F 'Ubuntu Server24.04LTS required; no host changes made' /tmp/noc114-unsupported.log
 
+      - name: External runner smoke under restrictive umask (not performance acceptance)
+        run: |
+          set -euo pipefail
+          umask 077
+          BACKEND_IMAGE=$(docker image inspect --format '{{.Id}}' noc113-backend:base)
+          POSTGRES_IMAGE=$(docker image inspect --format '{{.Id}}' noc117-postgres:rc)
+          python3 scripts/release/storage_smoke.py --backend "$BACKEND_IMAGE" --postgres "$POSTGRES_IMAGE" --output pilot-performance-evidence/external-runner-smoke.json --execute
       - name: Profile pinned monitoring control and candidate without certifying diagnostic timings
         run: |
           python3 scripts/release/monitoring_control.py --output pilot-performance-evidence/control-source.json --candidate-image noc113-backend:base

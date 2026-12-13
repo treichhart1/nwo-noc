@@ -156,6 +156,8 @@ def run(args):
         (args.output/'PREFLIGHT.json').write_text(json.dumps(environment,indent=2)+'\n')
         if environment['status']!='PASS':
             raise ValueError('Qualified storage executor preflight BLOCKED; no trial started; exact remediation retained')
+        from storage_smoke import smoke
+        smoke(*identities,args.output/'SMOKE.json')
         for trial in commands:
             clean()
             expires=datetime.fromisoformat(data['lease_expires_at'].replace('Z','+00:00'))

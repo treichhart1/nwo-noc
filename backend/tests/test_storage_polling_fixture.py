@@ -15,6 +15,7 @@ def driver(monkeypatch):
                       'ADMIN_PASSWORD':'synthetic-unit-only'}.items():
         if not os.getenv(key):monkeypatch.setenv(key,value)
     path=Path(__file__).resolve().parents[2]/'scripts/release/storage_polling_fixture.py'
+    monkeypatch.syspath_prepend(str(path.parent))
     spec=importlib.util.spec_from_file_location('storage_fixture_unit',path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     return module
@@ -68,3 +69,48 @@ def test_partial_failure_retains_trace_and_restores_signal(driver,monkeypatch,ca
     result=json.loads(capsys.readouterr().out)
     assert result['storage_incomplete'] and result['failure_type']=='ValueError'
     assert signal.getsignal(signal.SIGTERM)==old
+
+
+def test_phase_wrappers_preserve_measurement_contract_and_restore_hooks(driver,monkeypatch,capsys):
+    from app import monitoring_benchmark as benchmark, monitoring_seed, monitoring_backfill
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    monkeypatch.setenv('NOC_STORAGE_DIAGNOSTIC_PROFILE','A')
+    monkeypatch.setenv('NOC_STORAGE_PROGRESS','1')
+    monkeypatch.delenv('NOC_STORAGE_COMBINED_CUSTOMERS',raising=False)
+    create_all=lambda *a,**k:None
+    seed=lambda *a,**k:None
+    batch=lambda *a,**k:{'rebuilt':0}
+    reset=lambda *a,**k:None
+    snapshot=lambda *a,**k:{'unchanged':True}
+    health=lambda *a,**k:{'unchanged':True}
+    engine=SimpleNamespace(begin=lambda:nullcontext(),dispose=lambda:None)
+    create_engine=lambda *a,**k:engine
+    for obj,name,fn in [(benchmark.Base.metadata,'create_all',create_all),
+                        (monitoring_seed,'seed',seed),(monitoring_backfill,'batch',batch),
+                        (benchmark.PollProfile,'reset',reset),(benchmark.RuntimeDiagnostics,'snapshot',snapshot),
+                        (benchmark,'health',health),(benchmark,'create_engine',create_engine)]:
+        monkeypatch.setattr(obj,name,fn)
+    def fake(size,**kwargs):
+        assert size==1000 and kwargs['mature_history']==1000
+        benchmark.create_engine('synthetic')
+        benchmark.Base.metadata.create_all(None)
+        monitoring_seed.seed(None,1000,None)
+        monitoring_backfill.batch(None)
+        kwargs['before_measurement']()
+        for n in range(6):
+            benchmark.PollProfile.reset(None)
+            assert benchmark.RuntimeDiagnostics.snapshot(None)=={'unchanged':True}
+        assert benchmark.health(None)=={'unchanged':True}
+        with engine.begin():pass
+        engine.dispose()
+        return {'synthetic_unit_only':True,'unchanged':True}
+    monkeypatch.setattr(driver,'measure',fake);driver.main()
+    rows=[json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    phases={r['phase'] for r in rows if r.get('runner_progress')}
+    assert {'database_initialization','migrations_metadata','historical_seeding',
+            'historical_projection_backfill','monitoring_round','integrity_verification',
+            'final_integrity_verification','cleanup','evidence_serialization'}<=phases
+    assert any(r.get('last_completed_round')==6 for r in rows)
+    assert any(r.get('synthetic_unit_only') and r['unchanged'] for r in rows)
+    assert benchmark.create_engine is create_engine and monitoring_seed.seed is seed

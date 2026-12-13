@@ -149,6 +149,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
     spool_volume=prefix+'-spool'
     owned_network=owned_database=owned_volume=owned_spool=False
     storage_sampler=None
+    fixture_stage=None
     records = []
     report = {'scope':'Synthetic2ms transport; no live equipment; process CPU/RSS exclude PostgreSQL',
               'backend':backend,'postgres':postgres,'host_cpus':os.cpu_count(),
@@ -161,7 +162,20 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
               'controller_boot_id_sha256':__import__('hashlib').sha256(Path('/proc/sys/kernel/random/boot_id').read_bytes()).hexdigest(),
               'records':records,'target_seconds':15,'target_status':'NOT TESTED'}
     if longrun or (mature and verify_source):report.update(verified_longrun_source(backend,full_clean=longrun))
+    def controller_progress(phase, event):
+        if not storage_profile:return
+        from datetime import datetime,timezone
+        import time
+        row={'phase':phase,'event':event,'at':datetime.now(timezone.utc).isoformat(),'monotonic_ns':time.monotonic_ns()}
+        report.setdefault('controller_progress',[]).append(row)
+        print(json.dumps({'runner_controller_progress':row}),flush=True)
     try:
+        if storage_profile:
+            from runner_runtime import readable_fixture, check_readable
+            fixture_stage=readable_fixture(Path(__file__).with_name('storage_polling_fixture.py'))
+            fixture_files=fixture_stage.__enter__()
+            # Runs as the image's default unprivileged UID before DB/volume initialization.
+            report['fixture_preflight']=check_readable(backend,fixture_files,command)
         command(['docker','network','create','--internal',network])
         owned_network=True
         if command(['docker','volume','inspect',volume],check=False).returncode==0:raise RuntimeError('Existing volume retained; refusing benchmark')
@@ -190,6 +204,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             raise ValueError('Qualified diagnostic execution requires actual ext4 on both volumes')
 
 
+        controller_progress('database_initialization','start')
         uid=command(['docker','run','--rm','--network','none','--entrypoint','id',postgres,'-u','postgres']).stdout.strip()
         command(['docker','run','--rm','--network','none','--read-only','--user','0:0','--cap-drop','ALL','--cap-add','CHOWN','--mount',f'type=volume,src={volume},dst=/var/lib/postgresql/data','--entrypoint','chown',postgres,uid+':'+uid,'/var/lib/postgresql/data'])
         command(['docker','run','-d','--name',database,'--network',network,'--network-alias','db','--user',uid+':'+uid,'--cap-drop','ALL','--security-opt','no-new-privileges',
@@ -207,6 +222,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             if command(['docker','exec',database,'pg_isready','-h','127.0.0.1','-U','synthetic','-d','nwo_noc'],check=False).returncode==0:break
             time.sleep(1)
         else: raise RuntimeError('Disposable PostgreSQL unavailable')
+        controller_progress('database_initialization','complete')
         if support_load:
             report['support_load_limits']={'cpus':0.25,'memory_mib':256,'interval_seconds':10,'provider_concurrency':1,'ai_concurrency':1,'database_pool_size':1,'ai_budget_reservation_connections':1}
             if not mature:
@@ -233,7 +249,9 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             if storage_profile:
                 driver=Path(__file__).with_name('storage_polling_fixture.py')
                 entry=arguments.index('--entrypoint')
-                arguments[entry:entry]=['--mount',f'type=bind,src={driver},dst=/diagnostic/storage_polling_fixture.py,readonly',
+                from runner_runtime import fixture_mounts
+                arguments[entry:entry]=[*fixture_mounts(fixture_files),
+                    '-e','NOC_STORAGE_PROGRESS=1',
                     '-e','NOC_STORAGE_DIAGNOSTIC_PROFILE='+storage_profile,
                     *(['-e','NOC_STORAGE_COMBINED_CUSTOMERS='+str(storage_customers)] if storage_customers else [])]
                 report['storage_diagnostic']=True
@@ -247,7 +265,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 module='app.monitoring_matched' if matched_layout else 'app.monitoring_combined' if combined else 'app.monitoring_longrun'
                 bootstrap="import json,runpy; from pathlib import Path; p={'cpu_max':Path('/sys/fs/cgroup/cpu.max').read_text().strip(),'memory_max':Path('/sys/fs/cgroup/memory.max').read_text().strip()}; q=p['cpu_max'].split(); assert len(q)==2 and q[0].isdigit() and q[1].isdigit() and int(q[0])==2*int(q[1]) and int(q[1])>0 and p['memory_max']=='805306368'; print(json.dumps({'qualified_resource':p}),flush=True); runpy.run_module('MODULE_NAME',run_name='__main__')".replace('MODULE_NAME',module)
                 if storage_profile:
-                    bootstrap=bootstrap.replace("runpy.run_module('"+module+"',run_name='__main__')", "runpy.run_path('/diagnostic/storage_polling_fixture.py',run_name='__main__')")
+                    bootstrap=bootstrap.replace("runpy.run_module('"+module+"',run_name='__main__')", "import sys; sys.path.insert(0,'/diagnostic'); runpy.run_path('/diagnostic/storage_polling_fixture.py',run_name='__main__')")
                 if longrun_customers is not None:bootstrap="import sys; sys.argv=['app.monitoring_longrun','--customers','"+str(longrun_customers)+"']; "+bootstrap
                 if combined_profile is not None and not matched_layout:bootstrap="import sys; sys.argv=['app.monitoring_combined','--customers','"+str(combined_profile)+"']; "+bootstrap
                 if matched_layout:bootstrap="import sys; sys.argv=['app.monitoring_matched','--layout','"+matched_layout+"']; "+bootstrap
@@ -259,7 +277,11 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                     if not container_snapshot(database).get('available'):
                         raise ValueError('Actual PG storage cgroup unavailable; do not substitute host statistics')
                     storage_sampler=Sampler(database);storage_sampler.start()
-                result=command(['docker','start','--attach',prefix+'-poller'],check=False,timeout=(7200 if storage_customers else 1800) if storage_profile else 27000)
+                if storage_profile:
+                    from runner_runtime import attach
+                    result=attach(prefix+'-poller',output,timeout=7200 if storage_customers else 1800,run=command)
+                else:
+                    result=command(['docker','start','--attach',prefix+'-poller'],check=False,timeout=27000)
                 if storage_profile:
                     time.sleep(1.2)  # Outside all timed rounds; allow asynchronous PG stats publication.
                     report['storage_observations']=storage_sampler.stop();storage_sampler=None
@@ -284,7 +306,8 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             else:
                 result=command(arguments,check=False,timeout=27000 if longrun else 7200 if mature else 4200 if extended else 2400 if soak else 1200)
             observation['after'] = database_evidence(database)
-            rows=[json.loads(l) for l in result.stdout.splitlines() if l.startswith('{') and not l.startswith('{"qualified_resource":')]
+            rows=[row for l in result.stdout.splitlines() if l.startswith('{') for row in [json.loads(l)]
+                  if not row.get('runner_progress') and 'qualified_resource' not in row]
             records.extend({'repeat':repeat,**row} for row in rows)
             if result.returncode:
                 failure=output.with_suffix('.stderr.log')
@@ -322,15 +345,24 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
         if storage_profile:
             report['scope']=('Separate60-round real-clock combined storage control' if storage_customers else 'Separate six-round monitor-only storage control')+'; mature1000-history/identical observation overhead; NOT original, combined or six-hour acceptance'
     finally:
+        controller_progress('cleanup','start')
+        def cleanup(args, **kwargs):
+            try:
+                result=command(args, **kwargs)
+                if result.returncode:report.setdefault('cleanup_errors',[]).append({'operation':args[1:3],'return_code':result.returncode})
+                return result
+            except (OSError,RuntimeError,subprocess.SubprocessError) as error:
+                report.setdefault('cleanup_errors',[]).append({'operation':args[1:3],'type':type(error).__name__})
+                return subprocess.CompletedProcess(args,1,'','')
         if storage_sampler is not None:
             try:
                 report['storage_observations']=storage_sampler.stop()
-            except RuntimeError:
+            except (RuntimeError,OSError,subprocess.SubprocessError):
                 report['storage_observations']={'samples':storage_sampler.samples,'errors':['Observer stop failed; incomplete diagnostic']}
         if storage_profile and owned_database:
             import re
             try:
-                logs=command(['docker','logs','--timestamps',database],check=False,timeout=30)
+                logs=cleanup(['docker','logs','--timestamps',database],check=False,timeout=30)
                 if logs.returncode:raise ValueError('Checkpoint log unavailable')
                 report['postgres_checkpoint_log']=[line for line in (logs.stdout+'\n'+logs.stderr).splitlines()
                     if re.search(r'\bLOG:\s+checkpoint (starting:|complete:)',line)]
@@ -340,26 +372,38 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             report['support_load']=finish_support(support_name)
         if (soak or mature) and owned_network:
             if storage_profile and not records:
-                command(['docker','stop','--time','20',prefix+'-poller'],check=False,timeout=30)
-                logs=command(['docker','logs',prefix+'-poller'],check=False,timeout=30).stdout
-                report['storage_interrupted_records']=[json.loads(line) for line in logs.splitlines()
-                    if line.startswith('{') and ('"storage_incomplete"' in line or '"storage_transaction_events"' in line)]
-            command(['docker','rm','-f',prefix+'-poller'],check=False)
+                cleanup(['docker','stop','--time','20',prefix+'-poller'],check=False,timeout=30)
+                logs=cleanup(['docker','logs',prefix+'-poller'],check=False,timeout=30).stdout
+                report['storage_interrupted_records']=[]
+                for line in logs.splitlines():
+                    if not line.startswith('{'):continue
+                    try:row=json.loads(line)
+                    except ValueError:
+                        report['interrupted_json_lines']=report.get('interrupted_json_lines',0)+1
+                        continue
+                    if row.get('storage_incomplete') or 'storage_transaction_events' in row or 'devices' in row:
+                        report['storage_interrupted_records'].append(row)
+            cleanup(['docker','rm','-f',prefix+'-poller'],check=False)
         if (soak or mature) and owned_spool:
-            journal=command(['docker','run','--rm','--network','none','--read-only','--cap-drop','ALL',
+            journal=cleanup(['docker','run','--rm','--network','none','--read-only','--cap-drop','ALL',
                 '--security-opt','no-new-privileges','--mount',f'type=volume,src={spool_volume},dst=/volume,readonly',
                 '--entrypoint','python',backend,'-c',
                 "from pathlib import Path; p=Path('/volume/soak-progress.jsonl'); print(p.read_text() if p.exists() else '',end='')"],check=False)
             output.parent.mkdir(parents=True,exist_ok=True)
             output.with_suffix('.rounds.jsonl').write_text(journal.stdout)
-        if owned_database:command(['docker','rm','-f',database],check=False)
-        if owned_volume:command(['docker','volume','rm',volume],check=False)
-        if owned_spool:command(['docker','volume','rm',spool_volume],check=False)
-        if owned_network:command(['docker','network','rm',network],check=False)
+        if owned_database:cleanup(['docker','rm','-f',database],check=False)
+        if owned_volume:cleanup(['docker','volume','rm',volume],check=False)
+        if owned_spool:cleanup(['docker','volume','rm',spool_volume],check=False)
+        if owned_network:cleanup(['docker','network','rm',network],check=False)
         output.parent.mkdir(parents=True,exist_ok=True)
+        if fixture_stage is not None:fixture_stage.__exit__(None,None,None)
+        controller_progress('cleanup','complete' if not report.get('cleanup_errors') else 'failed')
+        controller_progress('controller_evidence_serialization','start')
         output.write_text(json.dumps(report,indent=2)+'\n')
+        controller_progress('controller_evidence_serialization','complete')
         print(json.dumps({'storage_profile':storage_profile,'retained_report':str(output),'scope':'DIAGNOSTIC ONLY'}) if storage_profile else json.dumps(report),flush=True)
 
+    if report.get('cleanup_errors'):raise RuntimeError('Owned diagnostic cleanup incomplete; evidence retained')
     return report
 
 

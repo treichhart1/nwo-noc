@@ -1,7 +1,5 @@
 name: NOC140E controlled PostgreSQL storage experiments
 on:
-  push:
-    branches: [feature/noc-140e-storage-latency]
   workflow_dispatch:
 permissions:
   contents: read
