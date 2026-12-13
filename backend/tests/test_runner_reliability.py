@@ -120,11 +120,13 @@ def test_failed_fixture_preflight_precedes_all_expensive_initialization(tmp_path
     assert report['target_status']=='NOT TESTED' and report['records']==[]
 
 
-def test_smoke_ownership_preparation_works_with_only_chown_capability(tmp_path,monkeypatch):
+@pytest.mark.parametrize('temporary_server',[False,True])
+def test_smoke_ownership_preparation_works_with_only_chown_capability(tmp_path,monkeypatch,temporary_server):
     import storage_smoke
     from types import SimpleNamespace
     monkeypatch.setattr(storage_smoke,'check_readable',lambda *a:{'fixture_readability':'PASS'})
-    owner={'uid':0}
+    owner={'uid':0};readiness={'attempts':0}
+    monkeypatch.setattr(storage_smoke.time,'sleep',lambda _:None)
     def chmod(path,mode):
         if owner['uid']!=0:raise PermissionError('CAP_FOWNER deliberately unavailable')
         assert mode==0o700
@@ -137,6 +139,11 @@ def test_smoke_ownership_preparation_works_with_only_chown_capability(tmp_path,m
         if args[-1].startswith("import os; os.chmod('/probe'"):
             exec(compile(args[-1],'<owned-volume-preparation>','exec'),
                  {'__builtins__':{'__import__':lambda name,*a,**k:minimal_os}})
+        if 'pg_isready' in args:
+            assert args[args.index('-h')+1]=='127.0.0.1'
+            readiness['attempts']+=1
+            if temporary_server and readiness['attempts']==1:return subprocess.CompletedProcess(args,1,'temporary server is UNIX socket only','')
+        if 'psql' in args:assert readiness['attempts']>=(2 if temporary_server else 1)
         if 'psql' in args and 'current_setting' in args[-1]:raw='on|on|on\n'
         if args[-1]=='/sys/fs/cgroup/memory.max':raw='1073741824\n'
         if args[-1]=='/sys/fs/cgroup/cpu.max':raw='200000 100000\n'
@@ -157,3 +164,20 @@ def test_existing_attempt_evidence_refused_before_docker(tmp_path,monkeypatch,ex
         benchmark.measure('synthetic','synthetic',output)
     if existing!='symlink':assert protected.read_text()=='original failed attempt'
     else:assert output.is_symlink() and not (tmp_path/'missing-target').exists()
+
+
+def test_smoke_command_failure_retains_private_stderr_and_active_phase(tmp_path,monkeypatch):
+    import storage_smoke
+    monkeypatch.setattr(storage_smoke,'check_readable',lambda *a:{'fixture_readability':'PASS'})
+    def run(args,**kwargs):
+        if args[:3]==['docker','volume','inspect']:return subprocess.CompletedProcess(args,1,'','')
+        if '--entrypoint' in args:return subprocess.CompletedProcess(args,1,'','synthetic-ci-only initialization failure')
+        return subprocess.CompletedProcess(args,0,'','')
+    output=tmp_path/'smoke.json'
+    with pytest.raises(RuntimeError,match='protected stderr'):
+        storage_smoke.smoke('sha256:'+'a'*64,'sha256:'+'b'*64,output,run)
+    report=json.loads(output.read_text())
+    assert report['status']=='FAIL' and report['failure_phase']=='database_initialization'
+    stderr=tmp_path/report['stderr_file']
+    assert stderr.stat().st_mode & 0o777==0o600
+    assert stderr.read_text()=='[REDACTED] initialization failure'
