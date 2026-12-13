@@ -45,7 +45,7 @@ class Progress:
     def __init__(self, interval=15):
         self.started=time.monotonic();self.phase='fixture_import';self.round=0
         self.last_completed_phase=None;self.last_completed_round=0
-        self.lock=threading.Lock();self.stop=threading.Event()
+        self.lock=threading.Lock();self.output_lock=threading.Lock();self.stop=threading.Event()
         self.thread=threading.Thread(target=self._heartbeat,daemon=True)
         self.interval=interval
 
@@ -56,7 +56,11 @@ class Progress:
                  'last_completed_round':self.last_completed_round,
                  'elapsed_seconds':round(time.monotonic()-self.started,3),
                  'at':datetime.now(timezone.utc).isoformat()}
-        print(json.dumps(row),flush=True)
+        self.write(row)
+
+    def write(self,row):
+        encoded=json.dumps(row)
+        with self.output_lock:print(encoded,flush=True)
 
     def enter(self, phase, *, round_number=None):
         with self.lock:
@@ -94,9 +98,11 @@ def attach(container, output, *, timeout, run, heartbeat=15):
     """Retain private stdout/stderr on every exit. Timeout never grants PASS."""
     output=Path(output);output.parent.mkdir(parents=True,exist_ok=True)
     stdout=output.with_suffix('.attach.stdout.log');stderr=output.with_suffix('.attach.stderr.log')
+    resource_file=output.with_suffix('.attach.resources.jsonl')
     def private(path):return open(path,'x',opener=lambda p,f:os.open(p,f|os.O_NOFOLLOW,0o600))
-    started=time.monotonic();timed_out=False;last_seen=None
-    with private(stdout) as out, private(stderr) as err:
+    started=time.monotonic();timed_out=False;last_seen=None;deadline_progress=None
+    ticks=0
+    with private(stdout) as out, private(stderr) as err, private(resource_file) as resource_stream:
         process=subprocess.Popen(['docker','start','--attach',container],stdout=out,stderr=err,text=True)
         try:
             while True:
@@ -105,9 +111,20 @@ def attach(container, output, *, timeout, run, heartbeat=15):
                 try:process.wait(timeout=min(heartbeat,remaining));break
                 except subprocess.TimeoutExpired:
                     last_seen=last_progress(stdout) or last_seen
+                    ticks+=1
+                    if ticks%4==0 and timeout-(time.monotonic()-started)>5:
+                        sample={'at':datetime.now(timezone.utc).isoformat(),'elapsed_seconds':round(time.monotonic()-started,3)}
+                        try:
+                            result=run(['docker','stats','--no-stream','--format','{{json .}}',container],check=False,timeout=5)
+                            data=json.loads(result.stdout) if result.returncode==0 else {}
+                            sample['resources']={k:data[k] for k in ('CPUPerc','MemUsage','MemPerc','BlockIO','PIDs') if k in data}
+                            sample['available']=bool(sample['resources'])
+                        except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):sample['available']=False
+                        resource_stream.write(json.dumps(sample)+'\n');resource_stream.flush()
                     print(json.dumps({'runner_heartbeat':True,'elapsed_seconds':round(time.monotonic()-started,3),
                                       'last_progress':last_seen}),flush=True)
             if timed_out:
+                deadline_progress=last_progress(stdout) or last_seen
                 # Let the fixture's SIGTERM handler retain its partial event record.
                 try:run(['docker','stop','--time','20',container],check=False,timeout=30)
                 except (OSError,subprocess.SubprocessError,RuntimeError):pass
@@ -127,13 +144,13 @@ def attach(container, output, *, timeout, run, heartbeat=15):
                 diagnostics[label]={k:row[k] for k in allowed if k in row}
         except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):diagnostics[label]={'available':False}
     summary={'timed_out':timed_out,'timeout_seconds':timeout,'elapsed_seconds':round(time.monotonic()-started,3),
-             'return_code':process.returncode,'last_progress':last_progress(stdout) or last_seen,'diagnostics':diagnostics,
-             'stdout_file':stdout.name,'stderr_file':stderr.name,'qualification_passed':False}
+             'return_code':process.returncode,'last_progress':last_progress(stdout) or last_seen,'deadline_progress':deadline_progress,'diagnostics':diagnostics,
+             'stdout_file':stdout.name,'stderr_file':stderr.name,'resource_file':resource_file.name,'qualification_passed':False}
     with private(output.with_suffix('.attach.json')) as stream:json.dump(summary,stream,indent=2)
     # Only synthetic fixture output is captured; redact the fixed fixture password.
     rawerr=stderr.read_text().replace('synthetic-ci-only','[REDACTED]');stderr.write_text(rawerr)
     result=subprocess.CompletedProcess(['docker','start','--attach',container],process.returncode,stdout.read_text(),rawerr)
     if timed_out:
-        progress=summary['last_progress'] or {}
+        progress=summary['deadline_progress'] or {}
         raise TimeoutError('Storage diagnostic timed out; active phase='+str(progress.get('phase','NOT VERIFIED'))+' round='+str(progress.get('round','NOT VERIFIED'))+' last completed phase='+str(progress.get('last_completed_phase','NOT VERIFIED'))+' last verified round='+str(progress.get('last_completed_round','NOT VERIFIED'))+'; protected evidence: '+str(output.with_suffix('.attach.json')))
     return result

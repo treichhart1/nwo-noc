@@ -58,7 +58,7 @@ def smoke(backend,postgres,output,run=command):
         run(['docker','volume','create',spool],timeout=10);owned_volumes.append(spool)
         run(['docker','run','--rm','--network','none','--read-only','--user','0:0','--cap-drop','ALL','--cap-add','CHOWN',
              '--mount',f'type=volume,src={spool},dst=/probe','--entrypoint','python',backend,'-c',
-             "import os; os.chown('/probe',10001,10001); os.chmod('/probe',0o700)"],timeout=15)
+             "import os; os.chmod('/probe',0o700); os.chown('/probe',10001,10001)"],timeout=15)
         run(['docker','run','--name',probe,'--network','none','--read-only','--cap-drop','ALL',
              '--security-opt','no-new-privileges','--cpus','2','--memory','768m',
              '--mount',f'type=volume,src={spool},dst=/probe','--entrypoint','python',backend,'-c',code],timeout=30)

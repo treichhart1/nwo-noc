@@ -118,3 +118,28 @@ def test_failed_fixture_preflight_precedes_all_expensive_initialization(tmp_path
     assert staged and all(not p.exists() for p in staged)
     report=json.loads(output.read_text())
     assert report['target_status']=='NOT TESTED' and report['records']==[]
+
+
+def test_smoke_ownership_preparation_works_with_only_chown_capability(tmp_path,monkeypatch):
+    import storage_smoke
+    from types import SimpleNamespace
+    monkeypatch.setattr(storage_smoke,'check_readable',lambda *a:{'fixture_readability':'PASS'})
+    owner={'uid':0}
+    def chmod(path,mode):
+        if owner['uid']!=0:raise PermissionError('CAP_FOWNER deliberately unavailable')
+        assert mode==0o700
+    def chown(path,uid,gid):owner['uid']=uid
+    minimal_os=SimpleNamespace(chmod=chmod,chown=chown)
+    def run(args,**kwargs):
+        raw=''
+        if args[:3]==['docker','volume','inspect']:return subprocess.CompletedProcess(args,1,'','')
+        if '--entrypoint' in args and args[args.index('--entrypoint')+1]=='id':raw='70\n'
+        if args[-1].startswith("import os; os.chmod('/probe'"):
+            exec(compile(args[-1],'<owned-volume-preparation>','exec'),
+                 {'__builtins__':{'__import__':lambda name,*a,**k:minimal_os}})
+        if 'psql' in args and 'current_setting' in args[-1]:raw='on|on|on\n'
+        if args[-1]=='/sys/fs/cgroup/memory.max':raw='1073741824\n'
+        if args[-1]=='/sys/fs/cgroup/cpu.max':raw='200000 100000\n'
+        return subprocess.CompletedProcess(args,0,raw,'')
+    report=storage_smoke.smoke('sha256:'+'a'*64,'sha256:'+'b'*64,tmp_path/'smoke.json',run)
+    assert owner['uid']==10001 and report['status']=='PASS' and not report['cleanup_errors']

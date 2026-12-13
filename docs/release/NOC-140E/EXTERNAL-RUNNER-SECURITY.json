@@ -1,26 +1,26 @@
 {
-  "scope": "New runtime helper static review, not container scan or production approval",
+  "scope": "External runtime helpers static review, not container scan or production approval",
   "reviewed_results": [
     {
       "file": "scripts/release/runner_runtime.py",
       "test_id": "B404",
       "severity": "LOW",
-      "review": "Local Docker invocation is intentional; fixed executable/argument vector, shell=False, nonce-scoped owned resources only. Trusted operator PATH required. No arbitrary remote command input.",
+      "review": "Intentional local Docker invocation with argument vector, shell=False, freshly generated owned container name. Trusted operator PATH required. No arbitrary remote command input.",
       "code_sha256": "e2b803adf0fcccec88451317682cdce9bb2b099cdc552314fd09f8abd6297e46"
     },
     {
       "file": "scripts/release/runner_runtime.py",
       "test_id": "B607",
       "severity": "LOW",
-      "review": "Local Docker invocation is intentional; fixed executable/argument vector, shell=False, nonce-scoped owned resources only. Trusted operator PATH required. No arbitrary remote command input.",
-      "code_sha256": "5a30b12677392dab7cef41c4398762f7b39817a2e2a59765fe9aaf44c5bd51ba"
+      "review": "Intentional local Docker invocation with argument vector, shell=False, freshly generated owned container name. Trusted operator PATH required. No arbitrary remote command input.",
+      "code_sha256": "fd88e367c59b146ec5d67037815d2f75294d7cea12f70cec5e3550af141b2d45"
     },
     {
       "file": "scripts/release/runner_runtime.py",
       "test_id": "B603",
       "severity": "LOW",
-      "review": "Local Docker invocation is intentional; fixed executable/argument vector, shell=False, nonce-scoped owned resources only. Trusted operator PATH required. No arbitrary remote command input.",
-      "code_sha256": "5a30b12677392dab7cef41c4398762f7b39817a2e2a59765fe9aaf44c5bd51ba"
+      "review": "Intentional local Docker invocation with argument vector, shell=False, freshly generated owned container name. Trusted operator PATH required. No arbitrary remote command input.",
+      "code_sha256": "fd88e367c59b146ec5d67037815d2f75294d7cea12f70cec5e3550af141b2d45"
     }
   ],
   "high": 0,

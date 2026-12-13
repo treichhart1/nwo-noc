@@ -33,6 +33,7 @@ def main():
                 progress.enter(phase_name)
                 result=fn(*args,**kwargs)
                 progress.complete(phase_name)
+                if phase_name=='migrations_metadata':progress.enter('fixture_inventory')
                 return result
             return wrapped
         hooks.enter_context(patch.object(benchmark.Base.metadata,'create_all',phase('migrations_metadata',benchmark.Base.metadata.create_all)))
@@ -131,12 +132,15 @@ def main():
         row['storage_transaction_events']={'events':events,'overflow':bool(overflow),
             'scope':'Bounded in-memory UTC/monotonic events. No SQL, parameters, payloads or credentials. Inclusive concurrent durations must not be summed as wall time.'}
         if progress:progress.enter('evidence_serialization')
-        print(json.dumps(row),flush=True)
+        if progress:progress.write(row)
+        else:print(json.dumps(row),flush=True)
         if progress:progress.complete('evidence_serialization')
         if overflow:raise RuntimeError('Storage timing events incomplete; all retained events preserved')
     except BaseException as error:
-        print(json.dumps({'storage_incomplete':True,'failure_type':type(error).__name__,
-                          'storage_transaction_events':{'events':events,'overflow':bool(overflow)}}),flush=True)
+        incomplete={'storage_incomplete':True,'failure_type':type(error).__name__,
+                    'storage_transaction_events':{'events':events,'overflow':bool(overflow)}}
+        if progress:progress.write(incomplete)
+        else:print(json.dumps(incomplete),flush=True)
         raise
     finally:
         # The benchmark restores its own wrappers first; restore actual originals.
