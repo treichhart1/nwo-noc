@@ -12,10 +12,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"host"))
 from lab import audit_json
 
-VERSION = 'noc-140a-unqualified'
+VERSION = 'noc-140f-unqualified'
 BASELINE = 'b01514ff4a119005a1967dc710d8dc83e3c9a96c'
 REQUIRED = ('install.sh','upgrade.sh','verify.sh','scripts/host/lab.py','scripts/host/preflight.py',
-            'scripts/host/manager.py','deploy/compose.isolated.yml','deploy/image-lock.json')
+            'scripts/host/manager.py','deploy/compose.isolated.yml','deploy/image-lock.json',
+            'scripts/release/package_install.sh','scripts/release/bootstrap-ubuntu.sh')
 
 
 def git(root, *args):
@@ -106,12 +107,25 @@ def assemble(root, evidence, output, *, qualification=None):
     bundle=output/'source.bundle'
     git(root,'-c','pack.threads=1','bundle','create',str(bundle),'HEAD')
     files['source.bundle']=bundle.read_bytes();bundle.unlink()
+    files['install.sh']=(root/'scripts/release/package_install.sh').read_bytes()
+    files['bootstrap-ubuntu.sh']=(root/'scripts/release/bootstrap-ubuntu.sh').read_bytes()
     files['CANDIDATE.json']=(json.dumps(manifest,indent=2,sort_keys=True)+'\n').encode()
     files['START-HERE.md']=f'''# {version} — controlled test only
 
 Source: {commit}\nTree: {tree}\nProduction authorization: NO.
 
 Verify the independently reviewed outer SHA256 first, extract without root, then:
+
+After review and separate isolated-lab authorization, the archive supports one
+interactive installation command. It verifies this inventory and exact bundled
+source, preserves existing installations/evidence, and delegates to the existing
+guided installer with separate preparation/install approvals:
+
+```sh
+sudo bash install.sh
+```
+
+This never selects production mode. For read-only inspection before that command:
 
 ```sh
 sha256sum -c CONTENTS.sha256

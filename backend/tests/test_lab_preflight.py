@@ -123,7 +123,7 @@ def test_nginx_security_patch_keeps_immutable_same_series_sources():
     assert 'ssl_early_data on' not in (ROOT/'frontend/nginx-main.conf').read_text()
 
 
-@pytest.mark.parametrize('field,value',[('compose','2.40.3+ds1-0ubuntu1~24.04.1'),('compose','v2.40.3+ds1-0ubuntu1~24.04.1'),('docker','28.2.2-0ubuntu1~24.04.1')])
+@pytest.mark.parametrize('field,value',[('compose','5.8.1'),('compose','v5.8.1'),('compose','2.40.3+ds1-0ubuntu1~24.04.1'),('compose','v2.40.3+ds1-0ubuntu1~24.04.1'),('docker','28.2.2-0ubuntu1~24.04.1')])
 def test_supported_distribution_build_versions(monkeypatch,field,value):
     rows,_=report(monkeypatch,**{field:value})
     assert rows[field]['status']=='PASS'

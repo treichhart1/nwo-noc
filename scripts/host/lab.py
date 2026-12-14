@@ -11,6 +11,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / 'scripts/host'))
@@ -144,9 +145,20 @@ def dependencies():
 
 def run(argv, work, label, *, stdout=None):
     # No secrets in argv; scanner/build output remains in private work, never echoed.
+    started=time.monotonic();status='FAILED'
+    print(json.dumps({'lab_step':label,'status':'STARTED'}),flush=True)
     with (work / (label + '.log')).open('xb') as log:
         os.chmod(log.name, 0o600)
-        p = subprocess.run([str(x) for x in argv], cwd=SOURCE, stdout=stdout or log, stderr=log, timeout=1800, env=environment())
+        try:
+            p = subprocess.run([str(x) for x in argv], cwd=SOURCE, stdout=stdout or log, stderr=log, timeout=1800, env=environment())
+            status='PASS' if p.returncode==0 else 'FAILED'
+        except subprocess.TimeoutExpired:
+            status='TIMEOUT'
+            raise Reject('Lab step timed out: '+label+'; inspect protected '+str(work/(label+'.log'))) from None
+        finally:
+            result={'lab_step':label,'status':status,'elapsed_seconds':round(time.monotonic()-started,6),'log':label+'.log'}
+            write(work/(label+'.status.json'),result)
+            print(json.dumps(result),flush=True)
     if p.returncode:
         raise Reject('Lab step failed: ' + label + '; protected evidence retained; no cleanup performed')
 
@@ -262,9 +274,7 @@ def validate_evidence(work, commit, tree, *, inspect=True):
     return data
 
 
-def install(args, a):
-    existing_install(); dependencies()
-    report = preflight.collect()
+def require_install_preflight(report):
     required = {'os','architecture','cpu_abi','cpu_capacity','memory','disk_capacity','filesystem','docker','compose','systemd','network','time_sync','ports','existing_installation'}
     statuses = {r['check']:r['status'] for r in report['checks']}
     blocked = sorted(k for k in required if statuses.get(k) != 'PASS')
@@ -274,6 +284,11 @@ def install(args, a):
         raise Reject('Host preflight failed or required check unavailable: '+detail+'; run read-only preflight for details')
     if next((r['status'] for r in report['checks'] if r['check']=='firewall'),None) != 'WARNING':
         raise Reject('Active local UFW observation plus independent firewall review required')
+
+
+def install(args, a):
+    existing_install(); dependencies()
+    require_install_preflight(preflight.collect())
     work = protected_work(args.work)
     data = validate_evidence(work, args.commit, args.tree)
     # The reviewed source defines the expected migration; installer independently

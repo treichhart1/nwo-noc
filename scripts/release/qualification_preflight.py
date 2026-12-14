@@ -9,6 +9,7 @@ from datetime import datetime,timezone,timedelta
 import hashlib,json,os,re,shutil,stat,subprocess,uuid
 from pathlib import Path
 from qualified_environment import read_host,require_host
+from runtime_versions import parse_version,supported_compose
 
 IMAGE=re.compile(r'sha256:[0-9a-f]{64}')
 MIN_FREE=80*1024**3
@@ -87,9 +88,10 @@ def preflight(path,evidence,phase,*,probe=False):
         info=json.loads(call(['docker','info','--format','{{json .}}']))
         if info.get('Driver') not in ('overlay2','overlayfs'):raise ValueError('Supported overlay2/overlayfs image storage required; measured volumes must still beext4')
         engine=call(['docker','version','--format','{{.Server.Version}}']);compose=call(['docker','compose','version','--short']).lstrip('v')
-        if int(engine.split('.')[0])<28 or tuple(int(x) for x in compose.split('.')[:2])<(2,24):raise ValueError('Docker>=28 andCompose>=2.24 required')
+        version=parse_version(engine)
+        if not version or version[0]<28 or not supported_compose(parse_version(compose)):raise ValueError('Docker>=28 and supported Compose2>=2.24 or5.8.1 required')
         return {'docker':engine,'compose':compose}
-    check('runtime_versions',versions,'Install supported DockerEngine>=28 andComposev2>=2.24 using verified official packages.')
+    check('runtime_versions',versions,'Preserve existing compatible Docker>=28 and Compose2>=2.24 or verified5.8.1; unknown versions require review.')
     def storage():
         e=Path(evidence).resolve(strict=True)
         if not e.is_dir() or not os.access(e,os.W_OK) or stat.S_IMODE(e.stat().st_mode)&0o077:raise ValueError('Private writable0700evidence directory required')

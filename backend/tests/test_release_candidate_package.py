@@ -45,6 +45,9 @@ def test_reproducible_package_and_exact_history_restore(fixture):
     assert archive.read_bytes()==(folder/'b'/archive.name).read_bytes()
     with tarfile.open(archive) as tar:
         prefix='nwo-noc-'+pkg.VERSION+'/'
+        assert tar.extractfile(prefix+'install.sh').read()==(root/'scripts/release/package_install.sh').read_bytes()
+        assert tar.extractfile(prefix+'bootstrap-ubuntu.sh').read()==(root/'scripts/release/bootstrap-ubuntu.sh').read_bytes()
+        assert b'sudo bash install.sh' in tar.extractfile(prefix+'START-HERE.md').read()
         for line in tar.extractfile(prefix+'CONTENTS.sha256').read().decode().splitlines():
             digest,name=line.split('  ');assert hashlib.sha256(tar.extractfile(prefix+name).read()).hexdigest()==digest
         bundle=folder/'source.bundle';bundle.write_bytes(tar.extractfile(prefix+'source.bundle').read())
@@ -53,6 +56,14 @@ def test_reproducible_package_and_exact_history_restore(fixture):
     git(clone,'checkout','--detach',a['commit'])
     assert git(clone,'rev-parse','HEAD^{tree}')==a['tree'] and not git(clone,'status','--porcelain')
     assert not a['production_authorized'] and not a['images_included']
+
+
+def test_real_package_launcher_is_syntax_valid_and_refuses_noninteractive_use(tmp_path):
+    root=Path(__file__).resolve().parents[2]
+    launcher=root/'scripts/release/package_install.sh'
+    subprocess.run(['bash','-n',str(launcher)],check=True)
+    result=subprocess.run(['bash',str(launcher)],stdin=subprocess.DEVNULL,capture_output=True,text=True)
+    assert result.returncode==2 and 'interactive terminal' in result.stderr
 
 
 @pytest.mark.parametrize('defect',['dirty','missing-spdx','altered-spdx','mismatched-source','high','symlink','missing-installer'])

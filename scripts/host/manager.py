@@ -51,8 +51,27 @@ from policy import (
 )
 
 SOURCE = Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(SOURCE/'scripts/release'))
+from runtime_versions import parse_version, supported_compose
 DOCKER = ["docker", "--host=unix:///var/run/docker.sock"]
 SERVICES = ["frontend", "planning-worker", "worker", "backend"]
+OPTIONAL_WORKERS = ("fiber-sync-worker", "libreqos-worker")
+
+
+def retain_command_stderr(directory, raw):
+    """Private diagnostic bytes only; never echo command arguments/env/stderr."""
+    if not directory or not raw:return None
+    root=Path(directory)
+    try:
+        st=root.lstat()
+        if root.is_symlink() or not stat.S_ISDIR(st.st_mode) or st.st_uid!=os.geteuid() or stat.S_IMODE(st.st_mode)!=0o700:
+            return None
+        path=root/('command-failure-'+uuid4().hex+'.stderr')
+        fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        with os.fdopen(fd,'wb') as stream:
+            stream.write(raw.encode() if isinstance(raw,str) else raw);stream.flush();os.fsync(stream.fileno())
+        return path
+    except OSError:return None
 
 
 def run(
@@ -64,24 +83,25 @@ def run(
     timeout=1800,
     label="Command",
     check=True,
+    failure_directory=None,
 ):
     environment = {
         k: v for k, v in os.environ.items() if not k.startswith(("DOCKER_", "COMPOSE_"))
     }
     if argv and argv[0] == "apt-get":
         environment.update(DEBIAN_FRONTEND="noninteractive", NEEDRESTART_MODE="l")
-    result = subprocess.run(
-        argv,
-        input=data,
-        stdin=input_file,
-        stdout=output or subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        timeout=timeout,
-        env=environment,
-    )
+    try:
+        result = subprocess.run(
+            argv,input=data,stdin=input_file,stdout=output or subprocess.PIPE,
+            stderr=subprocess.PIPE,timeout=timeout,env=environment,
+        )
+    except subprocess.TimeoutExpired as error:
+        evidence=retain_command_stderr(failure_directory,error.stderr)
+        raise Reject(f'{label} timed out; state retained; private stderr: {evidence or "unavailable"}') from None
     if check and result.returncode:
+        evidence=retain_command_stderr(failure_directory,result.stderr)
         raise Reject(
-            f"{label} failed (exit {result.returncode}); state preserved; inspect protected service logs"
+            f"{label} failed (exit {result.returncode}); state preserved; private stderr: {evidence or 'unavailable'}; inspect protected service logs"
         )
     return result
 
@@ -274,11 +294,10 @@ class Host:
             .strip()
             .lstrip("v")
         )
-        if int(version.split(".")[0]) < 24 or tuple(
-            int(v) for v in compose.split(".")[:2]
-        ) < (2, 24):
+        engine_version=parse_version(version)
+        if not engine_version or engine_version[0]<24 or not supported_compose(parse_version(compose)):
             raise Reject(
-                "Docker>=24 and Compose>=2.24 required; existing installation left unchanged"
+                "Docker>=24 and supported Compose2>=2.24 or5.8.1 required; existing installation left unchanged"
             )
 
     def image(self, ref):
@@ -816,6 +835,7 @@ class Host:
                 for v in args
                 if v in ("backend", "worker", "frontend", "migrate", "db", "redis")
             ),
+            failure_directory=self.logs,
             **kwargs,
         )
 
@@ -998,9 +1018,19 @@ class Host:
             "frontend",
             "planning-worker",
         )
+        # Resume only workers observed running before this process quiesced them.
+        # Never enable a disabled integration as a side effect of backup/upgrade.
+        optional = getattr(self, "_quiesced_optional", ())
+        if optional:
+            self.compose(release, state, "up", "-d", "--wait", "--wait-timeout", "180", *optional)
+            self._quiesced_optional = ()
 
     def stop_apps(self, release, state):
-        self.compose(release, state, "stop", *SERVICES)
+        active = self.compose(release, state, "ps", "--services", "--status", "running").stdout
+        if isinstance(active, bytes):
+            active = active.decode()
+        self._quiesced_optional = tuple(name for name in OPTIONAL_WORKERS if name in active.splitlines())
+        self.compose(release, state, "stop", *SERVICES, *self._quiesced_optional)
 
     def install(self):
         self.environment()
@@ -1766,14 +1796,11 @@ def main():
         else:
             if args.rehearsal:
                 host.stop_ingress()
+            host.stop_apps(release, state)
             host.compose(
                 release,
                 state,
                 "stop",
-                "frontend",
-                "planning-worker",
-                "worker",
-                "backend",
                 "redis",
                 "db",
             )

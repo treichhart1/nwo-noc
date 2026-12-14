@@ -182,3 +182,17 @@ def test_install_approval_tracks_reviewed_source_migration(tmp_path, monkeypatch
     expected = lab.migration_inventory()[-1]['revision']
     assert json.loads((tmp_path/'approval.json').read_text())['migration_head'] == expected
     assert json.loads(capsys.readouterr().out)['migration'] == expected+' verified by installer'
+
+
+def test_lab_step_progress_and_timeout_evidence_are_private(tmp_path,monkeypatch,capsys):
+    import subprocess
+    def failed(*args,**kwargs):
+        kwargs['stderr'].write(b'private synthetic diagnostic');kwargs['stderr'].flush()
+        raise subprocess.TimeoutExpired(['fixed'],1800)
+    monkeypatch.setattr(lab.subprocess,'run',failed)
+    with pytest.raises(lab.Reject,match='timed out: build-test'):lab.run(['fixed'],tmp_path,'build-test')
+    output=capsys.readouterr().out
+    assert 'STARTED' in output and 'TIMEOUT' in output and 'private synthetic diagnostic' not in output
+    assert (tmp_path/'build-test.log').read_bytes()==b'private synthetic diagnostic'
+    assert (tmp_path/'build-test.log').stat().st_mode&0o777==0o600
+    assert json.loads((tmp_path/'build-test.status.json').read_text())['status']=='TIMEOUT'

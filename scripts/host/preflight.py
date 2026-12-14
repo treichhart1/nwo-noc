@@ -14,6 +14,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from policy import Reject, require_cpu_features
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'release'))
+from runtime_versions import parse_version as version, supported_compose
 
 GIB = 1024 ** 3
 STATUSES = frozenset({'PASS', 'WARNING', 'FAIL', 'NOT VERIFIED'})
@@ -60,11 +62,6 @@ def read(path):
         return Path(path).read_text()[:262144]
     except (OSError, UnicodeError):
         return ''
-
-
-def version(text):
-    m = re.fullmatch(r'v?(\d+)\.(\d+)(?:\.(\d+))?(?:[-+][A-Za-z0-9][A-Za-z0-9.+~:-]*)?', text or '')
-    return tuple(int(v or 0) for v in m.groups()) if m else None
 
 
 def memory(text):
@@ -154,7 +151,7 @@ def collect(*, disk_path='/', dns_name=None, port=18090, run=command, reader=rea
     docker = version(run(['docker', '--host=unix:///var/run/docker.sock', 'version', '--format', '{{.Server.Version}}']))
     compose = version(run(['docker', 'compose', 'version', '--short']))
     add('docker', 'PASS' if docker and docker >= (24, 0, 0) else 'FAIL', 'Local daemon >=24 required; inaccessible/missing/invalid version fails; no remote DOCKER_HOST used')
-    add('compose', 'PASS' if compose and compose >= (2, 24, 0) and compose[0] == 2 else 'FAIL', 'Compose v2 >=2.24 required; incompatible/unknown major rejected')
+    add('compose', 'PASS' if supported_compose(compose) else 'FAIL', 'Compose2 >=2.24 or verified5.8.1 required; other majors/untested5 versions rejected')
     add('systemd', 'PASS' if Path('/run/systemd/system').is_dir() else 'FAIL', 'Active systemd host required for full installer; container is not VM acceptance')
     net = run(['ip', '-json', 'address', 'show'])
     try:

@@ -205,7 +205,7 @@ def test_premature_or_unsafe_rc2_rejected(defect):
 def test_unqualified_package_cannot_be_mislabeled_rc2():
     from test_release_candidate_package import pkg
 
-    assert pkg.VERSION == "noc-140a-unqualified"
+    assert pkg.VERSION == "noc-140f-unqualified"
 
 
 def test_package_never_accepts_failed_ci_qualification(fixture):
