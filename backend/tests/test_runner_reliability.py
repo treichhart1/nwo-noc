@@ -57,6 +57,59 @@ def fake_run(args,**kwargs):
     return subprocess.CompletedProcess(args,0,'{}','')
 
 
+def test_phase_budget_retains_preparation_and_original_execution_limits(tmp_path,monkeypatch):
+    now=[100.0];monkeypatch.setattr(runtime.time,'monotonic',lambda:now[0])
+    path=tmp_path/'progress';path.write_text('')
+    budget=runtime.PhaseBudget(100,1800,1800)
+    now[0]=1788
+    assert budget.remaining()==112
+    event={'runner_progress':True,'event':'phase_start','phase':'monitoring_round','round':1,'monotonic_ns':1788000000000}
+    path.write_text(json.dumps(event)+'\n');budget.observe(path)
+    assert budget.remaining()==1800
+    now[0]=1900
+    with path.open('a') as stream:stream.write(json.dumps(dict(event,round=4,monotonic_ns=1900000000000))+'\n')
+    budget.observe(path)
+    assert budget.remaining()==1688 # Repeated phase events cannot extend the deadline.
+    assert budget.timeout==1800 and budget.preparation_timeout==1800
+
+
+def test_phase_budget_late_marker_cannot_revive_expired_preparation(tmp_path,monkeypatch):
+    monkeypatch.setattr(runtime.time,'monotonic',lambda:2000.)
+    path=tmp_path/'progress';path.write_text(json.dumps({'runner_progress':True,'event':'phase_start','phase':'monitoring_round','round':1,'monotonic_ns':1999000000000})+'\n')
+    budget=runtime.PhaseBudget(100,1800,1800);budget.observe(path)
+    assert budget.monitoring_started is None and budget.remaining()<0
+
+
+def test_phase_budget_waits_for_complete_line_and_skips_large_record(tmp_path,monkeypatch):
+    monkeypatch.setattr(runtime.time,'monotonic',lambda:150.)
+    event=json.dumps({'runner_progress':True,'event':'phase_start','phase':'monitoring_round','round':1,'monotonic_ns':140000000000})
+    path=tmp_path/'progress';path.write_text('x'*300000+'\n'+event[:20])
+    budget=runtime.PhaseBudget(100,1800,1800);budget.observe(path)
+    assert budget.monitoring_started is None
+    with path.open('a') as stream:stream.write(event[20:]+'\n')
+    budget.observe(path);assert budget.monitoring_started==140
+
+
+def test_progress_tail_ignores_nonobject_json(tmp_path):
+    path=tmp_path/'log';path.write_text('{"runner_progress":true,"round":1}\n[]\nnull\n7\n')
+    assert runtime.last_progress(path)['round']==1
+
+
+def test_attach_parser_failure_still_stops_and_retains_diagnostics(tmp_path,monkeypatch):
+    real=subprocess.Popen
+    monkeypatch.setattr(runtime.subprocess,'Popen',lambda args,**kwargs:real([sys.executable,'-c','import time;time.sleep(10)'],**kwargs))
+    monkeypatch.setattr(runtime.PhaseBudget,'observe',lambda *a:(_ for _ in ()).throw(ValueError('bad phase')))
+    stopped=[]
+    def run(args,**kwargs):
+        if args[:2]==['docker','stop']:stopped.append(args[-1])
+        return fake_run(args,**kwargs)
+    out=tmp_path/'trial.json'
+    with pytest.raises(ValueError):runtime.attach('owned',out,timeout=1,preparation_timeout=1,run=run)
+    summary=json.loads(out.with_suffix('.attach.json').read_text())
+    assert summary['interruption_type']=='ValueError' and stopped==['owned']
+    assert not summary['qualification_passed']
+
+
 def test_attach_timeout_retains_phase_and_private_evidence(tmp_path,monkeypatch):
     real=subprocess.Popen
     code="import json,time;print(json.dumps({'runner_progress':True,'phase':'historical_seeding','round':0,'last_completed_round':0}),flush=True);print('private-stderr',file=__import__('sys').stderr,flush=True);time.sleep(10)"

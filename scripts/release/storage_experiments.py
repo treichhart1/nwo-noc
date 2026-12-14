@@ -122,13 +122,16 @@ def run(args):
     commands=[{'trial':i+1,'profile':p,'settings':STORAGE_PROFILES[p]} for i,p in enumerate(ORDER)]
     protocol={'order':commands,'mode':'full combined60real-clock rounds' if args.combined_customers else 'monitor-only6round diagnostic',
               'customer_profile':args.combined_customers,'rounds_per_trial':60 if args.combined_customers else 6,
-              'retained_history_per_device':1000,'minimum_lease_hours':20 if args.combined_customers else 5}
+              'retained_history_per_device':1000,'minimum_lease_hours':20 if args.combined_customers else 9}
     if not args.execute:
         print(json.dumps({'status':'PLAN ONLY',**protocol,'host_changes':False,'qualification':False},indent=2));return
     if not args.inputs:
         raise ValueError('Existing reviewed qualification inputs required')
     from qualification_preflight import inputs
     data=inputs(args.inputs,phase='storage-controls' if args.combined_customers else 'matched')
+    expiry=datetime.fromisoformat(data['lease_expires_at'].replace('Z','+00:00'))
+    if expiry-datetime.now(timezone.utc)<timedelta(hours=protocol['minimum_lease_hours']):
+        raise ValueError('Complete predetermined protocol reservation required before any storage trial')
     if args.combined_customers is not None and data['customer_profile']!=args.combined_customers:
         raise ValueError('Combined capacity differs from independently reviewed inputs')
     from qualified_environment import read_host,require_host
@@ -161,7 +164,7 @@ def run(args):
         for trial in commands:
             clean()
             expires=datetime.fromisoformat(data['lease_expires_at'].replace('Z','+00:00'))
-            if expires-datetime.now(timezone.utc)<timedelta(minutes=125 if args.combined_customers else 35):
+            if expires-datetime.now(timezone.utc)<timedelta(minutes=125 if args.combined_customers else 65):
                 raise ValueError('Insufficient reserved time for a bounded trial and evidence; partial results retained')
             report=measure(*identities,args.output/('trial-'+str(trial['trial'])+'-'+trial['profile']+'.json'),storage_profile=trial['profile'],storage_customers=args.combined_customers)
             require_storage(report)

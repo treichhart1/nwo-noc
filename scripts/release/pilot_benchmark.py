@@ -284,7 +284,8 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                     storage_sampler=Sampler(database);storage_sampler.start()
                 if storage_profile:
                     from runner_runtime import attach
-                    result=attach(prefix+'-poller',output,timeout=7200 if storage_customers else 1800,run=command)
+                    result=attach(prefix+'-poller',output,timeout=7200 if storage_customers else 1800,run=command,
+                                  **({} if storage_customers else {'preparation_timeout':1800}))
                 else:
                     result=command(['docker','start','--attach',prefix+'-poller'],check=False,timeout=27000)
                 if storage_profile:
