@@ -28,4 +28,6 @@ The JSON register is authoritative for root cause, affected components, correcti
 
 | F022 | HIGH | qualification image identity | AWAITING_CI_VERIFICATION | Independent VM download mismatched pinned digest; dated reference retains the old checksum and adds actual download diagnostics. |
 
+| F023 | CRITICAL | installation package | CORRECTED_LOCAL | HEAD-only bundle omitted the non-ancestor PR86 commit required by the actual installer audit; corrected named audit history passes the differential. |
+
 See [ROOT-CAUSE.md](ROOT-CAUSE.md), [PHASE-BUDGETS.md](PHASE-BUDGETS.md) and the final PR155 ledger. Nonproduction installation testing is assessed separately from production and long-duration qualification.

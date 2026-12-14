@@ -408,6 +408,26 @@
       "resolution_evidence": [
         "1083job151996227935 full failure log retained. Cloud Canonical access blocked Tunnel403; requested domain grant confirmation did not complete, no settings changed. No archive download or recovery pass claimed locally."
       ]
+    },
+    {
+      "id": "F023",
+      "severity": "CRITICAL",
+      "kind": "installation package",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "HEAD-only source bundle omitted required non-ancestor PR86 original34e54e2; Host.approved runs integration_manifest and rejects that otherwise clean exact candidate before installation.",
+      "affected_components": [
+        "scripts/release/package_candidate.py",
+        "source.bundle",
+        "scripts/host/manager.py source audit"
+      ],
+      "required_correction": "Retain exact candidate plus the one explicitly required audit original in a self-contained bundle with stable named refs; use private temporary bare object references without editing source refs or importing alternative branch contents.",
+      "regression_tests": [
+        "test_release_candidate_package.py",
+        "Actual original/corrected bundle clone and integration_manifest differential"
+      ],
+      "resolution_evidence": [
+        "Actual HEAD-only clone fails required audit; corrected clone passes with identical candidate tree and no source refs changed.15package tests pass; exact installer static gate45reviewed/0unreviewed/0HIGH. Final exact-head CI still required."
+      ]
     }
   ]
 }

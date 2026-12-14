@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import tarfile
 import sys
+import tempfile
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"host"))
 from lab import audit_json
@@ -16,11 +17,37 @@ VERSION = 'noc-140f-unqualified'
 BASELINE = 'b01514ff4a119005a1967dc710d8dc83e3c9a96c'
 REQUIRED = ('install.sh','upgrade.sh','verify.sh','scripts/host/lab.py','scripts/host/preflight.py',
             'scripts/host/manager.py','deploy/compose.isolated.yml','deploy/image-lock.json',
-            'scripts/release/package_install.sh','scripts/release/bootstrap-ubuntu.sh')
+            'scripts/release/package_install.sh','scripts/release/bootstrap-ubuntu.sh',
+            'docs/audits/NOC-110-pr-snapshot.json')
 
 
 def git(root, *args):
     return subprocess.check_output(['/usr/bin/git','-c',f'safe.directory={root}','-c','protocol.allow=never','-C',str(root),*args], timeout=180)
+
+
+def source_bundle(root, target, originals):
+    """Only candidate plus explicitly required audit objects; no source ref edits."""
+    candidate=git(root,'rev-parse','HEAD').decode().strip()
+    for commit in originals:
+        if len(commit)!=40 or any(c not in '0123456789abcdef' for c in commit):
+            raise ValueError('Exact reviewed audit commit required')
+        git(root,'cat-file','-e',commit+'^{commit}')
+    objects=git(root,'rev-parse','--path-format=absolute','--git-path','objects').decode().strip()
+    if '\n' in objects:raise ValueError('Unsupported Git object-directory path')
+    # Local read-only alternates are used only while generating the self-contained
+    # bundle. It advertises named heads so clones retain the audit objects across
+    # later GC; neither source refs nor candidate ancestry are changed.
+    with tempfile.TemporaryDirectory(prefix='noc-reviewed-history-',dir=target.parent) as temp:
+        bare=Path(temp)/'repo.git'
+        git(root,'init','--bare','--quiet',str(bare))
+        (bare/'objects/info/alternates').write_text(objects+'\n')
+        selected=['refs/heads/noc-reviewed-candidate']
+        git(root,'--git-dir='+str(bare),'update-ref',selected[0],candidate)
+        git(root,'--git-dir='+str(bare),'symbolic-ref','HEAD',selected[0])
+        for number,commit in enumerate(originals,1):
+            ref='refs/heads/noc-required-audit-'+str(number)
+            git(root,'--git-dir='+str(bare),'update-ref',ref,commit);selected.append(ref)
+        git(root,'--git-dir='+str(bare),'-c','pack.threads=1','bundle','create',str(target),'HEAD',*selected)
 
 
 def evidence_files(folder, commit, tree, *, required_images=frozenset()):
@@ -102,10 +129,15 @@ def assemble(root, evidence, output, *, qualification=None):
               'sboms':sboms,'images_included':False,
               'requirements':'Operator authorizes isolated lab separately; existing guided preparation builds and audits images. CI identities are evidence, not pullable approved registry releases. Production signatures/approvals remain mandatory.',
               'git_version':git(root,'--version').decode().strip()}
-    # Includes full reachable ancestry, so existing source/upgrade checks still work.
+    # The required integration audit compares PR86's non-ancestor original with
+    # its reviewed replay. HEAD ancestry alone cannot supply that object.
+    snapshot=json.loads((root/'docs/audits/NOC-110-pr-snapshot.json').read_text())
+    originals=[p['sha'] for p in snapshot['pull_requests'] if p['number']==86]
+    if len(originals)!=1:raise ValueError('Exactly one reviewed PR86 audit reference required')
+    manifest['required_audit_commits']=originals
     output.mkdir(parents=True,mode=0o700)
     bundle=output/'source.bundle'
-    git(root,'-c','pack.threads=1','bundle','create',str(bundle),'HEAD')
+    source_bundle(root,bundle,originals)
     files['source.bundle']=bundle.read_bytes();bundle.unlink()
     files['install.sh']=(root/'scripts/release/package_install.sh').read_bytes()
     files['bootstrap-ubuntu.sh']=(root/'scripts/release/bootstrap-ubuntu.sh').read_bytes()
@@ -137,7 +169,7 @@ python3 scripts/host/preflight.py --json
 python3 scripts/host/lab.py plan --commit {commit} --tree {tree}
 ```
 
-Read docs/release/NOC-140A/INSTALLATION-NOTES.md and the existing handbook before any separately authorized future preparation/installation. Unqualified artifacts are review-only. No automatic host changes. This package contains source/history, templates, migration history, complete supplied SBOM/scan evidence and utilities; images are not shipped or approved. Legal, vendor-native risks, VPN/MFA, production signing, hardware/provider and physical off-site recovery acceptance remain open. Checksums are integrity, not authentication or production approval. No production signing keys exist in this package.
+Read docs/release/NOC-140F/INSTALLATION.md and the existing handbook before any separately authorized future preparation/installation. The bundle retains only the candidate and explicitly required non-ancestor integration audit history, without merging alternative branches. Unqualified artifacts are review-only. No automatic host changes. This package contains source/history, templates, migration history, complete supplied SBOM/scan evidence and utilities; images are not shipped or approved. Legal, vendor-native risks, VPN/MFA, production signing, hardware/provider and physical off-site recovery acceptance remain open. Checksums are integrity, not authentication or production approval. No production signing keys exist in this package.
 '''.encode()
     files['CONTENTS.sha256']=''.join(hashlib.sha256(raw).hexdigest()+'  '+name+'\n' for name,raw in sorted(files.items())).encode()
     archive=output/manifest['archive']
