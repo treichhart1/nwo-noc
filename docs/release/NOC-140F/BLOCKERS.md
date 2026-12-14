@@ -26,4 +26,6 @@ The JSON register is authoritative for root cause, affected components, correcti
 
 | F020 | HIGH | software | CORRECTED_LOCAL | Legacy restore allowed force-overwrite of a nonempty database and suggested destructive volume deletion. |
 
+| F021 | MEDIUM | static review inventory | CORRECTED_LOCAL | Changed subprocess fingerprints were not reviewed before first push; exact strict gate now passes locally without suppression. |
+
 See [ROOT-CAUSE.md](ROOT-CAUSE.md), [PHASE-BUDGETS.md](PHASE-BUDGETS.md) and the final PR155 ledger. Nonproduction installation testing is assessed separately from production and long-duration qualification.

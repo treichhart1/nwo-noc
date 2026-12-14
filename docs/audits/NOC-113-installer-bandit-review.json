@@ -58,13 +58,6 @@
       "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
     },
     {
-      "fingerprint": "fd01943218be3aa36326a40a09fea434be9953947faf6f202ca5b53f7e03b650",
-      "path": "scripts/host/lab.py",
-      "test_id": "B603",
-      "severity": "LOW",
-      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
-    },
-    {
       "fingerprint": "39bd9dd0cdc654107aedb2fa63ffef9b42b2b2b4af61a85cbd4f09027f0c0643",
       "path": "scripts/host/lab.py",
       "test_id": "B108",
@@ -98,13 +91,6 @@
       "test_id": "B404",
       "severity": "LOW",
       "justification": "Subprocess module is required for fixed privileged packaging commands; no shell invocation."
-    },
-    {
-      "fingerprint": "7899a4763abf66252b5cd648217ec28d60fc3e4211908a2459e92a1d8fce9b81",
-      "path": "scripts/host/manager.py",
-      "test_id": "B603",
-      "severity": "LOW",
-      "justification": "Arguments are fixed packaging command structure or approved root-owned image/source/paths; no shell, credentials stay in private files/stdin; error text is sanitized; bounded timeout. The rehearsal-only ingress child uses a protected exact source path and no Docker privileges."
     },
     {
       "fingerprint": "ddb8df2dc80a5d7a4a6aa9bc4eb6bbb47ad45c5a7ff4bb201d39e783eaa97f00",
@@ -301,6 +287,34 @@
       "test_id": "B603",
       "severity": "LOW",
       "justification": "ReviewedNOC140C source change: fixed Python reconciliation helper, fixed private evidence paths, reviewed phase-controlled command argv, shell=False, now bounded120s. No public input, native provider, credentials, production signing or installation. Missing evidence preflight now returns its BLOCKED report before creating directories; no host change on rejection."
+    },
+    {
+      "fingerprint": "bb956cd4a744821586e8f41f9daf97eee0b6f4fa0ab827624949086419e5bbd1",
+      "path": "scripts/host/guided_install.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "Reviewed NOC140F: import performs no operation; the single bootstrap subprocess uses fixed /bin/bash and reviewed clean-source bootstrap script, shell=False and root-system environment. Root TTY, exact clean source/tree, existing-install refusal and separate ISOLATED LAB authorization precede dependency changes; existing working Docker/Compose are preserved. No credentials in argv. Negative, dependency-reuse and permission tests passed."
+    },
+    {
+      "fingerprint": "280ea48d3a8a7431449e0f327b01e6d70da32c98e3fc7c7747c8c9b3a950d199",
+      "path": "scripts/host/guided_install.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Reviewed NOC140F: import performs no operation; the single bootstrap subprocess uses fixed /bin/bash and reviewed clean-source bootstrap script, shell=False and root-system environment. Root TTY, exact clean source/tree, existing-install refusal and separate ISOLATED LAB authorization precede dependency changes; existing working Docker/Compose are preserved. No credentials in argv. Negative, dependency-reuse and permission tests passed."
+    },
+    {
+      "fingerprint": "419de8ae2bb40268f2fe54b88678ba3df9e3048fafc62a422465cccbcd330251",
+      "path": "scripts/host/lab.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Reviewed NOC140F: fixed-source build/audit/install argv with shell=False, root-system PATH and sanitized local Docker environment. Original1800s step bound unchanged; stdout/stderr remain private0600 work logs, start/final elapsed status added. Source/approval/audit gates retained. Failure/timeout status retention and no-data-deletion tests passed."
+    },
+    {
+      "fingerprint": "4107738a526073f67d0ce4fd18cee39d7fc6fd2241d3932263d86d8830f96402",
+      "path": "scripts/host/manager.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Reviewed NOC140F: existing fixed Docker/git/systemd argv, shell=False and sanitized environment; no interpolation into shell. Original per-operation timeout unchanged. Checked failures/timeouts retain protected stderr only in same-owner0700 directory with exclusive0600 no-follow file, never console arguments/env/raw stderr. Symbolic-directory, secret-output, failure and timeout tests passed."
     }
   ]
 }

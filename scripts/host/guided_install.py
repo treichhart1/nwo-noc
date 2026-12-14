@@ -38,7 +38,7 @@ def main(prompt=None):
             ready=bool(shutil.which('logrotate'))
         except Reject:ready=False
         if ready:print('Existing prerequisites verified; no package installation or service reconfiguration.',flush=True)
-        else:subprocess.run(['bash',str(lab.SOURCE/'scripts/release/bootstrap-ubuntu.sh')],check=True,env=lab.environment())
+        else:subprocess.run(['/bin/bash',str(lab.SOURCE/'scripts/release/bootstrap-ubuntu.sh')],check=True,env=lab.environment())
     common=['--commit',commit,'--tree',tree]
     print('[2/4] Read-only installation plan and readiness checks',flush=True)
     if lab.main(['plan',*common]):return 1
