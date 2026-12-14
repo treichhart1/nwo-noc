@@ -163,7 +163,8 @@ def attach(container, output, *, timeout, run, heartbeat=15, preparation_timeout
                 except subprocess.TimeoutExpired:
                     last_seen=last_progress(stdout) or last_seen
                     ticks+=1
-                    if ticks%4==0 and timeout-(time.monotonic()-started)>5:
+                    resource_remaining=budget.remaining() if budget else timeout-(time.monotonic()-started)
+                    if ticks%4==0 and resource_remaining>5:
                         sample={'at':datetime.now(timezone.utc).isoformat(),'elapsed_seconds':round(time.monotonic()-started,3)}
                         try:
                             result=run(['docker','stats','--no-stream','--format','{{json .}}',container],check=False,timeout=5)

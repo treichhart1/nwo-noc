@@ -866,6 +866,7 @@ jobs:
             echo "**Release status:** not approved for production."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: always()
         with:
           fetch-depth: 0
       - name: Collect actual browser captures from this exact workflow
