@@ -388,6 +388,26 @@
       "resolution_evidence": [
         "Exact installer gate passes45reviewed/0unreviewed/0HIGH locally;93focused tests passed;1082job151991286844 full failure log retained."
       ]
+    },
+    {
+      "id": "F022",
+      "severity": "HIGH",
+      "kind": "qualification fixture identity",
+      "status": "AWAITING_CI_VERIFICATION",
+      "root_cause": "1083 independent VM acceptance stopped before guest boot: downloaded Canonical image did not match pinned digest. Manifest used mutable current URL with fixed20261017digest; actual old downloaded digest/size were not retained, so exact mismatch cause is unproven.",
+      "affected_components": [
+        "deploy/pilot-vm-image.json",
+        "tests/installer/pilot_vms.py"
+      ],
+      "required_correction": "Use dated20261017archive with unchanged reviewed checksum and no fallback; retain actual digest/bytes/duration even on failure. Verify archive availability and matching bytes in CI; fail closed if absent or different.",
+      "regression_tests": [
+        "test_pilot_image_identity.py",
+        "test_pilot_security.py",
+        "Independent Ubuntu VM reboot and second-host recovery"
+      ],
+      "resolution_evidence": [
+        "1083job151996227935 full failure log retained. Cloud Canonical access blocked Tunnel403; requested domain grant confirmation did not complete, no settings changed. No archive download or recovery pass claimed locally."
+      ]
     }
   ]
 }

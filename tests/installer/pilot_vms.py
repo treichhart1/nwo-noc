@@ -33,6 +33,15 @@ def sha(path):
     return h.hexdigest()
 
 
+def image_download_evidence(image, path, elapsed):
+    """Retain download identity even when no guest can be started; no credentials."""
+    path=Path(path)
+    return {'url':image['url'],'expected_sha256':image['sha256'],
+            'observed_sha256':sha(path) if path.is_file() else None,
+            'bytes':path.stat().st_size if path.is_file() else 0,
+            'elapsed_seconds':round(elapsed,6),'guest_started':False}
+
+
 class VM:
     def __init__(self, work, name, port, image, key, cpu_model=CPU_MODEL):
         self.root = work / name; self.root.mkdir(mode=0o700)
@@ -208,8 +217,12 @@ def main():
         report['cpu_model_contract']=model_contract()
         egress=socket.socket();egress.bind(('127.0.0.1',22229));egress.listen(8)
         image=json.loads((ROOT/'deploy/pilot-vm-image.json').read_text())
-        run(['curl','--fail','--location','--proto','=https','--tlsv1.2','--retry','3','--max-time','900','-o',work/'ubuntu.img',image['url']],timeout=1000)
-        if sha(work/'ubuntu.img')!=image['sha256']:raise ValueError('Canonical Ubuntu image digest mismatch; no fallback')
+        image_started=time.monotonic()
+        try:
+            run(['curl','--fail','--location','--proto','=https','--tlsv1.2','--retry','3','--max-time','900','-o',work/'ubuntu.img',image['url']],timeout=1000)
+        finally:
+            report['ubuntu_image_download']=image_download_evidence(image,work/'ubuntu.img',time.monotonic()-image_started)
+        if report['ubuntu_image_download']['observed_sha256']!=image['sha256']:raise ValueError('Canonical Ubuntu image digest mismatch; no fallback')
         report['ubuntu_image']=image;report['guest_resources']={'vcpus':4,'memory_mib':8192,'disk_gib':120}
         report['hypervisor']={'qemu':run(['qemu-system-x86_64','--version']).stdout.decode().splitlines()[0], 'host_cpus':os.cpu_count(), 'host_memory':next(line for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemTotal:'))}
         key=work/'controller-key';run(['ssh-keygen','-q','-t','ed25519','-N','','-f',key])

@@ -23,9 +23,9 @@ The JSON register is authoritative for root cause, affected components, correcti
 | F017 | MEDIUM | unsupported lifecycle | UNSUPPORTED | No automated destructive uninstall/data-wipe contract exists. |
 | F018 | HIGH | security/licensing/operations | OPERATOR_REVIEW_REQUIRED | Vendor-native lower findings, licensing, production signing, registry, real VPN/MFA/TLS, definitions and physical off-site recovery remain outside offline approval. |
 | F019 | MEDIUM | evidence availability | PARTLY_UNRECOVERABLE | Previous operator VM was removed; older raw attempts may be lost. One1078backend job log is unavailable from GitHub BlobNotFound404. |
-
 | F020 | HIGH | software | CORRECTED_LOCAL | Legacy restore allowed force-overwrite of a nonempty database and suggested destructive volume deletion. |
-
 | F021 | MEDIUM | static review inventory | CORRECTED_LOCAL | Changed subprocess fingerprints were not reviewed before first push; exact strict gate now passes locally without suppression. |
+
+| F022 | HIGH | qualification image identity | AWAITING_CI_VERIFICATION | Independent VM download mismatched pinned digest; dated reference retains the old checksum and adds actual download diagnostics. |
 
 See [ROOT-CAUSE.md](ROOT-CAUSE.md), [PHASE-BUDGETS.md](PHASE-BUDGETS.md) and the final PR155 ledger. Nonproduction installation testing is assessed separately from production and long-duration qualification.
