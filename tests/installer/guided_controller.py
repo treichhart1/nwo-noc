@@ -13,6 +13,24 @@ def run(argv, **kw):
     return subprocess.run([str(v) for v in argv], check=True, capture_output=True, timeout=2400, **kw)
 
 
+def failure_flags(text):
+    """Fixed classifications only; never copy raw build logs or credential URLs."""
+    lower=text.lower()
+    patterns={
+        'read_only':('read-only file system',), 'permission_denied':('permission denied',),
+        'noexec':('not executable',), 'invalid_argument':('unrecognized arguments',),
+        'missing_file':('no such file or directory',), 'network':('connectionerror','network is unreachable'),
+        'tls':('certificate_verify_failed','certificate verify failed'), 'docker_build':('failed to solve',),
+        'dependency_vulnerability':('found ',), 'registry_auth':('unauthorized','incorrect username or password','401 unauthorized'),
+        'registry_rate_limit':('toomanyrequests','429 too many','too many failed login attempts'),
+        'dns':('temporary failure resolving','name or service not known'),
+        'disk_full':('no space left on device',), 'package_hash':('hash mismatch','hashes do not match'),
+        'package_missing':('no matching distribution found','unable to locate package'),
+        'apt_signature':('no_pubkey','repository is not signed'),
+    }
+    return {key:any(phrase in lower for phrase in phrases) for key,phrases in patterns.items()}
+
+
 def main():
     if os.geteuid()!=0 or os.environ.get('GITHUB_ACTIONS')!='true' or not os.environ.get('GITHUB_RUN_ID','').isdigit():
         raise RuntimeError('Explicit disposable GitHub controller only')
@@ -37,11 +55,14 @@ def main():
         dest=retained/record.relative_to(prepared);dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(record,dest);dest.chmod(0o644)
     if result.returncode:
-        safe=[line for line in result.stderr.decode(errors='replace').splitlines() if line.startswith(('Guided lab rejected:','Guided lab operation rejected/failed.'))]
+        safe=[line for line in (result.stdout+result.stderr).decode(errors='replace').splitlines() if line.startswith(('Guided lab rejected:','Guided lab operation rejected/failed.'))]
         labels={}
         for log in prepared.glob('*.log'):
             text=log.read_text(errors='replace')
-            labels[log.name]={k:phrase in text for k,phrase in {'read_only':'Read-only file system','permission_denied':'Permission denied','noexec':'not executable','invalid_argument':'unrecognized arguments','missing_file':'No such file or directory','network':'ConnectionError','tls':'CERTIFICATE_VERIFY_FAILED','docker_build':'failed to solve','dependency_vulnerability':'Found '}.items()}
+            labels[log.name]=failure_flags(text)
+        progress=target/'preparation-terminal.json'
+        if progress.exists():
+            shutil.copyfile(progress,retained/'terminal-progress.json')
         # These two fixture containers receive only public lockfiles/cache paths,
         # never broker secrets, host credentials, customer data or private keys.
         # Keep their exact package-audit stderr for evidence; never build/TLS logs.

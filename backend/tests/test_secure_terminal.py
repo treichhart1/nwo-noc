@@ -74,3 +74,11 @@ def test_interrupted_pty_retains_private_progress_and_reaps_child(tmp_path):
     assert report['answered_prompts']==1 and report['failure_type']=='TimeoutError'
     assert report['exit_code']!=0
     assert prefix.with_suffix('.log').stat().st_mode & 0o077 == 0
+
+
+def test_build_failure_classification_never_returns_raw_log():
+    from guided_controller import failure_flags
+    canary='PRIVATE-CREDENTIAL-CANARY'
+    result=failure_flags('failed to solve: 401 Unauthorized: incorrect username or password '+canary)
+    assert result['registry_auth'] and result['docker_build']
+    assert canary not in str(result) and all(type(v) is bool for v in result.values())
