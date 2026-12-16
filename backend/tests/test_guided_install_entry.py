@@ -106,3 +106,26 @@ def test_bootstrap_preserves_existing_docker_packages(tmp_path):
     lines=log.read_text().splitlines();packages=next(l for l in lines if l.startswith('apt-get install'))
     assert 'docker.io' not in packages and 'docker-compose-v2' not in packages
     assert not any(l.startswith('systemctl') for l in lines)
+
+
+@pytest.mark.parametrize('provider,plugin',[('docker-ce-cli','docker-buildx-plugin'),('docker.io','docker-buildx')])
+def test_missing_buildx_installs_only_matching_plugin(tmp_path,provider,plugin):
+    root=Path(__file__).resolve().parents[2];bin=tmp_path/'bin';bin.mkdir();log=tmp_path/'commands'
+    envfile=tmp_path/'bashenv';envfile.write_text('source() { ID=ubuntu; VERSION_ID=24.04; }\n')
+    scripts={
+        'id':'echo 0',
+        'docker':'if [[ $1 = buildx && ! -f "$TEST_PLUGIN_READY" ]]; then exit 1; fi',
+        'dpkg-query':'if [[ ${!#} = "$TEST_PROVIDER" ]]; then echo "install ok installed"; else exit 1; fi',
+        'apt-get':'if [[ $1 = install ]]; then touch "$TEST_PLUGIN_READY"; fi',
+        'systemctl':':','python3':':','age':':','openssl':':',
+    }
+    for name,body in scripts.items():
+        p=bin/name;p.write_text('#!/bin/bash\nprintf "%s\\n" "'+name+' $*" >> "$TEST_LOG"\n'+body+'\n');p.chmod(0o700)
+    import os
+    env=dict(os.environ,PATH=str(bin)+':/usr/bin:/bin',BASH_ENV=str(envfile),TEST_LOG=str(log),
+             TEST_PLUGIN_READY=str(tmp_path/'ready'),TEST_PROVIDER=provider)
+    subprocess.run(['bash',str(root/'scripts/release/bootstrap-ubuntu.sh')],env=env,check=True,capture_output=True)
+    lines=log.read_text().splitlines();packages=next(l for l in lines if l.startswith('apt-get install'))
+    assert plugin in packages
+    assert ' docker.io' not in packages and ' docker-compose-v2' not in packages
+    assert not any(l.startswith('systemctl') for l in lines)

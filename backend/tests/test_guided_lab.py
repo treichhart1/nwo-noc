@@ -153,6 +153,13 @@ def test_auditor_exec_scratch_is_private_build_only():
         assert '/audit-work' not in (ROOT/path).read_text()
 
 
+def test_missing_buildx_rejected_before_expensive_preparation(monkeypatch):
+    monkeypatch.setattr(lab.shutil,'which',lambda _: '/synthetic/bin')
+    monkeypatch.setattr(lab,'output',lambda _: (_ for _ in ()).throw(lab.Reject('missing buildx')))
+    with pytest.raises(lab.Reject,match='Buildx plugin required'):
+        lab.dependencies()
+
+
 def test_preflight_rejection_is_actionable_without_disclosing_details(monkeypatch):
     monkeypatch.setattr(lab,'existing_install',lambda:None)
     monkeypatch.setattr(lab,'dependencies',lambda:None)

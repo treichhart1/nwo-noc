@@ -23,6 +23,17 @@ an actual terminal; getpass warnings become failures rather than echoed-input
 fallback. Missing terminals produce an actionable SSH-terminal instruction.
 Interrupted dialogs retain state/evidence and never grant implicit approval.
 
+The dependency review also found that the source Dockerfiles require BuildKit
+`RUN --mount`, while the minimal Ubuntu bootstrap omitted Buildx under
+`--no-install-recommends` and did not check it. Preparation now rejects a missing
+plugin before builds. Fresh Ubuntu dependencies include docker-buildx; an
+existing packaged engine receives only its matching missing Buildx plugin
+(Ubuntu docker-buildx or Docker CE docker-buildx-plugin). An existing engine is
+not replaced, enabled or restarted to add a plugin. Unknown custom distributions
+fail closed rather than guessing a replacement. Synthetic bootstrap regression
+tests exercise both supported package providers; actual Ubuntu execution still
+must establish complete dependency/build acceptance.
+
 ## Full path under qualification
 
 The existing disposable Ubuntu24.04 independent-VM workflow now:

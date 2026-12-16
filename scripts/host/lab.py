@@ -142,6 +142,10 @@ def dependencies():
         import yaml  # existing installer dependency
     except ImportError:
         raise Reject('Supported python3-yaml required') from None
+    try:
+        output([*DOCKER, 'buildx', 'version'])
+    except Reject:
+        raise Reject('Working Docker Buildx plugin required by the reviewed RUN --mount Dockerfiles; guided Ubuntu prerequisite preparation must complete before image builds') from None
 
 
 def run(argv, work, label, *, stdout=None):
