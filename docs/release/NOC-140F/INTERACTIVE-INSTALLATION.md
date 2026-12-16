@@ -70,3 +70,25 @@ Ubuntu CI environment. Any failed stage keeps installation acceptance pending;
 partial diagnostic evidence is retained. No external operator retry is requested
 until that path succeeds. No performance investigation or threshold change is
 part of this correction. All production NO-GO gates remain.
+
+## Additional acceptance findings
+
+The first corrected-source workflows retained registry authentication failures
+before container initialization/builds, plus a newly reported moderate
+`semver` advisory GHSA-rfgr-cjwv-66j6. The lockfile now selects the supported
+6.3.2 patch with the registry-published integrity value; current local npm audit
+reports zero findings and all three frontend production builds pass. No advisory
+was suppressed and no package security floor was lowered.
+
+The disposable independent-VM job uses a new private, job-local empty Docker
+client configuration for public digest-pinned materials. It preserves existing
+credential stores, original image identities and registry authentication for
+private resources. This is a bounded configuration correction to investigate the
+recorded public-image authentication failures, not a claim their cause is proven.
+The runtime path must be assigned in a step through GITHUB_ENV; using runner.temp
+at job-env evaluation caused a rejected workflow and that failure is retained.
+The corrected workflow was checked with checksum-verified actionlint1.7.11.
+
+A complete current-source installation result is still required. Green local
+tests or an HTTP200 registry token alone do not establish container preparation,
+guest installation, browser login or recovery acceptance.

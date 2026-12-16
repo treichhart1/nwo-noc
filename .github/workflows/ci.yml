@@ -785,10 +785,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     needs: [dependency-security, backend]
-    env:
-      # This disposable job consumes only public digest-pinned build materials.
-      # Isolate its client configuration; never delete/replace inherited credentials.
-      DOCKER_CONFIG: ${{ runner.temp }}/noc-public-image-client
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -796,8 +792,10 @@ jobs:
       - name: Isolate public-image client configuration
         run: |
           umask 077
-          mkdir -m 700 "$DOCKER_CONFIG"
-          printf '{"auths":{}}\n' > "$DOCKER_CONFIG/config.json"
+          NOC_PUBLIC_DOCKER_CONFIG="$RUNNER_TEMP/noc-public-image-client"
+          mkdir -m 700 "$NOC_PUBLIC_DOCKER_CONFIG"
+          printf '{"auths":{}}\n' > "$NOC_PUBLIC_DOCKER_CONFIG/config.json"
+          printf 'DOCKER_CONFIG=%s\n' "$NOC_PUBLIC_DOCKER_CONFIG" >> "$GITHUB_ENV"
       - name: Provision disposable hypervisor tooling only
         run: |
           sudo apt-get -o APT::Update::Error-Mode=any update
@@ -816,7 +814,7 @@ jobs:
         run: python3 tests/installer/cpu_contract.py --execute-qemu
       - name: Prepare audited guided lab bundle before controller privilege drop
         run: |
-          sudo --preserve-env=GITHUB_ACTIONS,GITHUB_RUN_ID python3 tests/installer/guided_controller.py > guided-controller.json
+          sudo --preserve-env=GITHUB_ACTIONS,GITHUB_RUN_ID,DOCKER_CONFIG python3 tests/installer/guided_controller.py > guided-controller.json
           docker tag noc123-lab-backend noc113-backend:base
           docker tag noc123-lab-frontend noc113-frontend:base
           docker tag noc123-lab-postgres noc117-postgres:rc
