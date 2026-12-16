@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 import lab
+import secure_terminal
 from policy import Reject
 
 WORK_ROOT=Path('/root')
@@ -21,6 +22,7 @@ def main(prompt=None):
     if prompt is None:
         if not sys.stdin.isatty():
             raise Reject('Interactive terminal required; explicit reviewed manifest arguments remain supported')
+        secure_terminal.require_terminal()
         prompt=input
     # Read-only guards before packages, work directories, certificates or images.
     lab.existing_install()
@@ -60,6 +62,9 @@ def main(prompt=None):
 
 if __name__=='__main__':
     try:raise SystemExit(main())
+    except (EOFError,KeyboardInterrupt):
+        print('Guided installation interrupted. Existing data and protected preparation evidence retained; no implicit approval or automatic retry.',file=sys.stderr)
+        raise SystemExit(130)
     except (Reject,OSError,ValueError,subprocess.SubprocessError) as error:
         print('Guided installation stopped: '+(str(error) if isinstance(error,Reject) else type(error).__name__)+
               '. Existing data and preparation evidence retained; do not delete volumes to retry.',file=sys.stderr)

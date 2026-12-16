@@ -16,6 +16,7 @@ import time
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / 'scripts/host'))
 from policy import Reject, private_file, LOCAL, SHA, REPOSITORY
+import secure_terminal
 import preflight
 sys.path.insert(0, str(SOURCE / 'scripts/release'))
 from integration_manifest import migration_inventory
@@ -102,9 +103,9 @@ def authorization(args):
     if args.authorization_file:
         a = json.loads(private_file(args.authorization_file))
     else:
-        with open('/dev/tty', 'r+') as tty:
+        with secure_terminal.terminal() as (reader, writer):
             def ask(text):
-                tty.write(text + ': '); tty.flush(); return tty.readline().strip()
+                return secure_terminal.ask(reader, writer, text)
             a = {'purpose': 'controlled-test', 'commit': args.commit, 'tree': args.tree,
                  'reference': ask('Independent isolated-lab authorization reference'),
                  'ssh_host': ask('Approved private SSH/VPN hostname (no user or URL)'),
@@ -321,12 +322,14 @@ def main(argv=None):
             print(json.dumps({'purpose':'controlled-test only','changes_authorized':False,'source':args.commit,'tree':args.tree,'preflight':preflight.collect(),'actions':['explicit isolated-lab authorization','four source-bound image builds','complete dependency audits/raw scans/SBOM','protected purpose-separated approval','lab TLS and independently held backup recipient','existing install.sh --controlled-test','existing verify.sh --controlled-test'],'production_signature_gate':'unchanged; no production authorization'}));return 0
         if os.geteuid()!=0:raise Reject('Explicit root operator execution required; no changes made')
         if args.action=='install' and not args.password_stdin:
-            with open('/dev/tty'):
-                pass  # refuse getpass fallback without a controlling secure terminal
+            secure_terminal.require_terminal()
         a=authorization(args)
         if args.action=='prepare':prepare(args,a)
         else:install(args,a)
         return 0
+    except (EOFError,KeyboardInterrupt):
+        print('Guided lab interrupted. Existing data and protected evidence retained; no implicit approval or automatic retry.',file=sys.stderr)
+        return 130
     except Reject as error:
         print('Guided lab rejected: '+str(error)+'. Evidence preserved; no cleanup or production authorization.',file=sys.stderr)
         return 1

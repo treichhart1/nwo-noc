@@ -127,7 +127,7 @@ def test_extra_secret_metadata_rejected(monkeypatch):
 def test_no_insecure_password_fallback(monkeypatch):
     monkeypatch.setattr(lab,'source_check',lambda *a:None);monkeypatch.setattr(lab,'existing_install',lambda:None)
     monkeypatch.setattr(lab.os,'geteuid',lambda:0)
-    monkeypatch.setattr(lab,'open',lambda *a:(_ for _ in ()).throw(OSError('no controlling terminal')),raising=False)
+    monkeypatch.setattr(lab.secure_terminal,'require_terminal',lambda:(_ for _ in ()).throw(lab.Reject('no controlling terminal')))
     monkeypatch.setattr(lab,'authorization',lambda *a:pytest.fail('No authorization/mutation after missing secure TTY'))
     assert lab.main(['install','--execute','--commit','a'*40,'--tree','b'*40])==1
 

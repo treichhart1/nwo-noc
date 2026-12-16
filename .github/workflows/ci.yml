@@ -792,7 +792,15 @@ jobs:
       - name: Provision disposable hypervisor tooling only
         run: |
           sudo apt-get -o APT::Update::Error-Mode=any update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils age python3-yaml openssl
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils age python3-yaml openssl libnss3-tools
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Prepare actual installed-guest browser acceptance
+        run: |
+          npm ci --no-audit --no-fund --prefix frontend
+          cd frontend
+          npx playwright install --with-deps chromium
       - name: Align empty disposable controller with OCI image identity storage
         run: sudo env GITHUB_ACTIONS=true GITHUB_RUN_ID="$GITHUB_RUN_ID" SUDO_UID="$(id -u)" python3 tests/installer/controller_image_store.py --execute-disposable-ci
       - name: Validate explicit guest CPU ABI against actual QEMU models
@@ -815,6 +823,14 @@ jobs:
             pilot-vm-evidence
             pilot-guided-evidence
             pilot-hypervisor-access.json
+          if-no-files-found: error
+
+      - name: Preserve exact interactively installed qualification archive
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: interactive-installation-tested-archive
+          path: pilot-installed-package
           if-no-files-found: error
 
   rf-release-acceptance:

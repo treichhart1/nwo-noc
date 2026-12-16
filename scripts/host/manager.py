@@ -9,7 +9,6 @@ import base64
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
-import getpass
 import grp
 import importlib.util
 import io
@@ -33,6 +32,7 @@ import urllib.request
 from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import secure_terminal
 from policy import (
     Reject,
     approval,
@@ -1091,9 +1091,9 @@ class Host:
             secret = password(sys.stdin.readline(1024).rstrip("\n"))
         elif sys.stdin.isatty():
             secret = password(
-                getpass.getpass("New administrator password (never logged): ")
+                secure_terminal.secret("New administrator password (never logged): ")
             )
-            if secret != getpass.getpass("Confirm administrator password: "):
+            if secret != secure_terminal.secret("Confirm administrator password: "):
                 raise Reject("Administrator passwords differ")
         else:
             raise Reject(
@@ -1832,6 +1832,9 @@ def main():
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
+    except (EOFError, KeyboardInterrupt):
+        print('NOC packaging interrupted. Protected state and backups retained; inspect installation status before recovery or retry.', file=sys.stderr)
+        raise SystemExit(130)
     except Reject as error:
         print("NOC packaging: " + str(error), file=sys.stderr)
         raise SystemExit(1)

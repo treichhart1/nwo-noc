@@ -5,6 +5,10 @@ umask 077
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 cd "$ROOT"
 [[ $(id -u) = 0 && -t 0 ]] || { echo 'Run sudo bash install.sh from a reviewed package in an interactive terminal.' >&2; exit 2; }
+if ! ( : </dev/tty ) 2>/dev/null; then
+  echo 'Controlling terminal required; run sudo bash install.sh directly in an interactive SSH terminal (ssh -t).' >&2
+  exit 2
+fi
 sha256sum -c CONTENTS.sha256
 for NOC_PATH in /opt/nwo-noc /etc/nwo-noc /var/lib/nwo-noc; do
   [[ ! -e $NOC_PATH && ! -L $NOC_PATH ]] || { echo 'Existing NOC data retained. Use the approved upgrade/recovery procedure.' >&2; exit 2; }

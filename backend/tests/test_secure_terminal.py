@@ -1,0 +1,64 @@
+"""Real controlling-terminal regressions for the operator's exact failed path."""
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts/host'))
+sys.path.insert(0, str(ROOT / 'tests/installer'))
+import secure_terminal
+from policy import Reject
+from terminal_driver import interact, authorization_answers
+
+
+def child(code):
+    return [sys.executable, '-c', 'import sys; sys.path.insert(0,' + repr(str(ROOT / 'scripts/host')) + '); ' + code]
+
+
+@pytest.mark.parametrize('action', ['prepare', 'install'])
+def test_real_controlling_terminal_authorization_and_hidden_password(action):
+    recipient = 'age1' + 'q' * 58
+    secret = 'Synthetic-PTY-Only-Secret-952'
+    confirmation = action.upper() + ' ISOLATED LAB'
+    code = "import lab,secure_terminal; from types import SimpleNamespace; a=lab.authorization(SimpleNamespace(authorization_file=None,commit='a'*40,tree='b'*40,action=" + repr(action) + ")); s=secure_terminal.secret('Password test: '); assert len(s)>20; print('ACTUAL-TERMINAL-PASS',a['confirmation'])"
+    answers = authorization_answers('Synthetic terminal regression', recipient, confirmation)
+    result = interact(child(code), answers + [('Password test: ', secret)], secrets=(secret,), timeout=10)
+    assert result.returncode == 0
+    assert ('ACTUAL-TERMINAL-PASS ' + confirmation).encode() in result.stdout
+    assert secret.encode() not in result.stdout
+
+
+def test_terminal_absence_is_actionable_and_never_echoes_password():
+    result = subprocess.run(child("import secure_terminal; secure_terminal.secret('Password: ')"),
+                            capture_output=True, start_new_session=True, timeout=5)
+    assert result.returncode != 0
+    assert b'controlling terminal' in result.stderr
+    assert b'Can not control echo' not in result.stderr
+
+
+def test_getpass_cannot_fall_back_to_echo(monkeypatch):
+    monkeypatch.setattr(secure_terminal, 'require_terminal', lambda: None)
+    def fallback(prompt):
+        import warnings
+        warnings.warn('synthetic echo fallback', secure_terminal.getpass.GetPassWarning)
+        pytest.fail('Echo fallback must not continue')
+    monkeypatch.setattr(secure_terminal.getpass, 'getpass', fallback)
+    with pytest.raises(Reject, match='no echoed password fallback'):
+        secure_terminal.secret('Password: ')
+
+
+@pytest.mark.parametrize('answer', ['', 'x' * 1025 + '\n'])
+def test_terminal_eof_and_oversize_do_not_authorize(answer):
+    import io
+    with pytest.raises(Reject):
+        secure_terminal.ask(io.StringIO(answer), io.StringIO(), 'Review')
+
+
+def test_declined_real_authorization_fails_closed():
+    answers = authorization_answers('Synthetic declined review', 'age1' + 'q' * 58, 'INSTALL ISOLATED LAB')
+    answers[4] = (answers[4][0], 'NO')
+    result = interact(child("import lab; from types import SimpleNamespace; lab.authorization(SimpleNamespace(authorization_file=None,commit='a'*40,tree='b'*40,action='install'))"), answers, timeout=10)
+    assert result.returncode != 0
+    assert b'Explicit isolated-lab' in result.stdout

@@ -15,9 +15,9 @@ from cpu_contract import CPU_MODEL, V2, model_contract
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def run(argv, *, data=None, output=None, timeout=1800, check=True):
+def run(argv, *, data=None, output=None, timeout=1800, check=True, env=None):
     p = subprocess.run([str(v) for v in argv], input=data, stdout=output or subprocess.PIPE,
-                       stderr=subprocess.PIPE, timeout=timeout)
+                       stderr=subprocess.PIPE, timeout=timeout, env=env)
     if check and p.returncode:
         from pilot_diagnostics import command_failure
         identity=command_failure((p.stdout or b'').decode(errors='replace'),
@@ -247,8 +247,12 @@ def main():
         phase('source-supported-packages-and-private-firewall')
         (evidence/'source-provision.log').write_bytes(provision(sender,source,images,redis).stdout)
         sender.copy(Path(guided['archive']),'/home/nocpilot/guided-prepared.tar')
+        sender.copy(Path(guided['installation_package']),'/home/nocpilot/installation-package.tar.gz')
+        sender.ssh('printf '+shlex.quote(guided['installation_package_sha256']+'  /home/nocpilot/installation-package.tar.gz\n')+' | sha256sum -c -')
         sender.ssh('sudo mkdir -m 700 /var/lib/noc123-guided\nsudo tar -xf /home/nocpilot/guided-prepared.tar -C /var/lib/noc123-guided')
-        report['guided_preparation']={'source':guided['source'],'tree':guided['tree'],'four_image_audits':'PASS','transport':'private controlled-test only'}
+        report['guided_preparation']={'source':guided['source'],'tree':guided['tree'],'four_image_audits':'PASS','transport':'private controlled-test only',
+                                     'interactive_preparation':guided['interactive_preparation'],
+                                     'actual_installation_package_sha256':guided['installation_package_sha256']}
         probe_command='sudo python3 /home/nocpilot/source/tests/installer/native_probe.py --execute-disposable-host'
         phase('source-baseline-native-imports')
         report['baseline_native_imports']=json.loads(sender.ssh(probe_command,timeout=140).stdout)
@@ -267,6 +271,26 @@ def main():
         (evidence/'source-install.log').write_bytes(result.stdout)
         report['installation']='PASS';phase('source-actual-kernel-reboot');report['source_reboot']=sender.reboot()
         report['source_docker_server_version']=sender.ssh("sudo docker version --format '{{.Server.Version}}'").stdout.decode().strip()
+        phase('actual-installed-package-browser-login')
+        # Trust only this guest's public TLS certificate obtained through pinned SSH.
+        # Browser/TLS exceptions are never ignored. Credentials remain private stdin.
+        browser_home=work/'installed-browser-home';browser_home.mkdir(mode=0o700)
+        nss=browser_home/'.pki/nssdb';nss.mkdir(parents=True,mode=0o700)
+        cert=browser_home/'installed-lab.crt'
+        cert.write_bytes(sender.ssh('sudo cat /etc/nwo-noc/tls-cert.pem').stdout)
+        run(['certutil','-N','--empty-password','-d','sql:'+str(nss)])
+        run(['certutil','-A','-d','sql:'+str(nss),'-n','isolated-installed-noc','-t','C,,','-i',cert])
+        credentials=sender.ssh('sudo cat /var/tmp/noc119-acceptance/recovery-export/synthetic-auth.json').stdout
+        browser_inputs=json.loads(credentials);browser_inputs['output']=str(evidence)
+        tunnel=subprocess.Popen([*sender.argv()[:-1],'-N','-L','127.0.0.1:18090:127.0.0.1:18090',sender.argv()[-1]],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            time.sleep(1)
+            if tunnel.poll() is not None:raise RuntimeError('Private installed-GUI tunnel failed')
+            run(['node',ROOT/'tests/installer/installed_gui.mjs'],data=json.dumps(browser_inputs).encode(),
+                env=dict(os.environ,HOME=str(browser_home),PLAYWRIGHT_BROWSERS_PATH=str(Path.home()/'.cache/ms-playwright')),timeout=180)
+        finally:
+            tunnel.terminate();tunnel.wait(timeout=15)
+        report['actual_installed_browser']=json.loads((evidence/'installed-browser.json').read_text())
         fingerprint=sender.ssh('sudo cat /var/tmp/noc119-acceptance/independent-trust-fingerprint').stdout.decode().strip()
         report['test_public_key_spki_sha256']=fingerprint
         transfer=work/'recovery-private.tar'
@@ -315,6 +339,18 @@ def main():
         required=('Default: deny (incoming), deny (outgoing)','passwordauthentication no','kbdinteractiveauthentication no','permitrootlogin no')
         if not all(value in report['host_security_evidence'] for value in required):raise AssertionError('Guest firewall or key-only administration evidence missing')
         report['firewall_scope']='Guest default deny in/out; SSH only through loopback-forwarded CI control channel; Docker application network internal; not a real VPN/MFA acceptance'
+        # Retain the exact archive that actually completed the interactive guest
+        # install and browser login, rather than substitute a later rebuilt TAR.
+        tested=ROOT/'pilot-installed-package';tested.mkdir(mode=0o700)
+        tested_archive=tested/Path(guided['installation_package']).name
+        shutil.copyfile(guided['installation_package'],tested_archive)
+        if sha(tested_archive)!=guided['installation_package_sha256']:
+            raise RuntimeError('Tested archive changed after installation')
+        (tested/'SHA256SUMS').write_text(sha(tested_archive)+'  '+tested_archive.name+'\n')
+        (tested/'ACCEPTANCE.json').write_text(json.dumps({'source':guided['source'],'tree':guided['tree'],
+            'archive_sha256':sha(tested_archive),'interactive_installation':True,
+            'actual_browser_login':report['actual_installed_browser'],'reboot':report['source_reboot'],
+            'independent_recovery':report['recovery'],'production_authorized':False},indent=2)+'\n')
     except Exception as exc:
         report['failure_type']=type(exc).__name__;report['failure']=str(exc)[:500] if isinstance(exc,(ValueError,RuntimeError)) else 'VM validation incomplete; inspect private CI logs, no test converted to PASS'
         report['sanitized_service_diagnostics']=[]
