@@ -95,7 +95,11 @@ def test_bounded_command_no_stderr():
 def test_supported_expat_floor():
     text=(ROOT/'backend/Dockerfile').read_text()
     assert 'dpkg --compare-versions' in text and 'ge 2.6.1-2ubuntu0.8' in text
-    assert 'apt-get -o APT::Update::Error-Mode=any update' in text
+    assert 'bash /usr/local/sbin/noc-ubuntu-apt upgrade-install' in text
+    helper=(ROOT/'backend/ubuntu-apt.sh').read_text()
+    assert 'APT::Update::Error-Mode=any' in helper
+    assert 'Acquire::https::Verify-Peer=true' in helper
+    assert 'Acquire::https::Verify-Host=true' in helper
 
 
 @pytest.mark.parametrize('total,free,status',[(99,80,'FAIL'),(100,29,'FAIL'),(100,30,'PASS')])
