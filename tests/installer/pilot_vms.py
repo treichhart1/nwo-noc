@@ -92,6 +92,12 @@ class VM:
             identity['whole_command_deadline_seconds']=timeout
             raise RuntimeError('Independent guest whole-command deadline: '+json.dumps(identity)) from None
         if check and result.returncode:
+            # Guest provisioning failures occur before source-install.log exists.
+            # Retain exact stderr/stdout encrypted to the reviewer, never public raw.
+            from private_diagnostics import retain
+            try:retain(ROOT/'pilot-vm-evidence',self.root/'private-command-logs',result.stdout,result.stderr)
+            except Exception as error:
+                (ROOT/'pilot-vm-evidence'/('private-diagnostic-failure-'+self.root.name+'.json')).write_text(json.dumps({'error_type':type(error).__name__,'raw_output_public':False})+'\n')
             safe=[line for line in (result.stderr or b'').decode(errors='replace').splitlines() if line.startswith(('NOC packaging','RuntimeError:','AssertionError:','ssh:'))]
             from pilot_diagnostics import command_failure
             identity=command_failure((result.stdout or b'').decode(errors='replace'),

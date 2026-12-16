@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import hashlib
+import tarfile
 from terminal_driver import interact, authorization_answers
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -31,6 +33,30 @@ def failure_flags(text):
     return {key:any(phrase in lower for phrase in phrases) for key,phrases in patterns.items()}
 
 
+def retain_private_build_diagnostics(prepared,target,retained,recipient=None):
+    """AEAD-encrypted build logs only; decryption key never exists on the runner."""
+    recipient=recipient or ROOT/'docs/release/NOC-140F/DIAGNOSTIC-RECIPIENT.pem'
+    files=sorted(set(prepared.glob('build-*.log'))|set(prepared.glob('*.status.json')))
+    if not files:return None
+    if len(files)>64 or any(p.is_symlink() or not p.is_file() or p.stat().st_size>64*1024**2 for p in files):
+        raise ValueError('Private build diagnostics exceed the bounded regular-file policy')
+    archive=target/'private-build-diagnostics.tar'
+    with tarfile.open(archive,'x') as bundle:
+        for path in files:bundle.add(path,arcname=path.name,recursive=False)
+    archive.chmod(0o600)
+    encrypted=retained/'private-build-diagnostics.cms'
+    if encrypted.exists():raise ValueError('Preserve existing encrypted diagnostics')
+    run(['openssl','cms','-encrypt','-binary','-aes-256-gcm','-outform','DER',
+         '-in',archive,'-out',encrypted,recipient])
+    archive.unlink()  # Only the newly created transport copy; original logs retained.
+    metadata={'format':1,'encryption':'CMS AES-256-GCM','files':len(files),
+              'ciphertext_sha256':hashlib.sha256(encrypted.read_bytes()).hexdigest(),
+              'recipient_sha256':hashlib.sha256(recipient.read_bytes()).hexdigest(),
+              'private_key_on_runner':False,'purpose':'isolated installation build review only'}
+    (retained/'private-build-diagnostics.json').write_text(json.dumps(metadata,indent=2)+'\n')
+    return metadata
+
+
 def main():
     if os.geteuid()!=0 or os.environ.get('GITHUB_ACTIONS')!='true' or not os.environ.get('GITHUB_RUN_ID','').isdigit():
         raise RuntimeError('Explicit disposable GitHub controller only')
@@ -55,6 +81,9 @@ def main():
         dest=retained/record.relative_to(prepared);dest.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(record,dest);dest.chmod(0o644)
     if result.returncode:
+        try:retain_private_build_diagnostics(prepared,target,retained)
+        except Exception as error:
+            (retained/'private-diagnostics-unavailable.json').write_text(json.dumps({'error_type':type(error).__name__,'raw_logs_uploaded':False})+'\n')
         safe=[line for line in (result.stdout+result.stderr).decode(errors='replace').splitlines() if line.startswith(('Guided lab rejected:','Guided lab operation rejected/failed.'))]
         labels={}
         for log in prepared.glob('*.log'):
@@ -87,7 +116,6 @@ def main():
     package_dir=target/'installation-package'
     candidate=assemble(source,prepared,package_dir)
     package=package_dir/candidate['archive']
-    import hashlib
     package_sha=hashlib.sha256(package.read_bytes()).hexdigest()
     archive=target/'prepared.tar';run(['tar','-cf',archive,'-C',prepared,'.'])
     archive.chmod(0o600);os.chown(archive,int(os.environ['SUDO_UID']),int(os.environ['SUDO_GID']))

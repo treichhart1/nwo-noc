@@ -103,3 +103,13 @@ The corrected workflow was checked with checksum-verified actionlint1.7.11.
 A complete current-source installation result is still required. Green local
 tests or an HTTP200 registry token alone do not establish container preparation,
 guest installation, browser login or recovery acceptance.
+
+Private build/guest-command failure output is retained as CMS AES256-GCM
+ciphertext in diagnostic artifacts. DIAGNOSTIC-RECIPIENT.pem is a temporary public
+encryption recipient for this investigation, not an installer/TLS trust anchor,
+production signature or activation approval. Its private decryption key is held
+only in the preserved review workspace and is never committed or uploaded by CI.
+Generic logs remain protected; public summaries contain fixed classifications
+and ciphertext checksums, not raw credential-bearing exception output. Earlier
+provisioning exit100 and image-build failures remain failed; the new capture
+does not turn them into successful installation evidence.

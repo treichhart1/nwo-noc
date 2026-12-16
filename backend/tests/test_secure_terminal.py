@@ -82,3 +82,35 @@ def test_build_failure_classification_never_returns_raw_log():
     result=failure_flags('failed to solve: 401 Unauthorized: incorrect username or password '+canary)
     assert result['registry_auth'] and result['docker_build']
     assert canary not in str(result) and all(type(v) is bool for v in result.values())
+
+
+def test_build_diagnostics_are_encrypted_and_exclude_credentials_files(tmp_path,monkeypatch):
+    import tarfile
+    from guided_controller import retain_private_build_diagnostics
+    prepared=tmp_path/'prepared';prepared.mkdir();retained=tmp_path/'retained';retained.mkdir()
+    (prepared/'build-backend.log').write_text('SYNTHETIC-PRIVATE-BUILD-DIAGNOSTIC')
+    (prepared/'private.env').write_text('MUST-NOT-BE-IN-ARCHIVE')
+    key=tmp_path/'test.key';cert=tmp_path/'test.crt'
+    subprocess.run(['openssl','req','-new','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=synthetic-diagnostic',
+                    '-keyout',str(key),'-out',str(cert)],check=True,capture_output=True)
+    meta=retain_private_build_diagnostics(prepared,tmp_path,retained,cert)
+    encrypted=retained/'private-build-diagnostics.cms'
+    assert b'SYNTHETIC-PRIVATE' not in encrypted.read_bytes()
+    assert meta['private_key_on_runner'] is False and meta['files']==1
+    recovered=tmp_path/'recovered.tar'
+    subprocess.run(['openssl','cms','-decrypt','-binary','-inform','DER','-in',str(encrypted),'-inkey',str(key),'-out',str(recovered)],check=True,capture_output=True)
+    with tarfile.open(recovered) as archive:
+        assert archive.getnames()==['build-backend.log']
+        assert archive.extractfile('build-backend.log').read()==b'SYNTHETIC-PRIVATE-BUILD-DIAGNOSTIC'
+    import private_diagnostics
+    root=tmp_path/'source';public=root/'docs/release/NOC-140F/DIAGNOSTIC-RECIPIENT.pem'
+    public.parent.mkdir(parents=True);public.write_bytes(cert.read_bytes())
+    monkeypatch.setattr(private_diagnostics,'ROOT',root)
+    summary=private_diagnostics.retain(retained,tmp_path/'private-output',b'SYNTHETIC-PRIVATE-COMMAND',b'synthetic apt exit100')
+    ciphertext=retained/summary['ciphertext'];assert b'SYNTHETIC-PRIVATE-COMMAND' not in ciphertext.read_bytes()
+    decoded=tmp_path/'command-output.log'
+    subprocess.run(['openssl','cms','-decrypt','-binary','-inform','DER','-in',str(ciphertext),'-inkey',str(key),'-out',str(decoded)],check=True,capture_output=True)
+    assert b'SYNTHETIC-PRIVATE-COMMAND' in decoded.read_bytes()
+    corrupted=tmp_path/'tampered.cms';raw=bytearray(ciphertext.read_bytes());raw[-1]^=1;corrupted.write_bytes(raw)
+    rejected=subprocess.run(['openssl','cms','-decrypt','-binary','-inform','DER','-in',str(corrupted),'-inkey',str(key),'-out',str(tmp_path/'rejected.log')],capture_output=True)
+    assert rejected.returncode!=0
