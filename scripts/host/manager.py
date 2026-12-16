@@ -262,7 +262,7 @@ class Host:
         if not shutil.which("docker"):
             missing += ["docker.io", "docker-compose-v2"]
         if missing:
-            run(["apt-get", "-o", "APT::Update::Error-Mode=any", "update"], label="Ubuntu repository refresh")
+            run(["bash", str(SOURCE / "backend/ubuntu-apt.sh"), "update"], label="Ubuntu repository refresh")
             for package in missing:
                 candidate = run(["apt-cache", "policy", package]).stdout.decode()
                 ubuntu_candidate(candidate)
@@ -271,7 +271,7 @@ class Host:
                         "Supported Ubuntu package unavailable; enable the official24.04 repositories"
                     )
             run(
-                ["apt-get", "install", "-y", "--no-install-recommends", *missing],
+                ["bash", str(SOURCE / "backend/ubuntu-apt.sh"), "install", *missing],
                 label="Supported system dependency installation",
             )
         if run([*DOCKER, "info"], check=False).returncode and not self.args.rehearsal:

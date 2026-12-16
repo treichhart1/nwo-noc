@@ -798,8 +798,7 @@ jobs:
           printf 'DOCKER_CONFIG=%s\n' "$NOC_PUBLIC_DOCKER_CONFIG" >> "$GITHUB_ENV"
       - name: Provision disposable hypervisor tooling only
         run: |
-          sudo apt-get -o APT::Update::Error-Mode=any update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils age python3-yaml openssl libnss3-tools
+          sudo bash backend/ubuntu-apt.sh install qemu-system-x86 qemu-utils cloud-image-utils age python3-yaml openssl libnss3-tools
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22

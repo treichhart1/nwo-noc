@@ -510,7 +510,7 @@ def test_missing_dependencies_use_signed_ubuntu_without_replacing_compatible_doc
     monkeypatch.setattr(host_manager, "run", execute)
     monkeypatch.setattr(host_manager.shutil, "which", lambda name: "/usr/bin/" + name)
     host.dependencies()
-    install = next(a for a in commands if a[:2] == ["apt-get", "install"])
+    install = next(a for a in commands if a[:3] == ["bash", str(host_manager.SOURCE / "backend/ubuntu-apt.sh"), "install"])
     assert "python3-yaml" in install and "age" in install and "logrotate" in install
     assert "docker.io" not in install and "docker-compose-v2" not in install
     assert not any(a[0] == "systemctl" for a in commands)

@@ -103,7 +103,7 @@ def test_bootstrap_preserves_existing_docker_packages(tmp_path):
     import os
     env=dict(os.environ,PATH=str(bin)+':/usr/bin:/bin',BASH_ENV=str(envfile),TEST_LOG=str(log))
     subprocess.run(['bash',str(root/'scripts/release/bootstrap-ubuntu.sh')],env=env,check=True,capture_output=True)
-    lines=log.read_text().splitlines();packages=next(l for l in lines if l.startswith('apt-get install'))
+    lines=log.read_text().splitlines();packages=next(l for l in lines if l.startswith('apt-get ') and ' install -y ' in l)
     assert 'docker.io' not in packages and 'docker-compose-v2' not in packages
     assert not any(l.startswith('systemctl') for l in lines)
 
@@ -116,7 +116,7 @@ def test_missing_buildx_installs_only_matching_plugin(tmp_path,provider,plugin):
         'id':'echo 0',
         'docker':'if [[ $1 = buildx && ! -f "$TEST_PLUGIN_READY" ]]; then exit 1; fi',
         'dpkg-query':'if [[ ${!#} = "$TEST_PROVIDER" ]]; then echo "install ok installed"; else exit 1; fi',
-        'apt-get':'if [[ $1 = install ]]; then touch "$TEST_PLUGIN_READY"; fi',
+        'apt-get':'if [[ " $* " = *" install "* ]]; then touch "$TEST_PLUGIN_READY"; fi',
         'systemctl':':','python3':':','age':':','openssl':':',
     }
     for name,body in scripts.items():
@@ -125,7 +125,7 @@ def test_missing_buildx_installs_only_matching_plugin(tmp_path,provider,plugin):
     env=dict(os.environ,PATH=str(bin)+':/usr/bin:/bin',BASH_ENV=str(envfile),TEST_LOG=str(log),
              TEST_PLUGIN_READY=str(tmp_path/'ready'),TEST_PROVIDER=provider)
     subprocess.run(['bash',str(root/'scripts/release/bootstrap-ubuntu.sh')],env=env,check=True,capture_output=True)
-    lines=log.read_text().splitlines();packages=next(l for l in lines if l.startswith('apt-get install'))
+    lines=log.read_text().splitlines();packages=next(l for l in lines if l.startswith('apt-get ') and ' install -y ' in l)
     assert plugin in packages
     assert ' docker.io' not in packages and ' docker-compose-v2' not in packages
     assert not any(l.startswith('systemctl') for l in lines)

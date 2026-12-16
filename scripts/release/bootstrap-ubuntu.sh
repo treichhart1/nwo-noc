@@ -25,8 +25,10 @@ else
   DOCKER_PACKAGES=(docker.io docker-compose-v2 docker-buildx)
   NOC_NEW_DOCKER_ENGINE=1
 fi
-apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates git python3.12 python3-yaml openssl age logrotate "${DOCKER_PACKAGES[@]}"
+NOC_BOOTSTRAP_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+NOC_APT_HELPER="$NOC_BOOTSTRAP_DIR/ubuntu-apt.sh"
+[[ -f $NOC_APT_HELPER ]] || NOC_APT_HELPER="$NOC_BOOTSTRAP_DIR/../../backend/ubuntu-apt.sh"
+bash "$NOC_APT_HELPER" install ca-certificates git python3.12 python3-yaml openssl age logrotate "${DOCKER_PACKAGES[@]}"
 if [[ $NOC_NEW_DOCKER_ENGINE = 1 && ${NOC_BOOTSTRAP_CONTAINER:-0} != 1 ]]; then systemctl enable --now docker; fi
 docker --version
 docker compose version

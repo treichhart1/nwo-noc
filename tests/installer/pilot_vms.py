@@ -166,9 +166,8 @@ class VM:
 
 def provision(vm, source, images, redis):
     vm.copy(source,'/home/nocpilot/source.bundle'); vm.copy(images,'/home/nocpilot/images.tar')
-    return vm.ssh('''sudo apt-get -o APT::Update::Error-Mode=any update
-sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get upgrade -y --no-install-recommends
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends docker.io docker-compose-v2 docker-buildx python3 python3-yaml git age openssl ca-certificates logrotate ufw
+    vm.copy(ROOT/'backend/ubuntu-apt.sh','/home/nocpilot/ubuntu-apt.sh')
+    return vm.ssh('''sudo env NEEDRESTART_MODE=l bash /home/nocpilot/ubuntu-apt.sh upgrade-install docker.io docker-compose-v2 docker-buildx python3 python3-yaml git age openssl ca-certificates logrotate ufw
 sudo systemctl start docker
 sudo docker load -i /home/nocpilot/images.tar >/dev/null
 git clone --quiet /home/nocpilot/source.bundle /home/nocpilot/source

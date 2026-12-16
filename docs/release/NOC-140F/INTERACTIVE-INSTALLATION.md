@@ -113,3 +113,30 @@ Generic logs remain protected; public summaries contain fixed classifications
 and ciphertext checksums, not raw credential-bearing exception output. Earlier
 provisioning exit100 and image-build failures remain failed; the new capture
 does not turn them into successful installation evidence.
+
+## Measured Ubuntu package transport failure
+
+Encrypted failure artifact17046364717 was independently hashed and authenticated
+decryption succeeded. The backend image failed during APT, exit100: the signed
+metadata selected Python3.12 package version3.12.3-1ubuntu0.19, but the official
+HTTP package URLs returned404. A matched read-only check observed HTTP404,
+HTTP with no-cache headers404, and HTTPS for the same official package path200.
+This establishes the observed transport discrepancy; it does not prove whether
+an origin mirror, intermediate cache or proxy generated the HTTP failure.
+
+The shared Ubuntu package helper retains all original source files and installed
+certificates. It first bootstraps missing CA certificates through the existing
+signed/hash-verified APT chain, then uses private temporary copies of source
+definitions with only official Ubuntu HTTP hosts changed to HTTPS. TLS peer and
+hostname verification are explicit. Signed-By keys, suites, package hashes,
+upgrade behavior and all native security floors remain unchanged. Custom sources
+are retained rather than silently disabled. Package/version substitution,
+allow-unauthenticated, fix-missing and TLS bypass are not used. Failure retains
+protected diagnostic configuration; success removes only its own temporary copy.
+
+The helper is used by the reviewed image recipes, source/archive bootstrap,
+existing manager's missing-dependency path and disposable Ubuntu provisioning.
+The archive inventory and build provenance include its exact source. Synthetic
+shell tests check transport rewriting, unchanged source configuration, verified
+APT options and fail-closed errors. Full real Ubuntu execution remains mandatory
+before claiming the observed failure has been corrected end to end.
