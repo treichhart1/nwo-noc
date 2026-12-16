@@ -28,7 +28,8 @@ def main():
     auth=target/'authorize.json';auth.write_text(json.dumps(a));auth.chmod(0o600)
     prepared=target/'prepared'
     result=interact(['python3',str(source/'scripts/host/lab.py'),'prepare','--execute','--commit',commit,'--tree',tree,'--work',str(prepared)],
-                    authorization_answers(a['reference'],a['backup_recipient'],'PREPARE ISOLATED LAB'),timeout=2400)
+                    authorization_answers(a['reference'],a['backup_recipient'],'PREPARE ISOLATED LAB'),timeout=2400,
+                    evidence=target/'preparation-terminal')
     retained=ROOT/'pilot-guided-evidence';retained.mkdir(mode=0o755,exist_ok=False)
     import shutil
     for record in prepared.rglob('*.json'):

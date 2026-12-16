@@ -785,10 +785,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     needs: [dependency-security, backend]
+    env:
+      # This disposable job consumes only public digest-pinned build materials.
+      # Isolate its client configuration; never delete/replace inherited credentials.
+      DOCKER_CONFIG: ${{ runner.temp }}/noc-public-image-client
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Isolate public-image client configuration
+        run: |
+          umask 077
+          mkdir -m 700 "$DOCKER_CONFIG"
+          printf '{"auths":{}}\n' > "$DOCKER_CONFIG/config.json"
       - name: Provision disposable hypervisor tooling only
         run: |
           sudo apt-get -o APT::Update::Error-Mode=any update

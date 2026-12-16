@@ -50,7 +50,8 @@ def install(source, evidence, work, recipient, secret, command, passed):
     answers+=authorization_answers(a['reference'],recipient,'INSTALL ISOLATED LAB')
     answers += [('New administrator password (never logged): ',secret),('Confirm administrator password: ',secret)]
     started=time.monotonic()
-    result=interact(['bash',entry/'install.sh'],answers,cwd=entry,secrets=(secret,),timeout=2400)
+    result=interact(['bash',entry/'install.sh'],answers,cwd=entry,secrets=(secret,),timeout=2400,
+                    evidence=work/'interactive-terminal')
     report={'actual_package_sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),
             'controlling_terminal':True,'entry':'bash install.sh (no arguments)',
             'authorization_file_used':False,'password_stdin_used':False,

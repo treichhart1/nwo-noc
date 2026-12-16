@@ -62,3 +62,15 @@ def test_declined_real_authorization_fails_closed():
     result = interact(child("import lab; from types import SimpleNamespace; lab.authorization(SimpleNamespace(authorization_file=None,commit='a'*40,tree='b'*40,action='install'))"), answers, timeout=10)
     assert result.returncode != 0
     assert b'Explicit isolated-lab' in result.stdout
+
+
+def test_interrupted_pty_retains_private_progress_and_reaps_child(tmp_path):
+    import json
+    prefix=tmp_path/'interrupted'
+    with pytest.raises(TimeoutError,match='last answered prompt index 1'):
+        interact(child("import time; input('Start: '); time.sleep(30)"),
+                 [('Start: ', 'synthetic')],timeout=.5,evidence=prefix)
+    report=json.loads(prefix.with_suffix('.json').read_text())
+    assert report['answered_prompts']==1 and report['failure_type']=='TimeoutError'
+    assert report['exit_code']!=0
+    assert prefix.with_suffix('.log').stat().st_mode & 0o077 == 0

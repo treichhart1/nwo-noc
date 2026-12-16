@@ -1,14 +1,16 @@
 """Real controlling-PTY acceptance driver; synthetic inputs only, no secret output."""
 import errno
+import json
 import os
 import pty
 import select
 import signal
 import subprocess
 import time
+from pathlib import Path
 
 
-def interact(argv, answers, *, cwd=None, timeout=2400, secrets=()):
+def interact(argv, answers, *, cwd=None, timeout=2400, secrets=(), evidence=None):
     """Wait for each actual prompt before answering; never pipe passwords to stdin."""
     started = time.monotonic()
     pid, fd = pty.fork()
@@ -73,6 +75,17 @@ def interact(argv, answers, *, cwd=None, timeout=2400, secrets=()):
     for secret in secrets:
         output = output.replace(secret.encode(), b'<REDACTED-SYNTHETIC-SECRET>')
     result = subprocess.CompletedProcess(argv, os.waitstatus_to_exitcode(status), output, b'')
+    if evidence is not None:
+        # Keep failed/partial dialogs as well as success. No raw secrets, argv,
+        # environment or customer data enter the summary or shared job output.
+        evidence = Path(evidence)
+        for suffix, content in [('.log', output), ('.json', json.dumps({
+            'controlling_terminal':True,'answered_prompts':next_answer,
+            'expected_prompts':len(answers),'elapsed_seconds':round(time.monotonic()-started,3),
+            'exit_code':result.returncode,'failure_type':type(failure).__name__ if failure else None,
+            'password_output_detected':leaked}).encode())]:
+            with os.fdopen(os.open(str(evidence)+suffix, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600),'wb') as stream:
+                stream.write(content)
     if leaked:
         raise AssertionError('Interactive password appeared in terminal output; transcript withheld')
     if failure:
