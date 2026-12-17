@@ -127,7 +127,7 @@ def test_extra_secret_metadata_rejected(monkeypatch):
 def test_no_insecure_password_fallback(monkeypatch):
     monkeypatch.setattr(lab,'source_check',lambda *a:None);monkeypatch.setattr(lab,'existing_install',lambda:None)
     monkeypatch.setattr(lab.os,'geteuid',lambda:0)
-    monkeypatch.setattr(lab,'open',lambda *a:(_ for _ in ()).throw(OSError('no controlling terminal')),raising=False)
+    monkeypatch.setattr(lab.secure_terminal,'require_terminal',lambda:(_ for _ in ()).throw(lab.Reject('no controlling terminal')))
     monkeypatch.setattr(lab,'authorization',lambda *a:pytest.fail('No authorization/mutation after missing secure TTY'))
     assert lab.main(['install','--execute','--commit','a'*40,'--tree','b'*40])==1
 
@@ -151,6 +151,13 @@ def test_auditor_exec_scratch_is_private_build_only():
     assert '--disable-pip' not in source and '--no-deps' not in source
     for path in ('backend/Dockerfile','docker-compose.yml','deploy/compose.isolated.yml','scripts/host/manager.py'):
         assert '/audit-work' not in (ROOT/path).read_text()
+
+
+def test_missing_buildx_rejected_before_expensive_preparation(monkeypatch):
+    monkeypatch.setattr(lab.shutil,'which',lambda _: '/synthetic/bin')
+    monkeypatch.setattr(lab,'output',lambda _: (_ for _ in ()).throw(lab.Reject('missing buildx')))
+    with pytest.raises(lab.Reject,match='Buildx plugin required'):
+        lab.dependencies()
 
 
 def test_preflight_rejection_is_actionable_without_disclosing_details(monkeypatch):
@@ -182,3 +189,17 @@ def test_install_approval_tracks_reviewed_source_migration(tmp_path, monkeypatch
     expected = lab.migration_inventory()[-1]['revision']
     assert json.loads((tmp_path/'approval.json').read_text())['migration_head'] == expected
     assert json.loads(capsys.readouterr().out)['migration'] == expected+' verified by installer'
+
+
+def test_lab_step_progress_and_timeout_evidence_are_private(tmp_path,monkeypatch,capsys):
+    import subprocess
+    def failed(*args,**kwargs):
+        kwargs['stderr'].write(b'private synthetic diagnostic');kwargs['stderr'].flush()
+        raise subprocess.TimeoutExpired(['fixed'],1800)
+    monkeypatch.setattr(lab.subprocess,'run',failed)
+    with pytest.raises(lab.Reject,match='timed out: build-test'):lab.run(['fixed'],tmp_path,'build-test')
+    output=capsys.readouterr().out
+    assert 'STARTED' in output and 'TIMEOUT' in output and 'private synthetic diagnostic' not in output
+    assert (tmp_path/'build-test.log').read_bytes()==b'private synthetic diagnostic'
+    assert (tmp_path/'build-test.log').stat().st_mode&0o777==0o600
+    assert json.loads((tmp_path/'build-test.status.json').read_text())['status']=='TIMEOUT'

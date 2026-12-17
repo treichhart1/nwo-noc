@@ -9,6 +9,14 @@ import uuid
 import math
 import hashlib
 
+# Experimental only. Never applied to original or combined acceptance defaults.
+STORAGE_PROFILES = {
+    'A': {'shared_buffers':'128MB','commit_delay':'0'},
+    'B': {'shared_buffers':'256MB','commit_delay':'0'},
+    'C': {'shared_buffers':'128MB','commit_delay':'250'},
+    'D': {'shared_buffers':'256MB','commit_delay':'250'},
+}
+
 
 def command(args, *, check=True, timeout=1200):
     result = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
@@ -102,7 +110,13 @@ def summarize_support_windows(windows):
             'scope':'Five independent original20-peer/200-per-hour fixtures, active only during the six timed rounds AFTER each retained-history seed. No long-lived verification or rate-limit bypass. Every support DB retained until final disposable cleanup.'}
 
 
-def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False, combined=False, combined_profile=None, matched_layout=None, longrun_customers=None):
+def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False, combined=False, combined_profile=None, matched_layout=None, longrun_customers=None, storage_profile=None, storage_customers=None):
+    if storage_customers is not None and (storage_profile is None or type(storage_customers) is not int or storage_customers not in (500,1000,2500)):
+        raise ValueError('Storage combined workload requires an explicit storage profile and approved synthetic capacity')
+    if storage_profile is not None:
+        if storage_profile not in STORAGE_PROFILES or any((soak,stack_profile,extended,mature,longrun,support_load,combined,combined_profile,matched_layout,longrun_customers)):
+            raise ValueError('Separate fixed storage diagnostic required; not acceptance')
+        mature=True;verify_source=True
     if matched_layout is not None:
         if matched_layout not in ('inline','process') or any((combined,soak,stack_profile,extended,mature,longrun,support_load,combined_profile)):raise ValueError('Separate matched diagnosis required')
         combined=True;combined_profile=500
@@ -116,7 +130,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
     support_name=None
     if mature and (soak or stack_profile or extended or longrun):
         raise ValueError('Mature diagnostics cannot replace acceptance')
-    if longrun or combined:
+    if longrun or combined or storage_profile:
         if longrun and (soak or stack_profile or mature or extended):raise ValueError('Separate six-hour diagnostic required')
         from qualified_environment import read_host, require_host
         qualified_host = read_host()
@@ -126,7 +140,12 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
         if soak or stack_profile:
             raise ValueError("Extended diagnostics cannot replace acceptance")
         soak = True
-    expected_rounds = 120 if matched_layout else 60 if combined else 721 if longrun else 120 if extended else 60 if soak else 6
+    expected_rounds = 60 if storage_customers else 120 if matched_layout else 60 if combined else 721 if longrun else 120 if extended else 60 if soak else 6
+    output=Path(output)
+    evidence_paths=[output,*[output.with_suffix(suffix) for suffix in
+        ('.rounds.jsonl','.stderr.log','.attach.stdout.log','.attach.stderr.log','.attach.resources.jsonl','.attach.json')]]
+    if any(path.exists() or path.is_symlink() for path in evidence_paths):
+        raise ValueError('Fresh benchmark evidence prefix required; existing attempts retained')
     backend = command(['docker','image','inspect','--format','{{.Id}}',backend]).stdout.strip()
     postgres = command(['docker','image','inspect','--format','{{.Id}}',postgres]).stdout.strip()
     prefix = 'noc119-bench-' + uuid.uuid4().hex[:10]
@@ -134,6 +153,8 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
     volume=prefix+'-data'
     spool_volume=prefix+'-spool'
     owned_network=owned_database=owned_volume=owned_spool=False
+    storage_sampler=None
+    fixture_stage=None
     records = []
     report = {'scope':'Synthetic2ms transport; no live equipment; process CPU/RSS exclude PostgreSQL',
               'backend':backend,'postgres':postgres,'host_cpus':os.cpu_count(),
@@ -146,7 +167,20 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
               'controller_boot_id_sha256':__import__('hashlib').sha256(Path('/proc/sys/kernel/random/boot_id').read_bytes()).hexdigest(),
               'records':records,'target_seconds':15,'target_status':'NOT TESTED'}
     if longrun or (mature and verify_source):report.update(verified_longrun_source(backend,full_clean=longrun))
+    def controller_progress(phase, event):
+        if not storage_profile:return
+        from datetime import datetime,timezone
+        import time
+        row={'phase':phase,'event':event,'at':datetime.now(timezone.utc).isoformat(),'monotonic_ns':time.monotonic_ns()}
+        report.setdefault('controller_progress',[]).append(row)
+        print(json.dumps({'runner_controller_progress':row}),flush=True)
     try:
+        if storage_profile:
+            from runner_runtime import readable_fixture, check_readable
+            fixture_stage=readable_fixture(Path(__file__).with_name('storage_polling_fixture.py'))
+            fixture_files=fixture_stage.__enter__()
+            # Runs as the image's default unprivileged UID before DB/volume initialization.
+            report['fixture_preflight']=check_readable(backend,fixture_files,command)
         command(['docker','network','create','--internal',network])
         owned_network=True
         if command(['docker','volume','inspect',volume],check=False).returncode==0:raise RuntimeError('Existing volume retained; refusing benchmark')
@@ -160,35 +194,47 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             info=json.loads(command(['docker','volume','inspect',name]).stdout)[0]
             if info['Driver']!='local' or info.get('Options'):raise ValueError('Ordinary durable local volumes required')
         filesystems={}
+        volume_devices={}
         for label,name in (('postgres',volume),('monitoring_outbox',spool_volume)):
+            identity_code=("import os,json; d=os.stat('/volume').st_dev; print(json.dumps({'filesystem':fs[0],'device':str(os.major(d))+':'+str(os.minor(d))}))" if storage_profile else 'print(fs[0])')
             filesystem=command(['docker','run','--rm','--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
                 '--mount',f'type=volume,src={name},dst=/volume,readonly,volume-nocopy','--entrypoint','python',backend,'-c',
-                "rows=[r.split() for r in open('/proc/mounts')]; fs=[r[2] for r in rows if r[1]=='/volume']; assert len(fs)==1 and fs[0] not in ('tmpfs','ramfs'); print(fs[0])"]).stdout.strip()
+                "rows=[r.split() for r in open('/proc/mounts')]; fs=[r[2] for r in rows if r[1]=='/volume']; assert len(fs)==1 and fs[0] not in ('tmpfs','ramfs'); "+identity_code]).stdout.strip()
+            if storage_profile:
+                identity=json.loads(filesystem);volume_devices[label]=identity['device'];filesystem=identity['filesystem']
             filesystems[label]=filesystem
         report['volume_filesystems']=filesystems
-        if (longrun or combined) and filesystems != {'postgres':'ext4','monitoring_outbox':'ext4'}:
+        if storage_profile:report['volume_device_numbers']=volume_devices
+        if (longrun or combined or storage_profile) and filesystems != {'postgres':'ext4','monitoring_outbox':'ext4'}:
             raise ValueError('Qualified diagnostic execution requires actual ext4 on both volumes')
 
 
+        controller_progress('database_initialization','start')
         uid=command(['docker','run','--rm','--network','none','--entrypoint','id',postgres,'-u','postgres']).stdout.strip()
         command(['docker','run','--rm','--network','none','--read-only','--user','0:0','--cap-drop','ALL','--cap-add','CHOWN','--mount',f'type=volume,src={volume},dst=/var/lib/postgresql/data','--entrypoint','chown',postgres,uid+':'+uid,'/var/lib/postgresql/data'])
         command(['docker','run','-d','--name',database,'--network',network,'--network-alias','db','--user',uid+':'+uid,'--cap-drop','ALL','--security-opt','no-new-privileges',
                  '--cpus','2','--memory','1g','--mount',f'type=volume,src={volume},dst=/var/lib/postgresql/data',
                  '--tmpfs',f'/var/run/postgresql:rw,uid={uid},gid={uid},mode=700,size=16m',
-                 '-e','POSTGRES_USER=synthetic','-e','POSTGRES_PASSWORD=synthetic-ci-only','-e','POSTGRES_DB=nwo_noc',postgres])
+                 '-e','POSTGRES_USER=synthetic','-e','POSTGRES_PASSWORD=synthetic-ci-only','-e','POSTGRES_DB=nwo_noc',postgres,
+                 *(['postgres','-c','track_io_timing=on','-c','track_wal_io_timing=on',
+                    '-c','wal_buffers=4MB','-c','commit_siblings=5',
+                    '-c','shared_buffers='+STORAGE_PROFILES[storage_profile]['shared_buffers'],
+                    '-c','commit_delay='+STORAGE_PROFILES[storage_profile]['commit_delay']]
+                   if storage_profile else [])])
         owned_database=True
         import time
         for attempt in range(60):
             if command(['docker','exec',database,'pg_isready','-h','127.0.0.1','-U','synthetic','-d','nwo_noc'],check=False).returncode==0:break
             time.sleep(1)
         else: raise RuntimeError('Disposable PostgreSQL unavailable')
+        controller_progress('database_initialization','complete')
         if support_load:
             report['support_load_limits']={'cpus':0.25,'memory_mib':256,'interval_seconds':10,'provider_concurrency':1,'ai_concurrency':1,'database_pool_size':1,'ai_budget_reservation_connections':1}
             if not mature:
                 support_name=start_support(database,backend,network,prefix)
                 support_owned=True
         report['postgres_settings']=command(['docker','exec',database,'psql','-U','synthetic','-d','nwo_noc','-A','-t','-c',"SELECT name||'='||setting FROM pg_settings WHERE name IN('fsync','synchronous_commit','shared_buffers','max_connections','full_page_writes') ORDER BY name"]).stdout.splitlines()
-        if longrun or combined:
+        if longrun or combined or storage_profile:
             from qualified_environment import inspect_container
             report['execution_environment']={'host':qualified_host,'containers':{'postgres':inspect_container(database)}}
         for repeat in (range(1,2) if soak or stack_profile or mature else range(1,4)):
@@ -205,18 +251,46 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 '--entrypoint','python',backend,'-m','app.monitoring_combined' if combined else 'app.monitoring_longrun' if longrun else 'app.monitoring_mature' if mature else 'app.monitoring_extended' if extended else 'app.monitoring_soak' if soak else 'app.monitoring_benchmark']
             if combined_profile is not None:
                 report['combined_single_profile']=combined_profile
-            if longrun or combined:
+            if storage_profile:
+                driver=Path(__file__).with_name('storage_polling_fixture.py')
+                entry=arguments.index('--entrypoint')
+                from runner_runtime import fixture_mounts
+                arguments[entry:entry]=[*fixture_mounts(fixture_files),
+                    '-e','NOC_STORAGE_PROGRESS=1',
+                    '-e','NOC_STORAGE_DIAGNOSTIC_PROFILE='+storage_profile,
+                    *(['-e','NOC_STORAGE_COMBINED_CUSTOMERS='+str(storage_customers)] if storage_customers else [])]
+                report['storage_diagnostic']=True
+                report['storage_profile']=storage_profile
+                report['storage_combined_customers']=storage_customers
+                report['experimental_postgres_settings']=STORAGE_PROFILES[storage_profile]
+                report['storage_fixture_sha256']=hashlib.sha256(driver.read_bytes()).hexdigest()
+            if longrun or combined or storage_profile:
                 # Inspect the actual created poller, then attest its own effective
                 # cgroups before any app import/seed. No probe-container substitution.
                 module='app.monitoring_matched' if matched_layout else 'app.monitoring_combined' if combined else 'app.monitoring_longrun'
                 bootstrap="import json,runpy; from pathlib import Path; p={'cpu_max':Path('/sys/fs/cgroup/cpu.max').read_text().strip(),'memory_max':Path('/sys/fs/cgroup/memory.max').read_text().strip()}; q=p['cpu_max'].split(); assert len(q)==2 and q[0].isdigit() and q[1].isdigit() and int(q[0])==2*int(q[1]) and int(q[1])>0 and p['memory_max']=='805306368'; print(json.dumps({'qualified_resource':p}),flush=True); runpy.run_module('MODULE_NAME',run_name='__main__')".replace('MODULE_NAME',module)
+                if storage_profile:
+                    bootstrap=bootstrap.replace("runpy.run_module('"+module+"',run_name='__main__')", "import sys; sys.path.insert(0,'/diagnostic'); runpy.run_path('/diagnostic/storage_polling_fixture.py',run_name='__main__')")
                 if longrun_customers is not None:bootstrap="import sys; sys.argv=['app.monitoring_longrun','--customers','"+str(longrun_customers)+"']; "+bootstrap
                 if combined_profile is not None and not matched_layout:bootstrap="import sys; sys.argv=['app.monitoring_combined','--customers','"+str(combined_profile)+"']; "+bootstrap
                 if matched_layout:bootstrap="import sys; sys.argv=['app.monitoring_matched','--layout','"+matched_layout+"']; "+bootstrap
                 arguments[1]='create';arguments.remove('--rm');arguments[-2:]=['-c',bootstrap]
                 command(arguments)
                 config=json.loads(command(['docker','inspect','--format','{{json .HostConfig}}',prefix+'-poller']).stdout)
-                result=command(['docker','start','--attach',prefix+'-poller'],check=False,timeout=27000)
+                if storage_profile:
+                    from pg_storage import Sampler, container_snapshot
+                    if not container_snapshot(database).get('available'):
+                        raise ValueError('Actual PG storage cgroup unavailable; do not substitute host statistics')
+                    storage_sampler=Sampler(database);storage_sampler.start()
+                if storage_profile:
+                    from runner_runtime import attach
+                    result=attach(prefix+'-poller',output,timeout=7200 if storage_customers else 1800,run=command,
+                                  **({} if storage_customers else {'preparation_timeout':1800}))
+                else:
+                    result=command(['docker','start','--attach',prefix+'-poller'],check=False,timeout=27000)
+                if storage_profile:
+                    time.sleep(1.2)  # Outside all timed rounds; allow asynchronous PG stats publication.
+                    report['storage_observations']=storage_sampler.stop();storage_sampler=None
                 attested=[json.loads(line)['qualified_resource'] for line in result.stdout.splitlines() if line.startswith('{"qualified_resource":')]
                 if len(attested)!=1:raise ValueError('Actual poller runtime resource proof missing')
                 report['execution_environment']['containers']['backend']=attested[0]|{'configured_nanocpus':config['NanoCpus'],'configured_memory':config['Memory']}
@@ -238,7 +312,8 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
             else:
                 result=command(arguments,check=False,timeout=27000 if longrun else 7200 if mature else 4200 if extended else 2400 if soak else 1200)
             observation['after'] = database_evidence(database)
-            rows=[json.loads(l) for l in result.stdout.splitlines() if l.startswith('{') and not l.startswith('{"qualified_resource":')]
+            rows=[row for l in result.stdout.splitlines() if l.startswith('{') for row in [json.loads(l)]
+                  if not row.get('runner_progress') and 'qualified_resource' not in row]
             records.extend({'repeat':repeat,**row} for row in rows)
             if result.returncode:
                 failure=output.with_suffix('.stderr.log')
@@ -246,8 +321,8 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 with open(failure,'x',opener=lambda path,flags:os.open(path,flags,0o600)) as stream:
                     stream.write(result.stderr.replace('synthetic-ci-only','[REDACTED]'))
                 raise RuntimeError('Diagnostic/benchmark process failed; completed reports, protected stderr and journals retained')
-            if mature and not combined and [r.get('seed_samples_per_device') for r in rows] != [0,60,100,1000,2000]:raise ValueError('Incomplete mature history profiles; all results retained')
-            if [r.get('devices') for r in rows] != ([1000]*(1 if combined_profile else 3) if combined else [1000]*5 if mature else [1000] if soak else [250,500,1000]):raise ValueError('Incomplete benchmark evidence')
+            if mature and not combined and [r.get('seed_samples_per_device') for r in rows] != ([1000] if storage_profile else [0,60,100,1000,2000]):raise ValueError('Incomplete mature history profiles; all results retained')
+            if [r.get('devices') for r in rows] != ([1000] if storage_profile else [1000]*(1 if combined_profile else 3) if combined else [1000]*5 if mature else [1000] if soak else [250,500,1000]):raise ValueError('Incomplete benchmark evidence')
             for row in rows:
                 if row['samples_and_unique_receipts'] != row['devices']*expected_rounds or len(row['rounds']) != expected_rounds:raise ValueError('Lost sample/receipt evidence')
                 if row.get('spool_parent') != 'explicit_private_volume':raise ValueError('Durable outbox profile was not used')
@@ -273,30 +348,74 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
         if stack_profile:
             report['target_status']='NOT TESTED'
             report['scope']='Diagnostic stack sampling execution only; not performance acceptance. Same per-round workload/resources; one diagnostic repeat.'
+        if storage_profile:
+            report['scope']=('Separate60-round real-clock combined storage control' if storage_customers else 'Separate six-round monitor-only storage control')+'; mature1000-history/identical observation overhead; NOT original, combined or six-hour acceptance'
     finally:
+        controller_progress('cleanup','start')
+        def cleanup(args, **kwargs):
+            try:
+                result=command(args, **kwargs)
+                if result.returncode:report.setdefault('cleanup_errors',[]).append({'operation':args[1:3],'return_code':result.returncode})
+                return result
+            except (OSError,RuntimeError,subprocess.SubprocessError) as error:
+                report.setdefault('cleanup_errors',[]).append({'operation':args[1:3],'type':type(error).__name__})
+                return subprocess.CompletedProcess(args,1,'','')
+        if storage_sampler is not None:
+            try:
+                report['storage_observations']=storage_sampler.stop()
+            except (RuntimeError,OSError,subprocess.SubprocessError):
+                report['storage_observations']={'samples':storage_sampler.samples,'errors':['Observer stop failed; incomplete diagnostic']}
+        if storage_profile and owned_database:
+            import re
+            try:
+                logs=cleanup(['docker','logs','--timestamps',database],check=False,timeout=30)
+                if logs.returncode:raise ValueError('Checkpoint log unavailable')
+                report['postgres_checkpoint_log']=[line for line in (logs.stdout+'\n'+logs.stderr).splitlines()
+                    if re.search(r'\bLOG:\s+checkpoint (starting:|complete:)',line)]
+            except (OSError,ValueError,subprocess.SubprocessError) as error:
+                report['storage_observation_errors']=[{'operation':'checkpoint-log','type':type(error).__name__}]
         if support_owned:
             report['support_load']=finish_support(support_name)
         if (soak or mature) and owned_network:
-            command(['docker','rm','-f',prefix+'-poller'],check=False)
+            if storage_profile and not records:
+                cleanup(['docker','stop','--time','20',prefix+'-poller'],check=False,timeout=30)
+                logs=cleanup(['docker','logs',prefix+'-poller'],check=False,timeout=30).stdout
+                report['storage_interrupted_records']=[]
+                for line in logs.splitlines():
+                    if not line.startswith('{'):continue
+                    try:row=json.loads(line)
+                    except ValueError:
+                        report['interrupted_json_lines']=report.get('interrupted_json_lines',0)+1
+                        continue
+                    if row.get('storage_incomplete') or 'storage_transaction_events' in row or 'devices' in row:
+                        report['storage_interrupted_records'].append(row)
+            cleanup(['docker','rm','-f',prefix+'-poller'],check=False)
         if (soak or mature) and owned_spool:
-            journal=command(['docker','run','--rm','--network','none','--read-only','--cap-drop','ALL',
+            journal=cleanup(['docker','run','--rm','--network','none','--read-only','--cap-drop','ALL',
                 '--security-opt','no-new-privileges','--mount',f'type=volume,src={spool_volume},dst=/volume,readonly',
                 '--entrypoint','python',backend,'-c',
                 "from pathlib import Path; p=Path('/volume/soak-progress.jsonl'); print(p.read_text() if p.exists() else '',end='')"],check=False)
             output.parent.mkdir(parents=True,exist_ok=True)
-            output.with_suffix('.rounds.jsonl').write_text(journal.stdout)
-        if owned_database:command(['docker','rm','-f',database],check=False)
-        if owned_volume:command(['docker','volume','rm',volume],check=False)
-        if owned_spool:command(['docker','volume','rm',spool_volume],check=False)
-        if owned_network:command(['docker','network','rm',network],check=False)
+            with open(output.with_suffix('.rounds.jsonl'),'x',opener=lambda p,f:os.open(p,f|os.O_NOFOLLOW,0o600)) as stream:stream.write(journal.stdout)
+        if owned_database:cleanup(['docker','rm','-f',database],check=False)
+        if owned_volume:cleanup(['docker','volume','rm',volume],check=False)
+        if owned_spool:cleanup(['docker','volume','rm',spool_volume],check=False)
+        if owned_network:cleanup(['docker','network','rm',network],check=False)
         output.parent.mkdir(parents=True,exist_ok=True)
-        output.write_text(json.dumps(report,indent=2)+'\n')
-        print(json.dumps(report),flush=True)
+        if fixture_stage is not None:fixture_stage.__exit__(None,None,None)
+        controller_progress('cleanup','complete' if not report.get('cleanup_errors') else 'failed')
+        controller_progress('controller_evidence_serialization','start')
+        with open(output,'x',opener=lambda p,f:os.open(p,f|os.O_NOFOLLOW,0o600)) as stream:stream.write(json.dumps(report,indent=2)+'\n')
+        controller_progress('controller_evidence_serialization','complete')
+        print(json.dumps({'storage_profile':storage_profile,'retained_report':str(output),'scope':'DIAGNOSTIC ONLY'}) if storage_profile else json.dumps(report),flush=True)
 
+    if report.get('cleanup_errors'):raise RuntimeError('Owned diagnostic cleanup incomplete; evidence retained')
     return report
 
 
-def require_durable_profile(report):
+def require_durable_profile(report, *, allow_storage_diagnostic=False):
+    if report.get('storage_diagnostic') and not allow_storage_diagnostic:
+        raise ValueError('Storage experiment cannot certify original acceptance')
     limits = {'backend_cpus':2,'backend_memory_mib':768,'database_cpus':2,
               'database_memory_mib':1024,'polling_threads':8,'pool_size':10}
     if 'support_load_limits' in report and report.get('support_load',{}).get('status')!='PASS':
@@ -481,7 +600,10 @@ def main(argv=None):
     p.add_argument('--combined-profile',type=int,choices=(500,1000,2500),help='One independent combined profile; cannot alone qualify all capacities')
     p.add_argument('--combined-diagnostic',action='store_true',help='Separate shared-schema500/1000/2500 customer workload with60real-clock mature rounds each')
     p.add_argument('--support-load',action='store_true',help='Additional bounded synthetic support worker on the same durable PostgreSQL instance; original monitoring profile unchanged')
+    p.add_argument('--storage-profile',choices=tuple(STORAGE_PROFILES),help='Separate fixed PG16 storage experiment; cannot certify acceptance')
     a=p.parse_args(argv)
+    if a.storage_profile and any((a.require_target,a.soak,a.diagnostic_stacks,a.extended_diagnostic,a.mature_diagnostic,a.six_hour_diagnostic,a.support_load,a.matched_layout,a.combined_profile,a.combined_diagnostic,a.longrun_customers)):
+        p.error('Storage experiment is separate; never combine with an acceptance mode')
     if a.matched_layout and any((a.combined_diagnostic,a.six_hour_diagnostic,a.extended_diagnostic,a.mature_diagnostic,a.soak,a.require_target,a.support_load)):p.error('Separate matched diagnosis required')
     if a.longrun_customers and not a.six_hour_diagnostic:p.error('Choose six-hour diagnosis')
     if a.combined_profile is not None and not a.combined_diagnostic:p.error('Choose combined diagnostic for a single profile')
@@ -495,7 +617,8 @@ def main(argv=None):
     if a.diagnostic_stacks and (a.require_target or a.soak):
         p.error('Diagnostic stack sampling cannot replace standard or sustained acceptance')
     options={}
-    if a.matched_layout:options={'matched_layout':a.matched_layout}
+    if a.storage_profile:options={'storage_profile':a.storage_profile}
+    elif a.matched_layout:options={'matched_layout':a.matched_layout}
     elif a.combined_diagnostic:options={'combined':True,'combined_profile':a.combined_profile}
     elif a.six_hour_diagnostic:options={'longrun':True,'longrun_customers':a.longrun_customers}
     elif a.mature_diagnostic:options={'mature':True,'verify_source':a.verify_source}
@@ -506,6 +629,9 @@ def main(argv=None):
     report=measure(a.backend,a.postgres,a.output,**options)
 
     if a.longrun_customers:require_six_hour(report)
+    if a.storage_profile:
+        from storage_experiments import require_storage
+        require_storage(report)
     if a.matched_layout:require_matched(report)
     if a.combined_diagnostic:require_combined(report,profile=a.combined_profile)
     if a.require_target:

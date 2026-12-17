@@ -95,7 +95,11 @@ def test_bounded_command_no_stderr():
 def test_supported_expat_floor():
     text=(ROOT/'backend/Dockerfile').read_text()
     assert 'dpkg --compare-versions' in text and 'ge 2.6.1-2ubuntu0.8' in text
-    assert 'apt-get -o APT::Update::Error-Mode=any update' in text
+    assert 'bash /usr/local/sbin/noc-ubuntu-apt upgrade-install' in text
+    helper=(ROOT/'backend/ubuntu-apt.sh').read_text()
+    assert 'APT::Update::Error-Mode=any' in helper
+    assert 'Acquire::https::Verify-Peer=true' in helper
+    assert 'Acquire::https::Verify-Host=true' in helper
 
 
 @pytest.mark.parametrize('total,free,status',[(99,80,'FAIL'),(100,29,'FAIL'),(100,30,'PASS')])
@@ -123,7 +127,7 @@ def test_nginx_security_patch_keeps_immutable_same_series_sources():
     assert 'ssl_early_data on' not in (ROOT/'frontend/nginx-main.conf').read_text()
 
 
-@pytest.mark.parametrize('field,value',[('compose','2.40.3+ds1-0ubuntu1~24.04.1'),('compose','v2.40.3+ds1-0ubuntu1~24.04.1'),('docker','28.2.2-0ubuntu1~24.04.1')])
+@pytest.mark.parametrize('field,value',[('compose','5.8.1'),('compose','v5.8.1'),('compose','2.40.3+ds1-0ubuntu1~24.04.1'),('compose','v2.40.3+ds1-0ubuntu1~24.04.1'),('docker','28.2.2-0ubuntu1~24.04.1')])
 def test_supported_distribution_build_versions(monkeypatch,field,value):
     rows,_=report(monkeypatch,**{field:value})
     assert rows[field]['status']=='PASS'

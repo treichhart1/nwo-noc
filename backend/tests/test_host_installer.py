@@ -510,7 +510,7 @@ def test_missing_dependencies_use_signed_ubuntu_without_replacing_compatible_doc
     monkeypatch.setattr(host_manager, "run", execute)
     monkeypatch.setattr(host_manager.shutil, "which", lambda name: "/usr/bin/" + name)
     host.dependencies()
-    install = next(a for a in commands if a[:2] == ["apt-get", "install"])
+    install = next(a for a in commands if a[:3] == ["bash", str(host_manager.SOURCE / "backend/ubuntu-apt.sh"), "install"])
     assert "python3-yaml" in install and "age" in install and "logrotate" in install
     assert "docker.io" not in install and "docker-compose-v2" not in install
     assert not any(a[0] == "systemctl" for a in commands)
@@ -523,6 +523,7 @@ def test_systemd_stop_explicitly_includes_profile_workers(tmp_path, monkeypatch)
         state=lambda: {"commit": "a" * 40},
         opt=tmp_path,
         compose=lambda *a, **k: calls.append(a),
+        stop_apps=lambda *a: calls.append((*a, 'stop_apps')),
     )
     monkeypatch.setattr(host_manager, "Host", lambda args: host)
     monkeypatch.setattr(sys, "argv", ["manager.py", "service-stop"])
@@ -531,15 +532,59 @@ def test_systemd_stop_explicitly_includes_profile_workers(tmp_path, monkeypatch)
         assert host_manager.main() == 0
     finally:
         os.umask(old)
-    assert calls[0][2:] == (
+    assert calls[0][2:] == ('stop_apps',)
+    assert calls[1][2:] == (
         "stop",
-        "frontend",
-        "planning-worker",
-        "worker",
-        "backend",
         "redis",
         "db",
     )
+
+
+def test_quiesce_includes_only_running_optional_workers_and_resumes_them(tmp_path,monkeypatch):
+    from subprocess import CompletedProcess
+    host=fake_host(tmp_path);calls=[]
+    def compose(*args,**kwargs):
+        calls.append(args)
+        return CompletedProcess([],0,b'backend\nlibreqos-worker\nfiber-sync-worker\n')
+    monkeypatch.setattr(host,'compose',compose)
+    for name in ('prepare_ingress','clear_stopped_frontend_socket'):
+        monkeypatch.setattr(host,name,lambda:None)
+    host.stop_apps(tmp_path,{})
+    assert calls[-1][2:]==('stop',*host_manager.SERVICES,*host_manager.OPTIONAL_WORKERS)
+    host.start(tmp_path,{})
+    assert calls[-1][2:]==('up','-d','--wait','--wait-timeout','180',*host_manager.OPTIONAL_WORKERS)
+    assert host._quiesced_optional==()
+
+
+def test_quiesce_never_activates_disabled_optional_integrations(tmp_path,monkeypatch):
+    from subprocess import CompletedProcess
+    host=fake_host(tmp_path);calls=[]
+    monkeypatch.setattr(host,'compose',lambda *a,**k:(calls.append(a) or CompletedProcess([],0,b'backend\n')))
+    for name in ('prepare_ingress','clear_stopped_frontend_socket'):
+        monkeypatch.setattr(host,name,lambda:None)
+    host.stop_apps(tmp_path,{})
+    host.start(tmp_path,{})
+    assert not any(name in call for call in calls for name in host_manager.OPTIONAL_WORKERS)
+
+
+@pytest.mark.parametrize('timeout',[False,True])
+def test_failed_commands_retain_stderr_privately_not_in_error(tmp_path,monkeypatch,timeout):
+    import subprocess
+    tmp_path.chmod(0o700)
+    def command(*a,**k):
+        if timeout:raise subprocess.TimeoutExpired(['fixed'],1,stderr=b'private synthetic credential')
+        return subprocess.CompletedProcess([],1,b'',b'private synthetic credential')
+    monkeypatch.setattr(host_manager.subprocess,'run',command)
+    with pytest.raises(host_policy.Reject) as error:host_manager.run(['fixed'],failure_directory=tmp_path)
+    assert 'private synthetic credential' not in str(error.value)
+    files=list(tmp_path.glob('*.stderr'));assert len(files)==1
+    assert files[0].read_bytes()==b'private synthetic credential' and stat.S_IMODE(files[0].stat().st_mode)==0o600
+
+
+def test_failure_evidence_never_follows_symlink_directory(tmp_path):
+    target=tmp_path/'target';target.mkdir();link=tmp_path/'link';link.symlink_to(target,target_is_directory=True)
+    assert host_manager.retain_command_stderr(link,b'private') is None
+    assert not list(target.iterdir())
 
 
 def test_stale_socket_cleanup_never_removes_regular_files_or_links(tmp_path):

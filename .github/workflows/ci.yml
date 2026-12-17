@@ -133,25 +133,19 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.lock
       - run: 'pip install --require-hashes --only-binary=:all: -r requirements-test.lock'
+      - name: Package exact-source external qualification runner
+        working-directory: .
+        run: python3 scripts/release/package_qualification_runner.py --output "$RUNNER_TEMP/external-runner-kit"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: noc140e-external-runner-kit
+          path: ${{ runner.temp }}/external-runner-kit
+          if-no-files-found: error
       - run: python -m compileall -q app alembic
       - run: python -m pytest -q
 
   database-migrations:
     runs-on: ubuntu-24.04
-    services:
-      postgres:
-        image: postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
-        env:
-          POSTGRES_DB: nwo_noc
-          POSTGRES_USER: nwo_noc
-          POSTGRES_PASSWORD: test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U nwo_noc -d nwo_noc"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -163,6 +157,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
+      - name: Start digest-pinned disposable database after registry setup
+        run: |
+          docker pull postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+          docker run -d --name noc-ci-postgres -p 127.0.0.1:5432:5432 -e POSTGRES_DB=nwo_noc -e POSTGRES_USER=nwo_noc -e POSTGRES_PASSWORD=test --health-cmd 'pg_isready -U nwo_noc -d nwo_noc' --health-interval 2s --health-timeout 5s --health-retries 40 postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+          timeout 100 bash -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" noc-ci-postgres)" = healthy ]; do sleep 2; done'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
@@ -197,31 +201,12 @@ jobs:
       - name: Verify migration is idempotent
         run: alembic upgrade head
 
+      - name: Remove only disposable job database fixtures
+        if: always()
+        run: docker rm -f noc-ci-postgres
+
   rf-postgres-integration:
     runs-on: ubuntu-24.04
-    services:
-      postgres:
-        image: postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
-        env:
-          POSTGRES_DB: nwo_noc
-          POSTGRES_USER: nwo_noc
-          POSTGRES_PASSWORD: test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U nwo_noc -d nwo_noc"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-      redis:
-        image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 20
     defaults:
       run:
         working-directory: backend
@@ -234,6 +219,21 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
+      - name: Start digest-pinned disposable database after registry setup
+        run: |
+          docker pull postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+          docker run -d --name noc-ci-postgres -p 127.0.0.1:5432:5432 -e POSTGRES_DB=nwo_noc -e POSTGRES_USER=nwo_noc -e POSTGRES_PASSWORD=test --health-cmd 'pg_isready -U nwo_noc -d nwo_noc' --health-interval 2s --health-timeout 5s --health-retries 40 postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+          timeout 100 bash -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" noc-ci-postgres)" = healthy ]; do sleep 2; done'
+      - name: Start digest-pinned disposable cache
+        run: |
+          docker pull redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          docker run -d --name noc-ci-redis -p 127.0.0.1:6379:6379 --health-cmd 'redis-cli ping' --health-interval 2s --health-timeout 3s --health-retries 20 redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          timeout 60 bash -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" noc-ci-redis)" = healthy ]; do sleep 2; done'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
@@ -383,6 +383,7 @@ jobs:
             tests/test_monitoring_reliability.py \
             tests/test_monitoring_snapshot_equivalence.py \
             tests/test_monitoring_projection.py \
+            tests/test_pg_storage_diagnostics.py \
             tests/test_monitoring_diagnostics.py \
             tests/test_rf_validation_equivalence.py \
             tests/test_integration_readiness.py \
@@ -525,12 +526,21 @@ jobs:
           PYTHONPATH=. python scripts/benchmark_rf_health.py --devices 250 --history 20 --repeats 3
           PYTHONPATH=. python scripts/benchmark_rf_health.py --devices 1000 --history 20 --repeats 3
 
+      - name: Remove only disposable job database fixtures
+        if: always()
+        run: docker rm -f noc-ci-postgres noc-ci-redis
+
   compose-validation:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - name: Validate Compose configuration without deployment
         env:
           POSTGRES_DB: nwo_noc
@@ -641,6 +651,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - name: Build complete application artifacts for controlled host acceptance
         run: |
           docker build -t noc113-backend:base backend
@@ -721,6 +736,13 @@ jobs:
           test "$result" -ne 0
           grep -F 'Ubuntu Server24.04LTS required; no host changes made' /tmp/noc114-unsupported.log
 
+      - name: External runner smoke under restrictive umask (not performance acceptance)
+        run: |
+          set -euo pipefail
+          umask 077
+          BACKEND_IMAGE=$(docker image inspect --format '{{.Id}}' noc113-backend:base)
+          POSTGRES_IMAGE=$(docker image inspect --format '{{.Id}}' noc117-postgres:rc)
+          python3 scripts/release/storage_smoke.py --backend "$BACKEND_IMAGE" --postgres "$POSTGRES_IMAGE" --output pilot-performance-evidence/external-runner-smoke.json --execute
       - name: Profile pinned monitoring control and candidate without certifying diagnostic timings
         run: |
           python3 scripts/release/monitoring_control.py --output pilot-performance-evidence/control-source.json --candidate-image noc113-backend:base
@@ -773,17 +795,29 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - name: Provision disposable hypervisor tooling only
         run: |
-          sudo apt-get -o APT::Update::Error-Mode=any update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils age python3-yaml openssl
+          sudo bash backend/ubuntu-apt.sh install qemu-system-x86 qemu-utils cloud-image-utils age python3-yaml openssl libnss3-tools
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Prepare actual installed-guest browser acceptance
+        run: |
+          npm ci --no-audit --no-fund --prefix frontend
+          cd frontend
+          npx playwright install --with-deps chromium
       - name: Align empty disposable controller with OCI image identity storage
         run: sudo env GITHUB_ACTIONS=true GITHUB_RUN_ID="$GITHUB_RUN_ID" SUDO_UID="$(id -u)" python3 tests/installer/controller_image_store.py --execute-disposable-ci
       - name: Validate explicit guest CPU ABI against actual QEMU models
         run: python3 tests/installer/cpu_contract.py --execute-qemu
       - name: Prepare audited guided lab bundle before controller privilege drop
         run: |
-          sudo --preserve-env=GITHUB_ACTIONS,GITHUB_RUN_ID python3 tests/installer/guided_controller.py > guided-controller.json
+          sudo --preserve-env=GITHUB_ACTIONS,GITHUB_RUN_ID,DOCKER_CONFIG python3 tests/installer/guided_controller.py > guided-controller.json
           docker tag noc123-lab-backend noc113-backend:base
           docker tag noc123-lab-frontend noc113-frontend:base
           docker tag noc123-lab-postgres noc117-postgres:rc
@@ -799,6 +833,14 @@ jobs:
             pilot-vm-evidence
             pilot-guided-evidence
             pilot-hypervisor-access.json
+          if-no-files-found: error
+
+      - name: Preserve exact interactively installed qualification archive
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: interactive-installation-tested-archive
+          path: pilot-installed-package
           if-no-files-found: error
 
   rf-release-acceptance:
@@ -850,6 +892,7 @@ jobs:
             echo "**Release status:** not approved for production."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: always()
         with:
           fetch-depth: 0
       - name: Collect actual browser captures from this exact workflow
@@ -910,6 +953,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -1245,12 +1293,15 @@ jobs:
           NOC137A_BEFORE_ROOT: ${{ runner.temp }}/noc137a-before/frontend
         run: |
           git worktree add --detach "$RUNNER_TEMP/noc137a-before" 46604e1d4ed4fb71009d2baeb4ec3376dd294683
-          cmp frontend/package-lock.json "$NOC137A_BEFORE_ROOT/package-lock.json"
-          ln -s "$GITHUB_WORKSPACE/frontend/node_modules" "$NOC137A_BEFORE_ROOT/node_modules"
-          (cd "$NOC137A_BEFORE_ROOT" && npm run build)
+          git -C "$NOC137A_BEFORE_ROOT" diff --exit-code
+          test ! -e "$NOC137A_BEFORE_ROOT/node_modules" && test ! -L "$NOC137A_BEFORE_ROOT/node_modules"
+          # Historical comparison only: its exact lock must not share current dependencies.
+          # Current source retains its independent clean dependency-security gate.
+          (cd "$NOC137A_BEFORE_ROOT" && npm ci --no-audit --no-fund && npm run build)
+          git -C "$NOC137A_BEFORE_ROOT" diff --exit-code
           test -z "$(ss -ltnH 'sport = :18371')" || { echo 'Baseline review port already in use; preserve existing listeners'; exit 1; }
-          python3 -c 'import json,os,subprocess; from pathlib import Path; root=Path(os.environ["NOC137A_BEFORE_ROOT"]); commit=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip(); assert commit=="46604e1d4ed4fb71009d2baeb4ec3376dd294683"; (root/"dist/noc137a-source.json").write_text(json.dumps({"source_commit":commit,"scope":"Unmodified baseline frontend build, same isolated backend"}))'
-          node frontend/node_modules/vite/bin/vite.js preview --config scripts/gui/baseline.config.mjs > "$RUNNER_TEMP/noc137a-before.log" 2>&1 &
+          python3 -c 'import hashlib,json,os,subprocess; from pathlib import Path; root=Path(os.environ["NOC137A_BEFORE_ROOT"]); commit=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip(); assert commit=="46604e1d4ed4fb71009d2baeb4ec3376dd294683"; lock=(root/"package-lock.json").read_bytes(); assert lock==subprocess.check_output(["git","-C",str(root),"show",commit+":frontend/package-lock.json"]); (root/"dist/noc137a-source.json").write_text(json.dumps({"source_commit":commit,"lock_sha256":hashlib.sha256(lock).hexdigest(),"dependencies":"independent npm ci from exact historical lock","scope":"Unmodified baseline frontend build, same isolated backend"}))'
+          node "$NOC137A_BEFORE_ROOT/node_modules/vite/bin/vite.js" preview --config scripts/gui/baseline.config.mjs > "$RUNNER_TEMP/noc137a-before.log" 2>&1 &
           preview_pid=$!
           echo "$preview_pid" > "$RUNNER_TEMP/noc137a-before.pid"
           for attempt in $(seq 1 30); do
@@ -1311,6 +1362,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -1359,6 +1415,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -1406,6 +1467,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22

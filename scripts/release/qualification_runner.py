@@ -23,7 +23,7 @@ def prepare(args):
         if len(paths)!=1:raise ValueError('One complete scan of each exact image required')
         data[role]={'image_id':ident,'scan':str(paths[0].resolve()),'scan_sha256':hashlib.sha256(paths[0].read_bytes()).hexdigest()}
     # Input review is an isolated-test approval, never an Ed25519 production signature.
-    with args.inputs.open('x',opener=lambda p,f:os.open(p,f,0o600)) as stream:json.dump(data,stream,indent=2);stream.write('\n')
+    with open(args.inputs,'x',opener=lambda p,f:os.open(p,f|os.O_NOFOLLOW,0o600)) as stream:json.dump(data,stream,indent=2);stream.write('\n')
     print(json.dumps({'status':'REVIEW_REQUIRED','inputs':str(args.inputs),'production_authorized':False}))
 
 
@@ -51,7 +51,7 @@ def run(args):
             # it expires; never forge a future uptime or source attestation.
             expires=datetime.fromisoformat(data['lease_expires_at'].replace('Z','+00:00'))
             if datetime.now(timezone.utc)>=expires:raise ValueError('Execution lease expired; all completed evidence retained')
-            with (directory/f'command-{n}.log').open('x',opener=lambda p,f:os.open(p,f,0o600)) as log:
+            with open(directory/f'command-{n}.log','x',opener=lambda p,f:os.open(p,f|os.O_NOFOLLOW,0o600)) as log:
                 result=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=False,timeout=28000)
             results.append({'command_index':n,'return_code':result.returncode})
         # No approved release or signing operation is performed here.

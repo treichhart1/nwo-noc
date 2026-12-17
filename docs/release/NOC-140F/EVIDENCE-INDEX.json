@@ -1,0 +1,225 @@
+{
+  "scope": "All26 validated baseline1079/1080 job logs plus all retrievable failed jobs1073-1078; no favorable reruns",
+  "logs": [
+    {
+      "job_id": 151228548999,
+      "file": "151228548999.log",
+      "bytes": 2026018,
+      "sha256": "9e5fe331a2ddd997823b74fd6555a08169290bb9a80a12e8f0db5ecc4bf82243"
+    },
+    {
+      "job_id": 151228561850,
+      "file": "151228561850.log",
+      "bytes": 355324,
+      "sha256": "d160058004b2e3e588cadd83eb81ed5c46ff9b5186483edd5e46f455499db9a9"
+    },
+    {
+      "job_id": 151230515434,
+      "file": "151230515434.log",
+      "bytes": 1982792,
+      "sha256": "2f1db7ffd1cd5593664133fa84643395635df018d6ce31d5606b5ce05ba5c578"
+    },
+    {
+      "job_id": 151230533791,
+      "file": "151230533791.log",
+      "bytes": 356074,
+      "sha256": "33e30f9e6898c4e47bff88594fae28b528c966c3a42a70e4bc5504e1a92ffae4"
+    },
+    {
+      "job_id": 151238699050,
+      "file": "151238699050.log",
+      "bytes": 64223,
+      "sha256": "98c8a70cbb6a34aa5a7b92bf43ef4e13edd50c04752366d4cfb3a0db5a2c21d8"
+    },
+    {
+      "job_id": 151238699241,
+      "file": "151238699241.log",
+      "bytes": 416442,
+      "sha256": "ba39af3c0c421be0d59ac853c334ab309d32a15a44cf74bd3edf70cd3448fd95"
+    },
+    {
+      "job_id": 151238699248,
+      "file": "151238699248.log",
+      "bytes": 101826,
+      "sha256": "18e0e59169adf731204291ca696d4119ea3ee893e2ed60388313aeaf4f245e02"
+    },
+    {
+      "job_id": 151238699270,
+      "file": "151238699270.log",
+      "bytes": 3729907,
+      "sha256": "83a9856f104fac9fe9db036d7eb3f01aaca5b5311859e5a38013497e4cab940d"
+    },
+    {
+      "job_id": 151238699309,
+      "file": "151238699309.log",
+      "bytes": 3656072,
+      "sha256": "ac235e2d386d0918b9e641894b1cf1d1b68b4538fd1482545c5739ef5311ec03"
+    },
+    {
+      "job_id": 151238699389,
+      "file": "151238699389.log",
+      "bytes": 370203,
+      "sha256": "57ec45ecd697da091e0fd60c855a8e18fa346cddcfaa3bdf8b201eec17abc824"
+    },
+    {
+      "job_id": 151238699401,
+      "file": "151238699401.log",
+      "bytes": 874448,
+      "sha256": "eb446549e0a317584fad0907f79067d00cfcfdf8d21e3fb4d2df88b880f5c6ec"
+    },
+    {
+      "job_id": 151238699402,
+      "file": "151238699402.log",
+      "bytes": 434149,
+      "sha256": "9b59722f9d8c0ce38c21117e088e62c343dd5a5d38cf31ed4b01088e169674ec"
+    },
+    {
+      "job_id": 151238699411,
+      "file": "151238699411.log",
+      "bytes": 46295,
+      "sha256": "7c774877337be43f19dbbc0868df76df7b0e935a4e6cb374232e48565748e627"
+    },
+    {
+      "job_id": 151238699425,
+      "file": "151238699425.log",
+      "bytes": 53744,
+      "sha256": "38d16e4e2dcbcacbba12e48d8f440b3d0c4e83679fd144eea5bb5d803e1de047"
+    },
+    {
+      "job_id": 151238699519,
+      "file": "151238699519.log",
+      "bytes": 328164,
+      "sha256": "b3bedc20f11cea20d1d4bba057e970af1643a7641ea1cbf5e599e97c4cb08923"
+    },
+    {
+      "job_id": 151238723295,
+      "file": "151238723295.log",
+      "bytes": 54620,
+      "sha256": "30e6d2b604c7221944c970e5ba16600077f9b3a5d645601081c08d871c2af3b2"
+    },
+    {
+      "job_id": 151238723521,
+      "file": "151238723521.log",
+      "bytes": 415972,
+      "sha256": "a9c570dfad088a260de3f3c6b97016427277f9d4d82acd8407c5951abb53c63e"
+    },
+    {
+      "job_id": 151238723544,
+      "file": "151238723544.log",
+      "bytes": 874618,
+      "sha256": "c8972e34d3dc61fd9977017199764a4dc7cf5e08e5a9440de3676723f5ffe845"
+    },
+    {
+      "job_id": 151238723602,
+      "file": "151238723602.log",
+      "bytes": 369657,
+      "sha256": "af15d6e1a72e62de00fc53fec33d10983ec2553266cb2fe51413f4aad60563b8"
+    },
+    {
+      "job_id": 151238723620,
+      "file": "151238723620.log",
+      "bytes": 101315,
+      "sha256": "7f6b7bff49f9cc7796c33e7f429d57388d0f9e62be0e2732857413d4a55dca90"
+    },
+    {
+      "job_id": 151238723637,
+      "file": "151238723637.log",
+      "bytes": 3662865,
+      "sha256": "8d67f81735b35c3133d602b0bfba8782023a9e18df8807627f1a944449a769b8"
+    },
+    {
+      "job_id": 151238723644,
+      "file": "151238723644.log",
+      "bytes": 65769,
+      "sha256": "fa4d7c5b3436cc7aef73ca07036b8b4d82a6ee74ceaf12bd39e141975b3a7e03"
+    },
+    {
+      "job_id": 151238723651,
+      "file": "151238723651.log",
+      "bytes": 2019724,
+      "sha256": "d03ef44e7f93aae9fe67e382f4690bfedd2785ddb2a99e5f9860740f2c4927d7"
+    },
+    {
+      "job_id": 151238723683,
+      "file": "151238723683.log",
+      "bytes": 433661,
+      "sha256": "02785f1feecafb955a64379e89c7f88473617e69ce0e8d48f1f6582c399b860b"
+    },
+    {
+      "job_id": 151238723718,
+      "file": "151238723718.log",
+      "bytes": 47919,
+      "sha256": "fd4f9138e6720dab018e3f60b2bbdb0d4325a15a93bccb75de7b251db40f5f09"
+    },
+    {
+      "job_id": 151238723805,
+      "file": "151238723805.log",
+      "bytes": 330180,
+      "sha256": "7f4268e06790b79fd48d4505535ceb27d27a30f2372ecc4eb63ae158d5ea6b0a"
+    },
+    {
+      "job_id": 151239174447,
+      "file": "151239174447.log",
+      "bytes": 11413,
+      "sha256": "43528126ee8646314614b046927f361a9cd466e0c57b8cf19bbc5a684b76b899"
+    },
+    {
+      "job_id": 151241003311,
+      "file": "151241003311.log",
+      "bytes": 90864,
+      "sha256": "7b85c7446c2110d61a48bcdd3f8e71e3ba60796eecb79893e79ce0ad04229ec2"
+    },
+    {
+      "job_id": 151241499840,
+      "file": "151241499840.log",
+      "bytes": 90643,
+      "sha256": "58a3ada2dcd305879ac8f2dcb90f44b7c00f9271e848fbbecca28d82cf5e1688"
+    },
+    {
+      "job_id": 151241698253,
+      "file": "151241698253.log",
+      "bytes": 11415,
+      "sha256": "2e6e2200bf80763fd5ced40a45ebea06ae69457f0173da47fd8b0c9d4a6aa58f"
+    },
+    {
+      "job_id": 151253058527,
+      "file": "151253058527.log",
+      "bytes": 11409,
+      "sha256": "d8109d2cf1e55466f201a18f07098f55c8727e25da59cb0b6b8ef097d0ef90a8"
+    },
+    {
+      "job_id": 151258511374,
+      "file": "151258511374.log",
+      "bytes": 57554,
+      "sha256": "08ccbbf65f49c38ff88f0019b02c526b20cb890d71e02f8aa5038abcf4e1b86f"
+    },
+    {
+      "job_id": 151276921685,
+      "file": "151276921685.log",
+      "bytes": 11412,
+      "sha256": "2faac077f804f2fc4774ca7225224376db1c960dc0590b9ecf0c3fb2fee64ac8"
+    },
+    {
+      "job_id": 151294473909,
+      "file": "151294473909.log",
+      "bytes": 11412,
+      "sha256": "4a37f0b59da3603def81c102c1f89eb0bbf7bbffd71118effb0a92c4ade24568"
+    },
+    {
+      "job_id": 151300473849,
+      "file": "151300473849.log",
+      "bytes": 56016,
+      "sha256": "de845c60f9676b55f3970d1c303eeb432cc94616729fce9499093c4e70cd4050"
+    }
+  ],
+  "bytes": 23524119,
+  "unavailable": [
+    {
+      "run": 1078,
+      "job_id": 151232713822,
+      "conclusion": "failure",
+      "log_error": "GitHub API404 BlobNotFound",
+      "root_cause": "UNRESOLVED: raw log unavailable; metadata retains unfinished pytest step detail"
+    }
+  ]
+}

@@ -15,9 +15,9 @@ from cpu_contract import CPU_MODEL, V2, model_contract
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def run(argv, *, data=None, output=None, timeout=1800, check=True):
+def run(argv, *, data=None, output=None, timeout=1800, check=True, env=None):
     p = subprocess.run([str(v) for v in argv], input=data, stdout=output or subprocess.PIPE,
-                       stderr=subprocess.PIPE, timeout=timeout)
+                       stderr=subprocess.PIPE, timeout=timeout, env=env)
     if check and p.returncode:
         from pilot_diagnostics import command_failure
         identity=command_failure((p.stdout or b'').decode(errors='replace'),
@@ -31,6 +31,15 @@ def sha(path):
     with Path(path).open('rb') as f:
         for b in iter(lambda:f.read(1024**2),b''): h.update(b)
     return h.hexdigest()
+
+
+def image_download_evidence(image, path, elapsed):
+    """Retain download identity even when no guest can be started; no credentials."""
+    path=Path(path)
+    return {'url':image['url'],'expected_sha256':image['sha256'],
+            'observed_sha256':sha(path) if path.is_file() else None,
+            'bytes':path.stat().st_size if path.is_file() else 0,
+            'elapsed_seconds':round(elapsed,6),'guest_started':False}
 
 
 class VM:
@@ -83,6 +92,12 @@ class VM:
             identity['whole_command_deadline_seconds']=timeout
             raise RuntimeError('Independent guest whole-command deadline: '+json.dumps(identity)) from None
         if check and result.returncode:
+            # Guest provisioning failures occur before source-install.log exists.
+            # Retain exact stderr/stdout encrypted to the reviewer, never public raw.
+            from private_diagnostics import retain
+            try:retain(ROOT/'pilot-vm-evidence',self.root/'private-command-logs',result.stdout,result.stderr)
+            except Exception as error:
+                (ROOT/'pilot-vm-evidence'/('private-diagnostic-failure-'+self.root.name+'.json')).write_text(json.dumps({'error_type':type(error).__name__,'raw_output_public':False})+'\n')
             safe=[line for line in (result.stderr or b'').decode(errors='replace').splitlines() if line.startswith(('NOC packaging','RuntimeError:','AssertionError:','ssh:'))]
             from pilot_diagnostics import command_failure
             identity=command_failure((result.stdout or b'').decode(errors='replace'),
@@ -151,9 +166,8 @@ class VM:
 
 def provision(vm, source, images, redis):
     vm.copy(source,'/home/nocpilot/source.bundle'); vm.copy(images,'/home/nocpilot/images.tar')
-    return vm.ssh('''sudo apt-get -o APT::Update::Error-Mode=any update
-sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get upgrade -y --no-install-recommends
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends docker.io docker-compose-v2 docker-buildx python3 python3-yaml git age openssl ca-certificates logrotate ufw
+    vm.copy(ROOT/'backend/ubuntu-apt.sh','/home/nocpilot/ubuntu-apt.sh')
+    return vm.ssh('''sudo env NEEDRESTART_MODE=l bash /home/nocpilot/ubuntu-apt.sh upgrade-install docker.io docker-compose-v2 docker-buildx python3 python3-yaml git age openssl ca-certificates logrotate ufw
 sudo systemctl start docker
 sudo docker load -i /home/nocpilot/images.tar >/dev/null
 git clone --quiet /home/nocpilot/source.bundle /home/nocpilot/source
@@ -208,8 +222,12 @@ def main():
         report['cpu_model_contract']=model_contract()
         egress=socket.socket();egress.bind(('127.0.0.1',22229));egress.listen(8)
         image=json.loads((ROOT/'deploy/pilot-vm-image.json').read_text())
-        run(['curl','--fail','--location','--proto','=https','--tlsv1.2','--retry','3','--max-time','900','-o',work/'ubuntu.img',image['url']],timeout=1000)
-        if sha(work/'ubuntu.img')!=image['sha256']:raise ValueError('Canonical Ubuntu image digest mismatch; no fallback')
+        image_started=time.monotonic()
+        try:
+            run(['curl','--fail','--location','--proto','=https','--tlsv1.2','--retry','3','--max-time','900','-o',work/'ubuntu.img',image['url']],timeout=1000)
+        finally:
+            report['ubuntu_image_download']=image_download_evidence(image,work/'ubuntu.img',time.monotonic()-image_started)
+        if report['ubuntu_image_download']['observed_sha256']!=image['sha256']:raise ValueError('Canonical Ubuntu image digest mismatch; no fallback')
         report['ubuntu_image']=image;report['guest_resources']={'vcpus':4,'memory_mib':8192,'disk_gib':120}
         report['hypervisor']={'qemu':run(['qemu-system-x86_64','--version']).stdout.decode().splitlines()[0], 'host_cpus':os.cpu_count(), 'host_memory':next(line for line in Path('/proc/meminfo').read_text().splitlines() if line.startswith('MemTotal:'))}
         key=work/'controller-key';run(['ssh-keygen','-q','-t','ed25519','-N','','-f',key])
@@ -234,8 +252,12 @@ def main():
         phase('source-supported-packages-and-private-firewall')
         (evidence/'source-provision.log').write_bytes(provision(sender,source,images,redis).stdout)
         sender.copy(Path(guided['archive']),'/home/nocpilot/guided-prepared.tar')
+        sender.copy(Path(guided['installation_package']),'/home/nocpilot/installation-package.tar.gz')
+        sender.ssh('printf '+shlex.quote(guided['installation_package_sha256']+'  /home/nocpilot/installation-package.tar.gz\n')+' | sha256sum -c -')
         sender.ssh('sudo mkdir -m 700 /var/lib/noc123-guided\nsudo tar -xf /home/nocpilot/guided-prepared.tar -C /var/lib/noc123-guided')
-        report['guided_preparation']={'source':guided['source'],'tree':guided['tree'],'four_image_audits':'PASS','transport':'private controlled-test only'}
+        report['guided_preparation']={'source':guided['source'],'tree':guided['tree'],'four_image_audits':'PASS','transport':'private controlled-test only',
+                                     'interactive_preparation':guided['interactive_preparation'],
+                                     'actual_installation_package_sha256':guided['installation_package_sha256']}
         probe_command='sudo python3 /home/nocpilot/source/tests/installer/native_probe.py --execute-disposable-host'
         phase('source-baseline-native-imports')
         report['baseline_native_imports']=json.loads(sender.ssh(probe_command,timeout=140).stdout)
@@ -254,6 +276,26 @@ def main():
         (evidence/'source-install.log').write_bytes(result.stdout)
         report['installation']='PASS';phase('source-actual-kernel-reboot');report['source_reboot']=sender.reboot()
         report['source_docker_server_version']=sender.ssh("sudo docker version --format '{{.Server.Version}}'").stdout.decode().strip()
+        phase('actual-installed-package-browser-login')
+        # Trust only this guest's public TLS certificate obtained through pinned SSH.
+        # Browser/TLS exceptions are never ignored. Credentials remain private stdin.
+        browser_home=work/'installed-browser-home';browser_home.mkdir(mode=0o700)
+        nss=browser_home/'.pki/nssdb';nss.mkdir(parents=True,mode=0o700)
+        cert=browser_home/'installed-lab.crt'
+        cert.write_bytes(sender.ssh('sudo cat /etc/nwo-noc/tls-cert.pem').stdout)
+        run(['certutil','-N','--empty-password','-d','sql:'+str(nss)])
+        run(['certutil','-A','-d','sql:'+str(nss),'-n','isolated-installed-noc','-t','C,,','-i',cert])
+        credentials=sender.ssh('sudo cat /var/tmp/noc119-acceptance/recovery-export/synthetic-auth.json').stdout
+        browser_inputs=json.loads(credentials);browser_inputs['output']=str(evidence)
+        tunnel=subprocess.Popen([*sender.argv()[:-1],'-N','-L','127.0.0.1:18090:127.0.0.1:18090',sender.argv()[-1]],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        try:
+            time.sleep(1)
+            if tunnel.poll() is not None:raise RuntimeError('Private installed-GUI tunnel failed')
+            run(['node',ROOT/'tests/installer/installed_gui.mjs'],data=json.dumps(browser_inputs).encode(),
+                env=dict(os.environ,HOME=str(browser_home),PLAYWRIGHT_BROWSERS_PATH=str(Path.home()/'.cache/ms-playwright')),timeout=180)
+        finally:
+            tunnel.terminate();tunnel.wait(timeout=15)
+        report['actual_installed_browser']=json.loads((evidence/'installed-browser.json').read_text())
         fingerprint=sender.ssh('sudo cat /var/tmp/noc119-acceptance/independent-trust-fingerprint').stdout.decode().strip()
         report['test_public_key_spki_sha256']=fingerprint
         transfer=work/'recovery-private.tar'
@@ -302,6 +344,18 @@ def main():
         required=('Default: deny (incoming), deny (outgoing)','passwordauthentication no','kbdinteractiveauthentication no','permitrootlogin no')
         if not all(value in report['host_security_evidence'] for value in required):raise AssertionError('Guest firewall or key-only administration evidence missing')
         report['firewall_scope']='Guest default deny in/out; SSH only through loopback-forwarded CI control channel; Docker application network internal; not a real VPN/MFA acceptance'
+        # Retain the exact archive that actually completed the interactive guest
+        # install and browser login, rather than substitute a later rebuilt TAR.
+        tested=ROOT/'pilot-installed-package';tested.mkdir(mode=0o700)
+        tested_archive=tested/Path(guided['installation_package']).name
+        shutil.copyfile(guided['installation_package'],tested_archive)
+        if sha(tested_archive)!=guided['installation_package_sha256']:
+            raise RuntimeError('Tested archive changed after installation')
+        (tested/'SHA256SUMS').write_text(sha(tested_archive)+'  '+tested_archive.name+'\n')
+        (tested/'ACCEPTANCE.json').write_text(json.dumps({'source':guided['source'],'tree':guided['tree'],
+            'archive_sha256':sha(tested_archive),'interactive_installation':True,
+            'actual_browser_login':report['actual_installed_browser'],'reboot':report['source_reboot'],
+            'independent_recovery':report['recovery'],'production_authorized':False},indent=2)+'\n')
     except Exception as exc:
         report['failure_type']=type(exc).__name__;report['failure']=str(exc)[:500] if isinstance(exc,(ValueError,RuntimeError)) else 'VM validation incomplete; inspect private CI logs, no test converted to PASS'
         report['sanitized_service_diagnostics']=[]

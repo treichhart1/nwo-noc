@@ -2,6 +2,10 @@
 import json
 from pathlib import Path
 import shutil
+import hashlib
+import tarfile
+import time
+from terminal_driver import interact, authorization_answers
 
 
 def install(source, evidence, work, recipient, secret, command, passed):
@@ -27,8 +31,37 @@ def install(source, evidence, work, recipient, secret, command, passed):
         attempt=list(argv);attempt[attempt.index('--work')+1]=bad
         result=command(attempt,data=(secret+'\n').encode(),success=False)
         passed('guided_reject_'+name,result.returncode!=0 and not Path('/opt/nwo-noc').exists())
-    result=command(argv,data=(secret+'\n').encode())
-    passed('guided_actual_install_and_verify',result.returncode==0)
+    archive=Path('/home/nocpilot/installation-package.tar.gz')
+    extracted=work/'actual-release-package';extracted.mkdir(mode=0o700)
+    with tarfile.open(archive) as package:
+        if any(not m.isfile() or Path(m.name).is_absolute() or '..' in Path(m.name).parts for m in package.getmembers()):
+            raise RuntimeError('Unsafe release artifact member')
+        package.extractall(extracted,filter='data')
+    roots=list(extracted.iterdir())
+    if len(roots)!=1:raise RuntimeError('One release artifact root required')
+    entry=roots[0]
+    command(['sha256sum','-c','CONTENTS.sha256'],cwd=entry)
+    # Reuse the exact scanned preparation via the real documented guided path.
+    # No monkeypatching, password-stdin or authorization files on successful entry.
+    interactive_prepared=Path('/root')/('nwo-noc-lab-'+commit[:12])
+    shutil.copytree(prepared,interactive_prepared)
+    interactive_prepared.chmod(0o700)
+    answers=[('Type ISOLATED LAB to select controlled-test installation', 'ISOLATED LAB')]
+    answers+=authorization_answers(a['reference'],recipient,'INSTALL ISOLATED LAB')
+    answers += [('New administrator password (never logged): ',secret),('Confirm administrator password: ',secret)]
+    started=time.monotonic()
+    result=interact(['bash',entry/'install.sh'],answers,cwd=entry,secrets=(secret,),timeout=2400,
+                    evidence=work/'interactive-terminal')
+    report={'actual_package_sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),
+            'controlling_terminal':True,'entry':'bash install.sh (no arguments)',
+            'authorization_file_used':False,'password_stdin_used':False,
+            'password_not_in_terminal_output':secret.encode() not in result.stdout,
+            'elapsed_seconds':round(time.monotonic()-started,3),'exit_code':result.returncode}
+    (work/'interactive-installation.json').write_text(json.dumps(report,indent=2)+'\n')
+    (work/'interactive-installation.log').write_bytes(result.stdout)
+    (work/'interactive-installation.log').chmod(0o600)
+    print(json.dumps({'interactive_installation':report}),flush=True)
+    passed('guided_actual_package_interactive_install_and_verify',result.returncode==0)
     duplicate=command(argv,data=(secret+'\n').encode(),success=False)
     passed('guided_existing_install_rejected',duplicate.returncode!=0)
-    return result,prepared/'approval.json',prepared/'lab.crt',prepared/'lab.key'
+    return result,interactive_prepared/'approval.json',interactive_prepared/'lab.crt',interactive_prepared/'lab.key'
