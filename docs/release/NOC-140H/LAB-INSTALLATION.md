@@ -19,7 +19,11 @@ UFW alone is not proof that Docker forwarding is isolated.
 - Outbound: approved DNS and NTP plus HTTPS downloads through a controlled egress
   gateway/proxy, with certificate verification. Deny production management,
   Powercode, UISP, LibreQoS and customer/provider-delivery destinations. No public
-  callback ingress is needed for offline installation.
+  callback ingress is needed for offline installation. Minimal base images may
+  first need the CA package through the original official HTTP APT sources. Permit
+  only that bounded Ubuntu bootstrap through the approved download gateway with
+  archive-signature/package-hash verification, or use an explicitly reviewed trust
+  bundle preparation path. No general HTTP grant, unsigned package or TLS bypass.
 - During preparation only, approve official Ubuntu archive/security repositories;
   DockerHub registry/auth/blob CDN endpoints needed by the pinned image manifests;
   ghcr.io and its blob endpoints for the pinned Trivy scanner/database;

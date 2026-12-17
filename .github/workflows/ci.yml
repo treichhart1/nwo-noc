@@ -1293,12 +1293,15 @@ jobs:
           NOC137A_BEFORE_ROOT: ${{ runner.temp }}/noc137a-before/frontend
         run: |
           git worktree add --detach "$RUNNER_TEMP/noc137a-before" 46604e1d4ed4fb71009d2baeb4ec3376dd294683
-          cmp frontend/package-lock.json "$NOC137A_BEFORE_ROOT/package-lock.json"
-          ln -s "$GITHUB_WORKSPACE/frontend/node_modules" "$NOC137A_BEFORE_ROOT/node_modules"
-          (cd "$NOC137A_BEFORE_ROOT" && npm run build)
+          git -C "$NOC137A_BEFORE_ROOT" diff --exit-code
+          test ! -e "$NOC137A_BEFORE_ROOT/node_modules" && test ! -L "$NOC137A_BEFORE_ROOT/node_modules"
+          # Historical comparison only: its exact lock must not share current dependencies.
+          # Current source retains its independent clean dependency-security gate.
+          (cd "$NOC137A_BEFORE_ROOT" && npm ci --no-audit --no-fund && npm run build)
+          git -C "$NOC137A_BEFORE_ROOT" diff --exit-code
           test -z "$(ss -ltnH 'sport = :18371')" || { echo 'Baseline review port already in use; preserve existing listeners'; exit 1; }
-          python3 -c 'import json,os,subprocess; from pathlib import Path; root=Path(os.environ["NOC137A_BEFORE_ROOT"]); commit=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip(); assert commit=="46604e1d4ed4fb71009d2baeb4ec3376dd294683"; (root/"dist/noc137a-source.json").write_text(json.dumps({"source_commit":commit,"scope":"Unmodified baseline frontend build, same isolated backend"}))'
-          node frontend/node_modules/vite/bin/vite.js preview --config scripts/gui/baseline.config.mjs > "$RUNNER_TEMP/noc137a-before.log" 2>&1 &
+          python3 -c 'import hashlib,json,os,subprocess; from pathlib import Path; root=Path(os.environ["NOC137A_BEFORE_ROOT"]); commit=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip(); assert commit=="46604e1d4ed4fb71009d2baeb4ec3376dd294683"; lock=(root/"package-lock.json").read_bytes(); assert lock==subprocess.check_output(["git","-C",str(root),"show",commit+":frontend/package-lock.json"]); (root/"dist/noc137a-source.json").write_text(json.dumps({"source_commit":commit,"lock_sha256":hashlib.sha256(lock).hexdigest(),"dependencies":"independent npm ci from exact historical lock","scope":"Unmodified baseline frontend build, same isolated backend"}))'
+          node "$NOC137A_BEFORE_ROOT/node_modules/vite/bin/vite.js" preview --config scripts/gui/baseline.config.mjs > "$RUNNER_TEMP/noc137a-before.log" 2>&1 &
           preview_pid=$!
           echo "$preview_pid" > "$RUNNER_TEMP/noc137a-before.pid"
           for attempt in $(seq 1 30); do
