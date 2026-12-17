@@ -50,7 +50,11 @@ noc_ubuntu_packages() {
   # The trap expands the fixed created path now, never an unset/later variable.
   trap "NOC_APT_EXIT=\$?; if [[ \$NOC_APT_EXIT = 0 ]]; then rm -rf -- '$work'; else echo 'APT failed; original configuration retained, private transport files: $work' >&2; fi" EXIT
   mkdir -m 700 "$work/sources.list.d"
-  mkdir -m 755 "$work/lists" "$work/lists/partial"
+  # APT's mirror+file method must read/write its auxiliary mirror list as _apt.
+  # Permit traversal only; source copies and diagnostics stay root-only0600/0700.
+  chmod 711 "$work"
+  mkdir -m 755 "$work/lists"
+  install -d -o _apt -g root -m 700 "$work/lists/partial" "$work/lists/auxfiles"
   if [[ -f /etc/apt/sources.list ]]; then noc_https_sources /etc/apt/sources.list "$work/sources.list"; else : > "$work/sources.list"; fi
   local file
   for file in /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list; do

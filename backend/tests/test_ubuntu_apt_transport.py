@@ -10,6 +10,16 @@ ROOT=Path(__file__).resolve().parents[2]
 HELPER=ROOT/'backend/ubuntu-apt.sh'
 
 
+def sandbox_install(bin):
+    # Unit fixtures are not root and may not chown. Assert the exact requested
+    # sandbox identity, then model only directory creation; real Ubuntu execution
+    # covers actual _apt ownership and mirror-method operation.
+    f=bin/'install'
+    f.write_text('#!/bin/bash\n[[ $* = "-d -o _apt -g root -m 700 "* ]] || exit 98\nshift 7\nexec /usr/bin/install -d -m 700 "$@"\n')
+    f.chmod(0o700)
+
+
+
 def test_official_transport_rewrite_preserves_other_settings(tmp_path):
     original=tmp_path/'original.sources';target=tmp_path/'transport.sources'
     original.write_text('Types: deb\nURIs: http://archive.ubuntu.com/ubuntu http://us.archive.ubuntu.com/ubuntu http://security.ubuntu.com/ubuntu\nSuites: noble noble-security\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n# http://custom.example.invalid/ubuntu remains operator-managed\n')
@@ -28,7 +38,7 @@ def test_official_transport_rewrite_preserves_other_settings(tmp_path):
 @pytest.mark.parametrize('failure',[False,True])
 def test_apt_uses_verified_ephemeral_sources_and_fails_closed(tmp_path,failure):
     if not Path('/etc/ssl/certs/ca-certificates.crt').is_file():pytest.skip('Host CA fixture required')
-    bin=tmp_path/'bin';bin.mkdir();log=tmp_path/'commands';envfile=tmp_path/'bashenv'
+    bin=tmp_path/'bin';bin.mkdir();sandbox_install(bin);log=tmp_path/'commands';envfile=tmp_path/'bashenv'
     envfile.write_text('source() { ID=ubuntu; VERSION_ID=24.04; }\n')
     (bin/'id').write_text('#!/bin/bash\necho 0\n');(bin/'id').chmod(0o700)
     (bin/'apt-get').write_text('#!/bin/bash\nprintf "%s\\n" "$*" >> "$TEST_LOG"\nif [[ $TEST_FAIL = yes && " $* " = *" install "* ]]; then echo "E: synthetic package transport failure" >&2; exit 100; fi\n')
@@ -47,7 +57,7 @@ def test_apt_uses_verified_ephemeral_sources_and_fails_closed(tmp_path,failure):
 
 @pytest.mark.parametrize('mode,expected_calls,expected_result',[('transient',5,0),('persistent',6,100),('signature',2,100),('hash',2,100)])
 def test_bounded_verified_download_before_dpkg(tmp_path,mode,expected_calls,expected_result):
-    bin=tmp_path/'bin';bin.mkdir();log=tmp_path/'commands';envfile=tmp_path/'bashenv'
+    bin=tmp_path/'bin';bin.mkdir();sandbox_install(bin);log=tmp_path/'commands';envfile=tmp_path/'bashenv'
     envfile.write_text('source() { ID=ubuntu; VERSION_ID=24.04; }\n')
     for name,script in {'id':'echo 0','sleep':':','apt-get':'''printf '%s\\n' "$*" >> "$TEST_LOG"
 if [[ " $* " = *' --download-only '* ]]; then
@@ -63,3 +73,22 @@ fi
     installs=[c for c in commands if '--no-download install' in c]
     assert len(installs)==(1 if expected_result==0 else 0)
     assert all('Verify-Peer=true' in c and 'Verify-Host=true' in c and 'Error-Mode=any' in c for c in commands)
+
+
+def test_mirror_method_has_sandbox_owned_auxiliary_cache(tmp_path):
+    # Regress the real hosted Ubuntu mirror+file method failure: its auxiliary
+    # mirror cache must exist and be accessible to the unprivileged APT user.
+    bin=tmp_path/'bin';bin.mkdir();sandbox_install(bin);envfile=tmp_path/'bashenv'
+    envfile.write_text('source() { ID=ubuntu; VERSION_ID=24.04; }\n')
+    (bin/'id').write_text('#!/bin/bash\necho 0\n');(bin/'id').chmod(0o700)
+    (bin/'apt-get').write_text('''#!/bin/bash
+for arg in "$@"; do
+ if [[ $arg = Dir::State::lists=* ]]; then
+  cache=${arg#*=}
+  [[ $(stat -c %a "${cache%/lists}") = 711 ]] || exit 81
+  [[ $(stat -c %a "$cache/auxfiles") = 700 ]] || exit 83
+ fi
+done
+''');(bin/'apt-get').chmod(0o700)
+    result=subprocess.run(['bash',str(HELPER),'install','ca-certificates'],env=dict(os.environ,PATH=str(bin)+':/usr/bin:/bin',BASH_ENV=str(envfile)),capture_output=True,text=True)
+    assert result.returncode==0,result.stderr

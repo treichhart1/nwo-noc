@@ -9,6 +9,14 @@ import guided_install as guided
 from policy import Reject
 
 
+def sandbox_apt_install(bin):
+    # Bootstrap fixtures run without root/chown privileges. Require the exact
+    # _apt sandbox request; actual ownership is covered by Ubuntu mirror tests.
+    path=bin/'install'
+    path.write_text('#!/bin/bash\n[[ $* = "-d -o _apt -g root -m 700 "* ]] || exit 98\nshift 7\nexec /usr/bin/install -d -m 700 "$@"\n')
+    path.chmod(0o700)
+
+
 @pytest.fixture(autouse=True)
 def restore_private_mask():
     old=guided.os.umask(0o077)
@@ -93,7 +101,7 @@ def test_reviewed_existing_preparation_not_overwritten(monkeypatch,tmp_path):
 
 
 def test_bootstrap_preserves_existing_docker_packages(tmp_path):
-    root=Path(__file__).resolve().parents[2];bin=tmp_path/'bin';bin.mkdir();log=tmp_path/'commands'
+    root=Path(__file__).resolve().parents[2];bin=tmp_path/'bin';bin.mkdir();sandbox_apt_install(bin);log=tmp_path/'commands'
     envfile=tmp_path/'bashenv'
     envfile.write_text('source() { ID=ubuntu; VERSION_ID=24.04; }\n')
     for name in ('id','docker','apt-get','systemctl','python3','age','openssl'):
@@ -110,7 +118,7 @@ def test_bootstrap_preserves_existing_docker_packages(tmp_path):
 
 @pytest.mark.parametrize('provider,plugin',[('docker-ce-cli','docker-buildx-plugin'),('docker.io','docker-buildx')])
 def test_missing_buildx_installs_only_matching_plugin(tmp_path,provider,plugin):
-    root=Path(__file__).resolve().parents[2];bin=tmp_path/'bin';bin.mkdir();log=tmp_path/'commands'
+    root=Path(__file__).resolve().parents[2];bin=tmp_path/'bin';bin.mkdir();sandbox_apt_install(bin);log=tmp_path/'commands'
     envfile=tmp_path/'bashenv';envfile.write_text('source() { ID=ubuntu; VERSION_ID=24.04; }\n')
     scripts={
         'id':'echo 0',
