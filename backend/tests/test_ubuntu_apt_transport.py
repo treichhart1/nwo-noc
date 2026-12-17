@@ -38,8 +38,28 @@ def test_apt_uses_verified_ephemeral_sources_and_fails_closed(tmp_path,failure):
     result=subprocess.run(['bash',str(HELPER),'install','ca-certificates'],
         env=dict(os.environ,PATH=str(bin)+':/usr/bin:/bin',BASH_ENV=str(envfile),TEST_LOG=str(log),TEST_FAIL='yes' if failure else 'no'),capture_output=True,text=True)
     assert result.returncode==(100 if failure else 0)
-    commands=log.read_text().splitlines();assert len(commands)==2
+    commands=log.read_text().splitlines();assert len(commands)==(2 if failure else 3)
     assert all('Verify-Peer=true' in c and 'Verify-Host=true' in c and 'Error-Mode=any' in c for c in commands)
     assert all('Dir::Etc::sourceparts=/tmp/noc-apt.' in c for c in commands)
     assert not any('allow-unauthenticated' in c or 'Verify-Peer=false' in c or '--fix-missing' in c for c in commands)
     assert before=={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
+
+
+@pytest.mark.parametrize('mode,expected_calls,expected_result',[('transient',5,0),('persistent',6,100),('signature',2,100),('hash',2,100)])
+def test_bounded_verified_download_before_dpkg(tmp_path,mode,expected_calls,expected_result):
+    bin=tmp_path/'bin';bin.mkdir();log=tmp_path/'commands';envfile=tmp_path/'bashenv'
+    envfile.write_text('source() { ID=ubuntu; VERSION_ID=24.04; }\n')
+    for name,script in {'id':'echo 0','sleep':':','apt-get':'''printf '%s\\n' "$*" >> "$TEST_LOG"
+if [[ " $* " = *' --download-only '* ]]; then
+  if [[ $TEST_MODE = signature ]]; then echo 'E: repository is not signed'; exit 100; fi
+  if [[ $TEST_MODE = hash ]]; then echo 'E: Hash Sum mismatch'; exit 100; fi
+  if [[ $TEST_MODE = persistent || ! -f $TEST_MARK ]]; then touch "$TEST_MARK"; echo 'E: Failed to fetch https://archive.ubuntu.com/ubuntu/synthetic.deb 404 Not Found'; exit 100; fi
+fi
+'''} .items():
+        f=bin/name;f.write_text('#!/bin/bash\n'+script+'\n');f.chmod(0o700)
+    result=subprocess.run(['bash',str(HELPER),'install','ca-certificates'],env=dict(os.environ,PATH=str(bin)+':/usr/bin:/bin',BASH_ENV=str(envfile),TEST_LOG=str(log),TEST_MODE=mode,TEST_MARK=str(tmp_path/'mark')),capture_output=True,text=True)
+    assert result.returncode==expected_result
+    commands=log.read_text().splitlines();assert len(commands)==expected_calls
+    installs=[c for c in commands if '--no-download install' in c]
+    assert len(installs)==(1 if expected_result==0 else 0)
+    assert all('Verify-Peer=true' in c and 'Verify-Host=true' in c and 'Error-Mode=any' in c for c in commands)

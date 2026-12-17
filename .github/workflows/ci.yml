@@ -146,20 +146,6 @@ jobs:
 
   database-migrations:
     runs-on: ubuntu-24.04
-    services:
-      postgres:
-        image: postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
-        env:
-          POSTGRES_DB: nwo_noc
-          POSTGRES_USER: nwo_noc
-          POSTGRES_PASSWORD: test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U nwo_noc -d nwo_noc"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -171,6 +157,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
+      - name: Start digest-pinned disposable database after registry setup
+        run: |
+          docker pull postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+          docker run -d --name noc-ci-postgres -p 127.0.0.1:5432:5432 -e POSTGRES_DB=nwo_noc -e POSTGRES_USER=nwo_noc -e POSTGRES_PASSWORD=test --health-cmd 'pg_isready -U nwo_noc -d nwo_noc' --health-interval 2s --health-timeout 5s --health-retries 40 postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+          timeout 100 bash -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" noc-ci-postgres)" = healthy ]; do sleep 2; done'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
@@ -205,31 +201,12 @@ jobs:
       - name: Verify migration is idempotent
         run: alembic upgrade head
 
+      - name: Remove only disposable job database fixtures
+        if: always()
+        run: docker rm -f noc-ci-postgres
+
   rf-postgres-integration:
     runs-on: ubuntu-24.04
-    services:
-      postgres:
-        image: postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
-        env:
-          POSTGRES_DB: nwo_noc
-          POSTGRES_USER: nwo_noc
-          POSTGRES_PASSWORD: test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U nwo_noc -d nwo_noc"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-      redis:
-        image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-timeout 3s
-          --health-retries 20
     defaults:
       run:
         working-directory: backend
@@ -242,6 +219,21 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
+      - name: Start digest-pinned disposable database after registry setup
+        run: |
+          docker pull postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+          docker run -d --name noc-ci-postgres -p 127.0.0.1:5432:5432 -e POSTGRES_DB=nwo_noc -e POSTGRES_USER=nwo_noc -e POSTGRES_PASSWORD=test --health-cmd 'pg_isready -U nwo_noc -d nwo_noc' --health-interval 2s --health-timeout 5s --health-retries 40 postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+          timeout 100 bash -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" noc-ci-postgres)" = healthy ]; do sleep 2; done'
+      - name: Start digest-pinned disposable cache
+        run: |
+          docker pull redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          docker run -d --name noc-ci-redis -p 127.0.0.1:6379:6379 --health-cmd 'redis-cli ping' --health-interval 2s --health-timeout 3s --health-retries 20 redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          timeout 60 bash -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" noc-ci-redis)" = healthy ]; do sleep 2; done'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
@@ -534,12 +526,21 @@ jobs:
           PYTHONPATH=. python scripts/benchmark_rf_health.py --devices 250 --history 20 --repeats 3
           PYTHONPATH=. python scripts/benchmark_rf_health.py --devices 1000 --history 20 --repeats 3
 
+      - name: Remove only disposable job database fixtures
+        if: always()
+        run: docker rm -f noc-ci-postgres noc-ci-redis
+
   compose-validation:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - name: Validate Compose configuration without deployment
         env:
           POSTGRES_DB: nwo_noc
@@ -650,6 +651,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - name: Build complete application artifacts for controlled host acceptance
         run: |
           docker build -t noc113-backend:base backend
@@ -789,13 +795,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - name: Isolate public-image client configuration
-        run: |
-          umask 077
-          NOC_PUBLIC_DOCKER_CONFIG="$RUNNER_TEMP/noc-public-image-client"
-          mkdir -m 700 "$NOC_PUBLIC_DOCKER_CONFIG"
-          printf '{"auths":{}}\n' > "$NOC_PUBLIC_DOCKER_CONFIG/config.json"
-          printf 'DOCKER_CONFIG=%s\n' "$NOC_PUBLIC_DOCKER_CONFIG" >> "$GITHUB_ENV"
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - name: Provision disposable hypervisor tooling only
         run: |
           sudo bash backend/ubuntu-apt.sh install qemu-system-x86 qemu-utils cloud-image-utils age python3-yaml openssl libnss3-tools
@@ -949,6 +953,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -1350,6 +1359,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -1398,6 +1412,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
@@ -1445,6 +1464,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Prepare isolated public-image access with bounded download retries
+        env:
+          NOC_DOCKERHUB_USER: ${{ secrets.NOC_DOCKERHUB_USER }}
+          NOC_DOCKERHUB_TOKEN: ${{ secrets.NOC_DOCKERHUB_TOKEN }}
+        run: python3 "$GITHUB_WORKSPACE/tests/installer/ci_registry.py" --configure
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22

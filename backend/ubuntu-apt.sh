@@ -6,6 +6,28 @@ noc_https_sources() {
   sed -E 's#http://((([a-z0-9-]+\.)?archive|security)\.ubuntu\.com)/ubuntu#https://\1/ubuntu#g' "$1" > "$2"
 }
 
+# Complete verified downloads before invoking dpkg. Retry only retrieval failures,
+# never maintainer-script, signature, hash, dependency or configuration failures.
+noc_apt_download() {
+  local attempt status log=$1; shift
+  for attempt in 1 2 3; do
+    if DEBIAN_FRONTEND=noninteractive "${apt[@]}" --download-only "$@" > "$log" 2>&1; then
+      cat "$log"; return 0
+    else status=$?; fi
+    cat "$log"
+    if [[ $attempt = 3 ]] || grep -Eqi 'NO_PUBKEY|not signed|Hash Sum mismatch|hash mismatch|certificate verification failed|does not have a Release file' "$log" ||
+       ! grep -Eqi 'Failed to fetch.*(404|429|50[234]|Connection|connection|Temporary failure|timed out)|Temporary failure resolving' "$log"; then
+      return "$status"
+    fi
+    echo "[packages] Verified download attempt $attempt failed; refresh signed metadata before bounded retry" >&2
+    sleep "$((attempt * 2))"
+    # Do not reuse conditional index responses after an advertised package404.
+    # Only this operation's private list cache is reset, not the host's lists.
+    rm -f -- "$work/lists/"*InRelease "$work/lists/"*Packages*
+    "${apt[@]}" update || return $?
+  done
+}
+
 noc_ubuntu_packages() {
   local mode=${1:-}; shift || true
   case "$mode" in update|install|upgrade-install) ;; *) echo 'Supported Ubuntu package operation required.' >&2; return 2;; esac
@@ -28,6 +50,7 @@ noc_ubuntu_packages() {
   # The trap expands the fixed created path now, never an unset/later variable.
   trap "NOC_APT_EXIT=\$?; if [[ \$NOC_APT_EXIT = 0 ]]; then rm -rf -- '$work'; else echo 'APT failed; original configuration retained, private transport files: $work' >&2; fi" EXIT
   mkdir -m 700 "$work/sources.list.d"
+  mkdir -m 755 "$work/lists" "$work/lists/partial"
   if [[ -f /etc/apt/sources.list ]]; then noc_https_sources /etc/apt/sources.list "$work/sources.list"; else : > "$work/sources.list"; fi
   local file
   for file in /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list; do
@@ -35,14 +58,20 @@ noc_ubuntu_packages() {
     noc_https_sources "$file" "$work/sources.list.d/${file##*/}"
   done
   local -a apt=(apt-get -o APT::Update::Error-Mode=any
+    -o Acquire::Retries=2
     -o Acquire::https::Verify-Peer=true -o Acquire::https::Verify-Host=true
     -o Acquire::https::No-Cache=true
+    -o "Dir::State::lists=$work/lists"
     -o "Dir::Etc::sourcelist=$work/sources.list" -o "Dir::Etc::sourceparts=$work/sources.list.d")
   echo '[packages] Refresh signed metadata using verified official HTTPS transport'
   "${apt[@]}" update
-  [[ $mode != upgrade-install ]] || DEBIAN_FRONTEND=noninteractive "${apt[@]}" upgrade -y --no-install-recommends
+  if [[ $mode = upgrade-install ]]; then
+    noc_apt_download "$work/upgrade-download.log" upgrade -y --no-install-recommends
+    DEBIAN_FRONTEND=noninteractive "${apt[@]}" --no-download upgrade -y --no-install-recommends
+  fi
   if [[ $mode != update && $# != 0 ]]; then
-    DEBIAN_FRONTEND=noninteractive "${apt[@]}" install -y --no-install-recommends "$@"
+    noc_apt_download "$work/install-download.log" install -y --no-install-recommends "$@"
+    DEBIAN_FRONTEND=noninteractive "${apt[@]}" --no-download install -y --no-install-recommends "$@"
   fi
 }
 
