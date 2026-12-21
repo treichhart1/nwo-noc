@@ -81,3 +81,19 @@ as the evidence-owning caller UID/GID fixes it without widening file permissions
 The actual populated SPDX conversion passed; identity and report hash checks remain.
 These local images used a temporary approved proxy CA mount outside the source
 recipe. They are not substituted for exact-source CI or independent VM acceptance.
+
+## Required historical-control build regression
+
+The first corrected-source workflows1110/1111 exposed a separate required-CI
+fixture defect: monitoring_control.py copied the current Dockerfile and dependency
+lock into the archived NOC138 baseline but omitted the Dockerfile's newly required
+ubuntu-apt.sh. Docker stopped with `/ubuntu-apt.sh: not found` before any control
+monitoring round. This is not a measured timing or native vulnerability failure.
+The control now copies/hashes all four current security build inputs (Dockerfile,
+lock, APT helper and Docker ignore rules). Historical monitoring application files
+and their source/image checks remain unchanged. A regression constructs the actual
+archived source context and verifies every copied input and unchanged historical
+application file before its mocked Docker invocation. Local full regression after
+this correction:2297passed/1410skipped/3warnings. Actual final-source Docker/VM/CI
+acceptance remains required; the failed runs and successful earlier image scans
+are retained and not substituted for final-source qualification.
