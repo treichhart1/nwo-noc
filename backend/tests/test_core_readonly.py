@@ -150,7 +150,8 @@ def test_actual_docker_host_none_networks_have_no_ipam_subnets():
 def test_overlay_only_grants_egress_to_worker_and_mounts_ciphertext():
     module = host_module()
     value = module.overlay(scope(), Path("/private/scope"), {"db": "172.30.0.2", "redis": "172.30.0.3"}, {"commit": "a" * 40, "tree": "b" * 40, "project": "fixture"}, "f" * 64)
-    assert set(value["services"]) == {"worker"}
+    assert set(value["services"]) == {"worker", "planning-worker"}
+    assert value["services"]["planning-worker"] == {"restart": "no"}
     worker = value["services"]["worker"]
     assert worker["cgroup_parent"] == "nwo-noc-core.slice" and worker["restart"] == "no"
     assert "password" not in json.dumps(value).lower()

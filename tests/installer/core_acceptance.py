@@ -237,6 +237,11 @@ print(json.dumps({'protected_etc_read_only':True}))
     run(['systemctl','restart','nwo-noc.service'])
     if not core.active(host) or host.verify()!=0: raise RuntimeError('Actual hardened service suspended the authorized collector')
     passed('core_actual_hardened_service_restart_preserves_monitoring')
+    planner_id = host.compose(release, state, 'ps', '--all', '-q', 'planning-worker').stdout.decode().strip()
+    planner = json.loads(run(['docker','inspect',planner_id]).stdout)[0]
+    if planner['State']['Running'] or planner['HostConfig']['RestartPolicy']['Name']!='no':
+        raise RuntimeError('Excluded planning worker retained a restart-capable configuration')
+    passed('core_excluded_planning_worker_has_no_restart_policy')
     result = {"status": "PASS", "controlled_internal_fixtures_only": True, "simultaneous_native_devices": 2,
               "native_samples": latest["counts"], "receipts": latest["receipts"], "degradation_alerts": latest["alerts"],
               "customer_health": health, "private_endpoint_rebinding": True, "production_authorized": False}

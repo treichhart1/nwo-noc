@@ -1001,6 +1001,8 @@ class Host:
     def start(self, release, state):
         from core_monitoring import boot_guard, active
         if active(self):
+            self.compose(release, state, "stop", "planning-worker")
+            self.compose(release, state, "up", "--no-start", "--no-deps", "planning-worker")
             self.compose(release, state, "up", "-d", "--wait", "--wait-timeout", "180", "db", "redis")
         boot_guard(self, release, state)
         self.compose(release, state, "stop", "frontend")
@@ -1577,6 +1579,13 @@ class Host:
             approved_images = json.loads(private_file(release / "release.json"))["approval"]["images"]
             expected_images = {kind: json.loads(run([*DOCKER, "image", "inspect", ref]).stdout)[0]["Id"]
                                for kind, ref in approved_images.items()}
+            if core:
+                planner_id = self.compose(release, state, "ps", "--all", "-q", "planning-worker").stdout.decode().strip()
+                if not planner_id: return False
+                planner = json.loads(run([*DOCKER, "inspect", planner_id]).stdout)[0]
+                if (planner["State"]["Running"] or planner["HostConfig"]["RestartPolicy"]["Name"] != "no"
+                        or planner["Image"] != expected_images["backend"]):
+                    return False
             for item in infos:
                 name = item["Config"]["Labels"]["com.docker.compose.service"]
                 kind = "postgres" if name == "db" else name if name in {"redis", "frontend"} else "backend"

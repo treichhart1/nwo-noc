@@ -42,7 +42,10 @@ Recorded tower-health and Down Detector processing retains their existing
 configured intervals in one bounded executor. A failure in one does not prevent
 the other from processing its durable observations.
 
-Planning is stopped during this profile. Public gateways, communications, AI,
+Planning is stopped and declaratively configured with no restart policy during
+this profile, including daemon/OS restarts. Its persistent data is retained;
+disable restores the original offline worker configuration. Only the collector
+receives a different entry point or network scope. Public gateways, communications, AI,
 provisioning, billing writes, configuration changes and remediation are absent
 from its entry point. Existing unrelated private GUI modules remain in the shared
 application; this is a restricted operational-worker profile, not a claim that

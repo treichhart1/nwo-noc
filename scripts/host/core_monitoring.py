@@ -101,8 +101,9 @@ def composition(host):
     if marker != b"core-readonly-pilot\n": raise Reject("Invalid read-only activation marker")
     path = host.lib / "core-readonly/compose.json"
     value = json.loads(private_file(path))
-    if set(value) != {"services", "networks"} or set(value["services"]) != {"worker"}:
-        raise Reject("Read-only overlay must affect the collector worker only")
+    if (set(value) != {"services", "networks"} or set(value["services"]) != {"worker", "planning-worker"}
+            or value["services"]["planning-worker"] != {"restart": "no"}):
+        raise Reject("Read-only overlay may enable only the collector and suppress planning restart")
     return ["-f", str(path)]
 
 
@@ -309,7 +310,7 @@ def overlay(scope, directory, addresses, state, authorization_sha256):
         "extra_hosts": hosts,
         "environment": {"CORE_SOURCE_COMMIT": state["commit"], "CORE_SOURCE_TREE": state["tree"], "CORE_AUTHORIZATION_SHA256": authorization_sha256},
         "volumes": [f"{directory}:/run/nwo-noc-core:ro", "/etc/machine-id:/run/nwo-noc-machine-id:ro"],
-    }}, "networks": {"core-egress": {"external": True, "name": state["project"] + "-core-egress"}}}
+    }, "planning-worker": {"restart": "no"}}, "networks": {"core-egress": {"external": True, "name": state["project"] + "-core-egress"}}}
 
 
 def disable(host, release, state):
@@ -386,6 +387,10 @@ def activate(host, release, state, source):
     host.compose(release, state, "stop", "worker", "planning-worker")
     write(host.lib / "core-readonly.active", "core-readonly-pilot\n")
     try:
+        # A stopped container can still carry its old daemon restart policy.
+        # Reconcile the declarative exclusion without starting it or touching
+        # persistent planning data. Disable restores the original base policy.
+        host.compose(release, state, "up", "--no-start", "--no-deps", "planning-worker")
         host.compose(release, state, "up", "-d", "--wait", "--wait-timeout", "180", "worker")
         worker = host.compose(release, state, "ps", "-q", "worker").stdout.decode().strip()
         info = json.loads(command(["docker", "inspect", worker]).stdout)[0]
