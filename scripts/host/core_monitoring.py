@@ -106,7 +106,7 @@ def composition(host):
     return ["-f", str(path)]
 
 
-def validate_active(host, release, state):
+def scope_configuration(host, release, state):
     state = source_state(state, release)
     scope = authorized(host.etc, release, state)
     addresses = json.loads(private_file(host.etc / "core-readonly/internal-addresses.json"))
@@ -125,12 +125,65 @@ def validate_active(host, release, state):
     net = json.loads(command(["docker", "network", "inspect", state["project"]+"-core-egress"]).stdout)[0]
     if bool(net["Internal"]) != (scope["environment"] == "controlled-fixture") or net.get("Labels", {}).get("nwo.noc.core-managed") != "1":
         raise Reject("Core network isolation/ownership differs from authorization")
+    return scope, addresses
+
+
+def current_internal(host, release, state):
+    """Resolve only image-verified services on this installation's private network."""
     ids = host.compose(release, state, "ps", "-q", "db", "redis").stdout.decode().split()
     services = json.loads(command(["docker", "inspect", *ids]).stdout)
-    current = {r["Config"]["Labels"]["com.docker.compose.service"]: next(iter(r["NetworkSettings"]["Networks"].values()))["IPAddress"] for r in services}
+    images = json.loads(private_file(release / "release.json"))["approval"]["images"]
+    network = state["project"] + "_isolated"
+    net = json.loads(command(["docker", "network", "inspect", network]).stdout)[0]
+    if not net["Internal"] or net.get("Labels", {}).get("com.docker.compose.project") != state["project"]:
+        raise Reject("Existing private installation network identity mismatch")
+    current = {}
+    for service in services:
+        labels = service["Config"]["Labels"]
+        name = labels.get("com.docker.compose.service")
+        if name not in {"db", "redis"} or name in current or labels.get("com.docker.compose.project") != state["project"]:
+            raise Reject("Existing database/cache container identity mismatch")
+        expected = json.loads(command(["docker", "image", "inspect", images["postgres" if name == "db" else "redis"]]).stdout)[0]["Id"]
+        networks = service["NetworkSettings"]["Networks"]
+        if service["Image"] != expected or not service["State"]["Running"] or set(networks) != {network}:
+            raise Reject("Verified running private database/cache required")
+        current[name] = policy(release).management_address(networks[network]["IPAddress"])
+    if set(current) != {"db", "redis"} or len(set(current.values())) != 2:
+        raise Reject("Unique existing private database/cache endpoints required")
+    return current
+
+
+def validate_active(host, release, state):
+    scope, addresses = scope_configuration(host, release, state)
+    current = current_internal(host, release, state)
     if current != addresses:
-        raise Reject("Internal database/cache addresses changed; remain offline until scoped enforcement is reviewed")
+        raise Reject("Internal database/cache bindings changed; use the verified managed service restart")
     return scope
+
+
+def refresh_internal(host, release, state):
+    """Docker may reassign private IPs on reboot; never change signed destinations.
+
+    Validate the old configuration, signed authority and actual local service/
+    network/image identities before stopping the worker and replacing bindings.
+    A partial update fails closed on the next validation. Kernel probes still
+    precede worker startup; this cannot authorize a new management endpoint.
+    """
+    scope, old = scope_configuration(host, release, state)
+    current = current_internal(host, release, state)
+    if current == old: return
+    host.compose(release, state, "stop", "worker")
+    addresses = set(current.values()) | {"127.0.0.1"} | {d["address"] for d in scope["devices"]}
+    if scope["uisp_origin"]: addresses.add(scope["uisp_address"])
+    target = host.etc / "core-readonly"
+    write(Path("/etc/systemd/system/nwo-noc-core.slice"), slice_content(addresses))
+    write(target / "compose.json", json.dumps(overlay(scope, target / "runtime", current, source_state(state, release),
+          hashlib.sha256(private_file(target / "runtime/authorization.json", owner=10001)).hexdigest())))
+    write(target / "internal-addresses.json", json.dumps(current))
+    command(["systemctl", "daemon-reload"])
+    command(["systemctl", "stop", "nwo-noc-core.slice"])
+    validate_active(host, release, state)
+    host.event("core_readonly_private_bindings_refreshed", management_scope_changed=False)
 
 
 def slice_content(addresses):
@@ -140,6 +193,7 @@ def slice_content(addresses):
 def boot_guard(host, release, state):
     if not active(host): return
     try:
+        refresh_internal(host, release, state)
         validate_active(host, release, state)
         command(["systemctl", "start", "nwo-noc-core.slice"])
         image = json.loads(private_file(release / "release.json"))["approval"]["images"]["backend"]
@@ -181,11 +235,15 @@ s=socket.socket(); s.bind(('0.0.0.0',18091)); s.listen(16)
 while True:
     connection,_=s.accept(); connection.close()
 """
-    command(["docker", "run", "-d", "--name", canary, "--network", network, "--read-only", "--cap-drop=ALL",
-             "--security-opt=no-new-privileges:true", "--memory=128m", "--cpus=.25", "--user=10001:10001",
-             "--entrypoint=python", image, "-c", server])
-    inspection = json.loads(command(["docker", "inspect", canary]).stdout)[0]
-    denied_ip = inspection["NetworkSettings"]["Networks"][network]["IPAddress"]
+    try:
+        command(["docker", "run", "-d", "--name", canary, "--network", network, "--read-only", "--cap-drop=ALL",
+                 "--security-opt=no-new-privileges:true", "--memory=128m", "--cpus=.25", "--user=10001:10001",
+                 "--entrypoint=python", image, "-c", server])
+        inspection = json.loads(command(["docker", "inspect", canary]).stdout)[0]
+        denied_ip = inspection["NetworkSettings"]["Networks"][network]["IPAddress"]
+    except Exception:
+        command(["docker", "rm", "-f", canary], check=False)
+        raise
     script = f"""import socket,json
 a=socket.socket(); a.settimeout(2)
 r=a.connect_ex(({denied_ip!r},18091)); a.close()

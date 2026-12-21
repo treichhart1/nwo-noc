@@ -183,8 +183,29 @@ with SessionLocal() as db:
     passed("core_actual_supported_offline_return_preserves_samples_and_credentials")
     run([*entry, "activate", "--scope-directory", str(inputs)])
     passed("core_actual_explicit_reactivation_within_signed_scope")
+    # Reproduce Docker's normal dynamic-IP lifecycle deterministically. Restart
+    # only these disposable local services in reverse address order, then use
+    # the supported host startup path; signed management scope must not change.
+    old_addresses = core.current_internal(host, release, state)
+    authorization_before = (host.etc / 'core-readonly/runtime/authorization.json').read_bytes()
+    host.stop_ingress(); host.stop_apps(release, state)
+    host.compose(release, state, 'exec', '-T', 'redis', 'redis-cli', 'SAVE')
+    host.compose(release, state, 'stop', 'db', 'redis')
+    order = sorted(old_addresses, key=lambda name: ipaddress.ip_address(old_addresses[name]), reverse=True)
+    for name in order:
+        host.compose(release, state, 'up', '-d', '--wait', '--wait-timeout', '180', name)
+    new_addresses = core.current_internal(host, release, state)
+    if new_addresses == old_addresses: raise RuntimeError('Required private endpoint reassignment was not exercised')
+    host.start(release, state); host.start_ingress(release, state)
+    if not core.active(host) or host.verify() != 0:
+        raise RuntimeError('Managed private service rebinding did not preserve the authorized worker')
+    if (host.etc / 'core-readonly/runtime/authorization.json').read_bytes() != authorization_before:
+        raise RuntimeError('Private service rebinding changed signed management authority')
+    if json.loads((host.etc / 'core-readonly/internal-addresses.json').read_bytes()) != new_addresses:
+        raise RuntimeError('Private service rebinding did not use verified current endpoints')
+    passed('core_actual_dynamic_private_endpoint_recovery_without_scope_change')
     result = {"status": "PASS", "controlled_internal_fixtures_only": True, "simultaneous_native_devices": 2,
               "native_samples": latest["counts"], "receipts": latest["receipts"], "degradation_alerts": latest["alerts"],
-              "customer_health": health, "production_authorized": False}
+              "customer_health": health, "private_endpoint_rebinding": True, "production_authorized": False}
     (work / "core-acceptance.json").write_text(json.dumps(result, indent=2))
     return result

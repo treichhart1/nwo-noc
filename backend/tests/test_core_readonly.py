@@ -284,10 +284,65 @@ def test_boot_scope_failure_returns_to_offline_without_deleting_data(tmp_path, m
     calls = []
     host = SimpleNamespace(lib=tmp_path, compose=lambda *args: calls.append(args), event=lambda *a, **kw: calls.append(a))
     def expired(*_): raise ValueError("expired")
-    monkeypatch.setattr(module, "validate_active", expired)
+    monkeypatch.setattr(module, "refresh_internal", expired)
     module.boot_guard(host, Path("/synthetic/release"), {})
     assert not marker.exists() and sentinel.read_text() == "retained"
     assert calls[0][-2:] == ("stop", "worker")
+
+
+def test_private_ip_rebinding_preserves_signed_management_scope_and_stops_before_change(tmp_path, monkeypatch):
+    module = host_module(); calls = []; writes = {}
+    host = SimpleNamespace(etc=tmp_path, compose=lambda *a: calls.append(('compose', a)),
+                           event=lambda *a, **kw: calls.append(('event', a, kw)))
+    value = scope(); old = {'db':'172.25.0.2','redis':'172.25.0.3'}
+    current = {'db':'172.25.0.3','redis':'172.25.0.2'}
+    monkeypatch.setattr(module, 'scope_configuration', lambda *_:(value,old))
+    monkeypatch.setattr(module, 'current_internal', lambda *_:current)
+    monkeypatch.setattr(module, 'source_state', lambda s,r:s)
+    monkeypatch.setattr(module, 'private_file', lambda *a,**kw:b'unchanged signed bytes')
+    monkeypatch.setattr(module, 'write', lambda path,data: (calls.append(('write',str(path))),writes.update({str(path):data})))
+    monkeypatch.setattr(module, 'command', lambda argv,**kw:calls.append(('command',argv)))
+    monkeypatch.setattr(module, 'validate_active', lambda *_:calls.append(('validated',)))
+    state={'commit':'a'*40,'tree':'b'*40,'project':'fixture'}
+    module.refresh_internal(host,Path('/synthetic/release'),state)
+    assert calls[0][0]=='compose' and calls[0][1][-2:]==('stop','worker')
+    unit=writes['/etc/systemd/system/nwo-noc-core.slice']
+    permitted={line.split('=')[1] for line in unit.splitlines() if line.startswith('IPAddressAllow=')}
+    assert permitted=={'172.25.0.2/32','172.25.0.3/32','192.0.2.1/32','192.0.2.10/32','127.0.0.1/32'}
+    changed=json.loads(writes[str(tmp_path/'core-readonly/compose.json')])
+    assert changed['services']['worker']['extra_hosts']==current
+    assert not any('authorization' in path or 'credentials' in path for path in writes)
+    assert ('command',['systemctl','stop','nwo-noc-core.slice']) in calls
+    assert calls[-1][2]['management_scope_changed'] is False
+
+
+@pytest.mark.parametrize('bad', [None,'image','network','project','missing','stopped'])
+def test_private_rebinding_rejects_foreign_or_unverified_services(monkeypatch,bad):
+    module=host_module()
+    host=SimpleNamespace(compose=lambda *a:SimpleNamespace(stdout=b'db-id redis-id'))
+    services=[{'Config':{'Labels':{'com.docker.compose.service':name,'com.docker.compose.project':'fixture'}},
+               'Image':'sha256:'+name,'State':{'Running':True},
+               'NetworkSettings':{'Networks':{'fixture_isolated':{'IPAddress':'172.25.0.'+str(i)}}}}
+              for i,name in enumerate(('db','redis'),2)]
+    if bad=='image':services[0]['Image']='sha256:unapproved'
+    if bad=='network':services[0]['NetworkSettings']['Networks']={'foreign':{'IPAddress':'192.0.2.200'}}
+    if bad=='project':services[0]['Config']['Labels']['com.docker.compose.project']='foreign'
+    if bad=='missing':services=services[:1]
+    if bad=='stopped':services[0]['State']['Running']=False
+    monkeypatch.setattr(module,'private_file',lambda *_:json.dumps({'approval':{'images':{'postgres':'db-image','redis':'redis-image'}}}).encode())
+    def command(argv,**kw):
+        if argv[1]=='inspect': data=services
+        elif argv[1]=='network':data=[{'Internal':True,'Labels':{'com.docker.compose.project':'fixture'}}]
+        else:data=[{'Id':'sha256:'+('db' if argv[-1]=='db-image' else 'redis')}]
+        return SimpleNamespace(stdout=json.dumps(data).encode())
+    monkeypatch.setattr(module,'command',command)
+    from app.core_readonly_policy import management_address
+    monkeypatch.setattr(module,'policy',lambda *_:SimpleNamespace(management_address=management_address))
+    from policy import Reject
+    if bad:
+        with pytest.raises(Reject):module.current_internal(host,Path('/synthetic/release'),{'project':'fixture'})
+    else:
+        assert module.current_internal(host,Path('/synthetic/release'),{'project':'fixture'})=={'db':'172.25.0.2','redis':'172.25.0.3'}
 
 
 @pytest.mark.parametrize("protected_failure", [False, True])
@@ -310,3 +365,16 @@ def test_kernel_probe_failures_always_remove_disposable_canary(monkeypatch, prot
     else:
         assert module.enforce_probe("sha256:fixture", "nwo-noc-core.slice", "internal", "172.25.0.2")["docker_dns_relay_denied"]
     assert calls[-1][1:3] == ["rm", "-f"]
+
+
+@pytest.mark.parametrize('stage',['start','inspect'])
+def test_kernel_canary_initialization_failure_also_cleans_up(monkeypatch,stage):
+    module=host_module();calls=[]
+    def command(argv,**kw):
+        calls.append(argv)
+        if argv[1]==('run' if stage=='start' else 'inspect'):
+            raise RuntimeError('synthetic interrupted initialization')
+        return SimpleNamespace(stdout=b'[]')
+    monkeypatch.setattr(module,'command',command)
+    with pytest.raises(RuntimeError):module.enforce_probe('sha256:fixture','nwo-noc-core.slice','internal','172.25.0.2')
+    assert calls[-1][1:3]==['rm','-f']

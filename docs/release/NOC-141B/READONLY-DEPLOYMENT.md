@@ -16,6 +16,12 @@ systemd-cgroupv2 IPAddressDeny=any boundary permitting only exact approved IPv4
 destinations, its existing PostgreSQL/Redis addresses and its own loopback.
 Docker DNS relay access is denied; database/cache use explicit hosts entries.
 Native API-SSL uses8729; UISP uses verified HTTPS443 and four fixed GET paths.
+Docker can reassign private database/cache IPs after restart. Managed service
+startup rebinds only those two image/project/internal-network-verified endpoints,
+with the worker stopped, then reapplies and probes the kernel policy before
+starting it. Signed management destinations and authorization bytes never change.
+Unknown service images, foreign networks or partial configuration changes fail
+closed to offline recovery.
 Approved certificate DNS names may be used with an explicit management IP: native
 sockets connect to that IP with verified SNI; UISP uses a signed static hosts
 binding. This requires no external DNS or certificate-verification bypass.
