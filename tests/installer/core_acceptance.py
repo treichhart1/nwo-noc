@@ -17,6 +17,16 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/host"))
 
 
+def occupied_subnets(networks):
+    """Docker host/none networks legitimately report IPAM.Config=null."""
+    result = []
+    for network in networks:
+        for config in (network.get('IPAM') or {}).get('Config') or []:
+            if config.get('Subnet'):
+                result.append(ipaddress.ip_network(config['Subnet']))
+    return result
+
+
 def acceptance(work, passed):
     import manager
     import core_monitoring as core
@@ -33,7 +43,7 @@ def acceptance(work, passed):
     network = state["project"] + "-core-egress"
     # Separate INTERNAL network: fixtures can never reach owner/Internet equipment.
     existing = json.loads(run(["docker", "network", "inspect", *run(["docker", "network", "ls", "-q"]).stdout.decode().split()]).stdout)
-    used = [ipaddress.ip_network(c["Subnet"]) for n in existing for c in n.get("IPAM", {}).get("Config", []) if c.get("Subnet")]
+    used = occupied_subnets(existing)
     candidates = [ipaddress.ip_network(f"172.29.{i}.0/24") for i in range(231, 241)]
     subnet = next(n for n in candidates if not any(n.version == a.version and n.overlaps(a) for a in used))
     run(["docker", "network", "create", "--internal", "--subnet", str(subnet), "--label=nwo.noc.core-managed=1", network])
