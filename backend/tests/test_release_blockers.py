@@ -189,7 +189,7 @@ def test_image_scan_records_high_findings_deduplicates_and_can_gate(tmp_path,mon
     sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts/release'))
     import image_security
     immutable='sha256:'+'e'*64
-    report={'Metadata':{'ImageID':immutable},'Results':[{'Vulnerabilities':[{'Severity':'HIGH'}],'Licenses':[{'Name':'SYNTHETIC-REVIEW'}]}]}
+    report={'Metadata':{'ImageID':immutable},'Results':[{'Class':'os-pkgs','Type':'ubuntu','Packages':[{'Name':'synthetic-native','Version':'1'}],'Vulnerabilities':[{'Severity':'HIGH'}],'Licenses':[{'Name':'SYNTHETIC-REVIEW'}]}]}
     monkeypatch.setattr(image_security.subprocess,'check_output',lambda argv:json.dumps([{'Id':immutable}]).encode())
     calls=[]
     def scan(argv,**kwargs):calls.append(argv);return SimpleNamespace(returncode=0,stdout=json.dumps(report).encode())
@@ -199,6 +199,7 @@ def test_image_scan_records_high_findings_deduplicates_and_can_gate(tmp_path,mon
     rows=json.loads((tmp_path/'output/summary.json').read_text())
     assert len(calls)==len(rows)==1 and rows[0]['high']==1 and rows[0]['status']=='FAIL'
     assert rows[0]['license_review'].startswith('BLOCKED') and calls[0][-1]==immutable
+    assert '--list-all-pkgs' in calls[0] and calls[0][calls[0].index('--db-repository')+1]=='ghcr.io/aquasecurity/trivy-db:2'
 
 
 @pytest.mark.parametrize('body',[{}, {'Metadata':{'ImageID':'wrong'},'Results':[{}]}, {'Metadata':{'ImageID':'sha256:'+'e'*64},'Results':[]}])
