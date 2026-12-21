@@ -34,23 +34,33 @@ try {
   const inventory=await get('/devices');
   const native=inventory.filter(d=>d.name.startsWith('Synthetic core router '));
   if(native.length!==2)throw Error('Installed native fleet inventory mismatch');
+  const advanced=await Promise.all(native.map(d=>get('/cellular/devices/'+d.id+'/advanced')));
+  if(advanced.map(a=>a.observation?.routeros_major).sort().join(',')!=='6,7'
+      ||advanced.some(a=>!a.observation?.resources?.connection_tracking||!a.observation?.resources?.ospf_neighbors)){
+    throw Error('Installed native fleet advanced observations are missing');
+  }
   const coreShots=[];
-  for(const [view,name] of [['customerHealth','Customer Health'],['operations','Read-only integration readiness']]){
+  for(const [view,name] of [['customerHealth','Customer Health'],['settings','Read-only integration readiness']]){
     await page.goto('https://localhost:18090/?workspace='+view);
     await expect(page.locator('.noc-workspace')).toBeVisible();
-    if(view==='customerHealth')await expect(page.getByRole('heading',{name:/Customer Health/i}).first()).toBeVisible();
-    if(view==='operations')await expect(page.getByText(/Collector worker: core readonly fixture/)).toBeVisible();
+    if(view==='customerHealth'){
+      await expect(page.getByRole('heading',{name:/Customer Health/i}).first()).toBeVisible();
+      await expect(page.getByText('Requiring attention',{exact:true}).locator('..').locator('strong')).toHaveText(String(summary.services_requiring_attention));
+    }
+    if(view==='settings')await expect(page.getByText(/Collector worker: core readonly fixture/)).toBeVisible();
     await page.screenshot({path:path.join(output,'installed-core-'+view+'.png'),fullPage:true});
     coreShots.push('installed-core-'+view+'.png');
   }
   await page.goto('https://localhost:18090/?workspace=rf');
   await page.getByLabel('Device',{exact:true}).selectOption(String(native[0].id));
   await expect(page.getByRole('heading',{name:'Advanced MikroTik / LTE / 5G evidence'})).toBeVisible();
+  await expect(page.getByText(/RouterOS [67]; missing hardware sensors/)).toBeVisible();
   await page.screenshot({path:path.join(output,'installed-core-native.png'),fullPage:true});
   coreShots.push('installed-core-native.png');
   await page.setViewportSize({width:390,height:844});
   await page.goto('https://localhost:18090/?workspace=customerHealth');
   await expect(page.getByRole('heading',{name:/Customer Health/i}).first()).toBeVisible();
+  await expect(page.getByText('Requiring attention',{exact:true}).locator('..').locator('strong')).toHaveText(String(summary.services_requiring_attention));
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Installed core mobile document overflow');
   await page.screenshot({path:path.join(output,'installed-core-mobile.png'),fullPage:true});
   coreShots.push('installed-core-mobile.png');
