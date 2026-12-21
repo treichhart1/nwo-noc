@@ -4,6 +4,7 @@ Configuration presence and recorded activity are deliberately not live acceptanc
 Per-device model/firmware approval remains an operator-controlled evidence process.
 """
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from sqlalchemy import select
 from app.core.config import settings
@@ -45,6 +46,17 @@ def catalog():
 
 def readiness(db):
     data = catalog()
+    from app.models.entities import MonitoringWorker
+    now = datetime.now(timezone.utc)
+    phase = db.scalar(select(MonitoringWorker.phase).where(
+        MonitoringWorker.phase.in_(("core_readonly_fixture", "core_readonly_pilot")),
+        MonitoringWorker.heartbeat_at >= now-timedelta(seconds=60), MonitoringWorker.heartbeat_at <= now,
+    ).order_by(MonitoringWorker.heartbeat_at.desc()).limit(1))
+    data['operational_worker'] = {
+        'state': phase or 'no_current_readonly_worker',
+        'scope': 'Recorded worker heartbeat only. Web application settings stay offline; signed worker activation is separate. Fixture activity is not live acceptance.',
+        'production_authorized': False,
+    }
     # Explicit projections avoid loading credentials, sender addresses, tokens,
     # private endpoint URLs, message bodies or arbitrary provider configuration.
     credentials = set(db.scalars(select(NotificationCredential.provider).where(NotificationCredential.provider.in_(['sms.native.twilio','sms.native.telnyx','native_slack','email.native.sendgrid','email.native.smtp','powercode']))))

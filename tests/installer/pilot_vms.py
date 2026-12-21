@@ -275,6 +275,9 @@ def main():
         result=sender.ssh('cd /home/nocpilot/source\nsudo python3 tests/installer/test_ubuntu_host.py --workspace /var/tmp/noc119-acceptance --extended --pilot-checkpoint --guided-evidence /var/lib/noc123-guided',timeout=4800 if report['acceleration']=='tcg' else 2400)
         (evidence/'source-install.log').write_bytes(result.stdout)
         report['installation']='PASS';phase('source-actual-kernel-reboot');report['source_reboot']=sender.reboot()
+        report['core_readonly']=json.loads(sender.ssh('sudo cat /var/tmp/noc119-acceptance/core-acceptance.json').stdout)
+        sender.ssh('sudo test -f /var/lib/nwo-noc/core-readonly.active')
+        report['core_readonly']['actual_reboot_persistence']='PASS'
         report['source_docker_server_version']=sender.ssh("sudo docker version --format '{{.Server.Version}}'").stdout.decode().strip()
         phase('actual-installed-package-browser-login')
         # Trust only this guest's public TLS certificate obtained through pinned SSH.
@@ -339,6 +342,8 @@ def main():
         phase('independent-signed-backup-recovery')
         result=receiver.ssh('cd /home/nocpilot/source\nsudo python3 tests/installer/pilot_recovery.py --folder /var/tmp/noc119-recovery --expected-fingerprint '+shlex.quote(fingerprint),timeout=1800)
         (evidence/'independent-recovery.log').write_bytes(result.stdout)
+        if b'restored_core_credentials_decrypt_with_preserved_vault_key' not in result.stdout or b'restored_core_scope_does_not_auto_activate_on_other_host' not in result.stdout:
+            raise RuntimeError('Required core encrypted recovery evidence absent')
         report['recovery']='PASS';phase('receiver-actual-kernel-reboot');report['receiver_reboot']=receiver.reboot()
         report['host_security_evidence']=receiver.ssh("sudo ufw status verbose; sudo sshd -T | grep -E '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin) ';timedatectl show -p NTPSynchronized;uname -a;systemd --version | head -n 1").stdout.decode()
         required=('Default: deny (incoming), deny (outgoing)','passwordauthentication no','kbdinteractiveauthentication no','permitrootlogin no')

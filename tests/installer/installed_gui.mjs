@@ -21,9 +21,43 @@ try {
   await expect(page.getByRole('button',{name:'Sign in',exact:true})).toHaveCount(0);
   await expect(page.locator('.noc-workspace')).toBeVisible({timeout:30000});
   await page.screenshot({path:path.join(output,'installed-dashboard.png'),fullPage:true});
+  const token=await page.evaluate(()=>localStorage.getItem('nwo_token'));
+  const get=async path=>{
+    const response=await page.request.get('https://localhost:18090/api'+path,{headers:{Authorization:`Bearer ${token}`}});
+    if(!response.ok())throw Error('Installed authenticated core API failed: '+path+' / '+response.status());
+    return response.json();
+  };
+  const summary=await get('/customer-health/summary');
+  if(!summary.counts_reconciled||summary.services_requiring_attention<2)throw Error('Installed core customer health did not reconcile');
+  const readiness=await get('/integrations/readiness');
+  if(readiness.operational_worker?.state!=='core_readonly_fixture')throw Error('Controlled fixture worker was not reported explicitly');
+  const inventory=await get('/devices');
+  const native=inventory.filter(d=>d.name.startsWith('Synthetic core router '));
+  if(native.length!==2)throw Error('Installed native fleet inventory mismatch');
+  const coreShots=[];
+  for(const [view,name] of [['customerHealth','Customer Health'],['operations','Read-only integration readiness']]){
+    await page.goto('https://localhost:18090/?workspace='+view);
+    await expect(page.locator('.noc-workspace')).toBeVisible();
+    if(view==='customerHealth')await expect(page.getByRole('heading',{name:/Customer Health/i}).first()).toBeVisible();
+    if(view==='operations')await expect(page.getByText(/Collector worker: core readonly fixture/)).toBeVisible();
+    await page.screenshot({path:path.join(output,'installed-core-'+view+'.png'),fullPage:true});
+    coreShots.push('installed-core-'+view+'.png');
+  }
+  await page.goto('https://localhost:18090/?workspace=rf');
+  await page.getByLabel('Device',{exact:true}).selectOption(String(native[0].id));
+  await expect(page.getByRole('heading',{name:'Advanced MikroTik / LTE / 5G evidence'})).toBeVisible();
+  await page.screenshot({path:path.join(output,'installed-core-native.png'),fullPage:true});
+  coreShots.push('installed-core-native.png');
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('https://localhost:18090/?workspace=customerHealth');
+  await expect(page.getByRole('heading',{name:/Customer Health/i}).first()).toBeVisible();
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Installed core mobile document overflow');
+  await page.screenshot({path:path.join(output,'installed-core-mobile.png'),fullPage:true});
+  coreShots.push('installed-core-mobile.png');
   if(errors.length)throw Error('Installed GUI raised '+errors.length+' uncaught exceptions');
   fs.writeFileSync(path.join(output,'installed-browser.json'),JSON.stringify({
     status:'PASS',actual_installed_guest:true,tls_verification:true,first_login:true,
-    first_run_guide:true,dashboard:true,uncaught_errors:errors.length,production_authorized:false},null,2)+'\n');
-  fs.writeFileSync(path.join(output,'installed-gallery.html'),'<h1>Actual Ubuntu installed application</h1>'+['installed-login.png','installed-first-login-setup.png','installed-dashboard.png'].map(n=>'<figure><figcaption>'+n+'</figcaption><img style="max-width:100%" src="'+n+'"></figure>').join(''));
+    first_run_guide:true,dashboard:true,core_readonly_fixture:true,customer_health_counts_reconciled:true,
+    simultaneous_native_devices:native.length,uncaught_errors:errors.length,production_authorized:false},null,2)+'\n');
+  fs.writeFileSync(path.join(output,'installed-gallery.html'),'<h1>Actual Ubuntu installed application — synthetic read-only fixtures</h1>'+['installed-login.png','installed-first-login-setup.png','installed-dashboard.png',...coreShots].map(n=>'<figure><figcaption>'+n+'</figcaption><img style="max-width:100%" src="'+n+'"></figure>').join(''));
 }finally {await browser.close();}

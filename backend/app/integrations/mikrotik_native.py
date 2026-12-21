@@ -33,6 +33,7 @@ class NativeConfig(BaseModel):
     allowed_addresses: tuple[str, ...]
     ca_file: str = Field(repr=False)
     credentials_file: str = Field(repr=False, exclude=True)
+    tls_server_name: str | None = Field(default=None, max_length=253)
     timeout_seconds: float = Field(3, ge=.2, le=3, allow_inf_nan=False)
     min_interval_seconds: int = Field(60, ge=60, le=86400)
     collect_ospf: bool = False
@@ -45,6 +46,15 @@ class NativeConfig(BaseModel):
     def interface_ids(cls, value):
         if len(value) != len(set(value)) or any(not re.fullmatch(r'\*[0-9A-Fa-f]{1,8}', v) for v in value):
             raise ValueError('Explicit bounded RouterOS interface IDs required')
+        return value
+
+    @field_validator('tls_server_name')
+    @classmethod
+    def certificate_name(cls, value):
+        if value is not None and not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+', value):
+            raise ValueError('Explicit canonical certificate DNS name required')
+        if value is not None and re.fullmatch(r'[0-9.]+', value):
+            raise ValueError('Use the management address for certificate IP verification')
         return value
 
     # Hardware/API units differ: never guess Celsius from magnitude.
@@ -116,6 +126,9 @@ class NativeClient:
         self._deadline = 0
 
     def _budget(self):
+        from app.services.integration_interlock import disabled
+        if disabled():
+            raise IntegrationFailure("disabled")
         left = self._deadline - time.monotonic()
         if left <= 0:
             raise IntegrationFailure("timeout")
@@ -175,6 +188,8 @@ class NativeClient:
                 [('ethernet', self.config.ethernet_monitor_ids), ('poe', self.config.poe_monitor_ids)] for ident in ids)
         if not allowed or self._socket is None:
             raise IntegrationFailure("operation_denied")
+        from app.core_readonly_worker import transport_guard
+        transport_guard()  # Once per operation, not per length-prefixed byte/word.
         self._budget()
         self._socket.sendall(encode_sentence(words))
         rows = []
@@ -224,6 +239,11 @@ class NativeClient:
         return bounded_rows(self._exchange((path, '=.proplist='+fields)), set(fields.split(',')), self.credentials.validate_values())
 
     def collect(self):
+        from app.services.integration_interlock import disabled
+        from app.core_readonly_worker import transport_guard
+        if disabled():
+            raise IntegrationFailure("disabled")
+        transport_guard()
         address = self.config.validate_connection()
         user, password = self.credentials.validate_values()
         self._deadline = time.monotonic() + 30
@@ -236,7 +256,7 @@ class NativeClient:
             context.minimum_version = ssl.TLSVersion.TLSv1_2
             # create_default_context retains CERT_REQUIRED + hostname verification.
             with socket.create_connection((address, 8729), timeout=self.config.timeout_seconds) as raw:
-                with context.wrap_socket(raw, server_hostname=address) as secured:
+                with context.wrap_socket(raw, server_hostname=self.config.tls_server_name or address) as secured:
                     self._socket = secured
                     if self._exchange(("/login", "=name=" + user, "=password=" + password), login=True):
                         raise IntegrationFailure("invalid_response")

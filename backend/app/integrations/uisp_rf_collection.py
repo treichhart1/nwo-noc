@@ -21,6 +21,7 @@ def stage_uisp_rf_batch(
     sampled_at: datetime | None = None,
     min_interval_seconds: int = 300,
     max_devices: int = 1000,
+    evaluate_alerts: bool = False,
 ) -> dict[str, int]:
     """Stage RF telemetry from a previously fetched UISP device list.
 
@@ -75,6 +76,17 @@ def stage_uisp_rf_batch(
         if recent is not None:
             counts["skipped"] += 1
             continue
-        store_rf_sample(db, device, metrics, sampled_at=now)
+        if evaluate_alerts and db.get_bind().dialect.name == 'postgresql':
+            from sqlalchemy import text
+            if not db.scalar(text('SELECT pg_try_advisory_xact_lock(:key)'), {'key': 871000 + device.id}):
+                counts['skipped'] += 1
+                continue
+        sample = store_rf_sample(db, device, metrics, sampled_at=now)
+        if sample is not None and evaluate_alerts:
+            from app.core.config import settings
+            from app.services.monitoring_policy import ReliabilityPolicy
+            from app.services.monitoring_alerts import process
+            db.flush()
+            process(db, device.id, now=now, policy=ReliabilityPolicy(**settings.rf_reliability_policy))
         counts["staged"] += 1
     return counts

@@ -28,7 +28,7 @@ def fetch_snapshot(client):
     return result
 
 
-def sync_uisp(db,*,transport=None,now=None,progress=None):
+def sync_uisp(db,*,transport=None,now=None,progress=None,evaluate_alerts=False):
     now=now or datetime.now(timezone.utc)
     if settings.offline_mode or not settings.uisp_enabled or not settings.integrations_admin_approved:
         raise IntegrationFailure('disabled')
@@ -59,6 +59,7 @@ def sync_uisp(db,*,transport=None,now=None,progress=None):
                         db, payload,
                         min_interval_seconds=settings.rf_collection_min_interval_seconds,
                         max_devices=settings.rf_collection_max_devices,
+                        **({'evaluate_alerts': True} if evaluate_alerts else {}),
                     )
                     db.add(RFCollectionRun(
                         started_at=datetime.now(timezone.utc), status="success",

@@ -815,6 +815,7 @@ class Host:
         atomic(release / "compose.json", json.dumps(base, indent=2) + "\n")
 
     def compose(self, release, state, *args, **kwargs):
+        from core_monitoring import composition
         return run(
             [
                 *DOCKER,
@@ -825,6 +826,7 @@ class Host:
                 state["project"],
                 "-f",
                 str(release / "compose.json"),
+                *composition(self),
                 *args,
             ],
             label="Private NOC Compose "
@@ -997,6 +999,10 @@ class Host:
         os.replace(pending, self.opt / "current")
 
     def start(self, release, state):
+        from core_monitoring import boot_guard, active
+        if active(self):
+            self.compose(release, state, "up", "-d", "--wait", "--wait-timeout", "180", "db", "redis")
+        boot_guard(self, release, state)
         self.compose(release, state, "stop", "frontend")
         self.prepare_ingress()
         self.clear_stopped_frontend_socket()
@@ -1016,7 +1022,7 @@ class Host:
             "backend",
             "worker",
             "frontend",
-            "planning-worker",
+            *([] if active(self) else ["planning-worker"]),
         )
         # Resume only workers observed running before this process quiesced them.
         # Never enable a disabled integration as a side effect of backup/upgrade.
@@ -1358,6 +1364,9 @@ class Host:
                 "Current installation must pass verification before upgrade staging"
             )
         a = self.approved()
+        from core_monitoring import active, disable
+        if active(self):
+            disable(self, self.opt / "releases" / old["commit"], old)
         if a["commit"] == old["commit"]:
             self.event("upgrade_already_current", commit=a["commit"])
             return
@@ -1559,11 +1568,20 @@ class Host:
         def runtime():
             ids = self.compose(release, state, "ps", "-q").stdout.decode().split()
             infos = json.loads(run([*DOCKER, "inspect", *ids]).stdout)
-            if len(infos) != 6:
-                return False
             networks = set()
+            from core_monitoring import active, validate_active
+            core = active(self)
+            scope = validate_active(self, release, state) if core else None
+            if len(infos) != (5 if core else 6):
+                return False
+            approved_images = json.loads(private_file(release / "release.json"))["approval"]["images"]
+            expected_images = {kind: json.loads(run([*DOCKER, "image", "inspect", ref]).stdout)[0]["Id"]
+                               for kind, ref in approved_images.items()}
             for item in infos:
                 name = item["Config"]["Labels"]["com.docker.compose.service"]
+                kind = "postgres" if name == "db" else name if name in {"redis", "frontend"} else "backend"
+                if item["Image"] != expected_images.get(kind):
+                    return False
                 if item["State"].get("Health", {}).get("Status") != "healthy":
                     return False
                 if (
@@ -1584,7 +1602,23 @@ class Host:
                     "Config": {"max-file": "3", "max-size": "10m"},
                 }:
                     return False
-                networks.update(item["NetworkSettings"]["Networks"])
+                item_networks = item["NetworkSettings"]["Networks"]
+                if core and name == "worker":
+                    if len(item_networks) != 2 or item["HostConfig"].get("CgroupParent") != "nwo-noc-core.slice":
+                        return False
+                    pid = item["State"]["Pid"]
+                    cgroup = Path(f"/proc/{pid}/cgroup").read_text()
+                    if "/nwo-noc-core.slice/" not in cgroup: return False
+                    group = Path("/sys/fs/cgroup") / cgroup.strip().removeprefix("0::").lstrip("/")
+                    maximum, period = (group / "cpu.max").read_text().split()
+                    if maximum == "max" or int(maximum) != 2 * int(period) or int((group / "memory.max").read_text()) != 768 * 1024**2:
+                        return False
+                elif len(item_networks) != 1:
+                    return False
+                networks.update(item_networks)
+            if core:
+                inspected = json.loads(run([*DOCKER, "network", "inspect", *networks]).stdout)
+                return len(inspected) == 2 and sum(bool(n["Internal"]) for n in inspected) == (2 if scope["environment"] == "controlled-fixture" else 1)
             return len(networks) == 1 and all(
                 n["Internal"]
                 for n in json.loads(
@@ -1722,7 +1756,7 @@ class Host:
             {
                 "check": "live_integrations_public_status_and_external_delivery",
                 "status": "NOT_CONFIGURED",
-                "action": "Intentionally disabled; separately approved integration procedures required",
+                "action": "Web application stays offline. Any active signed read-only worker scope is separately verified; public gateways and communications remain disabled.",
             }
         )
         print(json.dumps({"checks": checks}, indent=2))

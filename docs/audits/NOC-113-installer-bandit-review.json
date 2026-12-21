@@ -30,139 +30,6 @@
       "justification": "Reviewed NOC140: fixed absolute /usr/bin/git, shell=False, fixed subcommands selected by source packaging code, bounded180s; exact canonical clean source and per-command safe.directory only. No host installation, network operations, credential arguments or global config changes. Bundle preserves source history; package does not sign or approve production. Negative and exact-history restoration tests required. Git protocol.allow=never prevents implicit transport; full non-shallow reviewed ancestry required before output."
     },
     {
-      "fingerprint": "f3099a3646f4f02b3c68c9ac5b6f2933882bdc41dd2175c553d6d683333e01ac",
-      "path": "scripts/host/artifacts.py",
-      "test_id": "B404",
-      "severity": "LOW",
-      "justification": "Reviewed NOC116: fixed absolute /usr/bin/openssl pkeyutl verification argv, no shell or external downloads; protected temporary files, fixed Ed25519 key encoding, bounded10s execution, static errors. Trust key separately root-owned; no secret output."
-    },
-    {
-      "fingerprint": "7261eddf518c3096e60535e0c27fd27554e56f13c759446dc825bd835807aac0",
-      "path": "scripts/host/artifacts.py",
-      "test_id": "B603",
-      "severity": "LOW",
-      "justification": "Reviewed NOC116: fixed absolute /usr/bin/openssl pkeyutl verification argv, no shell or external downloads; protected temporary files, fixed Ed25519 key encoding, bounded10s execution, static errors. Trust key separately root-owned; no secret output."
-    },
-    {
-      "fingerprint": "adb12b01b6643d20ac7d744cc9337abfaeb2cf80f61197803e05e22e5409e63e",
-      "path": "scripts/host/lab.py",
-      "test_id": "B404",
-      "severity": "LOW",
-      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
-    },
-    {
-      "fingerprint": "daa85d9ccad3b2f556cc277bfdd8a210abec9cf9860369617ea13422934f5888",
-      "path": "scripts/host/lab.py",
-      "test_id": "B603",
-      "severity": "LOW",
-      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
-    },
-    {
-      "fingerprint": "39bd9dd0cdc654107aedb2fa63ffef9b42b2b2b4af61a85cbd4f09027f0c0643",
-      "path": "scripts/host/lab.py",
-      "test_id": "B108",
-      "severity": "MEDIUM",
-      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
-    },
-    {
-      "fingerprint": "8cee92e01d190b1c89ae4f8f4bc44a2bed663d1543f50e2ad81f289450d5bfba",
-      "path": "scripts/host/lab.py",
-      "test_id": "B108",
-      "severity": "MEDIUM",
-      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
-    },
-    {
-      "fingerprint": "616820cf830373ad133c1456010ae9ffd50ee1759c72ce545fc23f601ca724f0",
-      "path": "scripts/host/lab.py",
-      "test_id": "B603",
-      "severity": "LOW",
-      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
-    },
-    {
-      "fingerprint": "e6ff0cebe0e402ed17d9574b64b0241bcf796ea7430be2f4ade9f5da9d959d47",
-      "test_id": "B603",
-      "severity": "LOW",
-      "file": "scripts/host/lab.py",
-      "justification": "Reviewed unchanged fixed verify.sh --controlled-test subprocess: Git-verified SOURCE, fixed arguments, checked result, 300-second deadline and trusted system PATH. Only adjacent non-executed JSON summary now reports the validated reviewed-source migration head instead of the stale0040 constant. No shell, new executable, expanded trust or signature bypass. Historical fingerprint f02241d8a30fa419154d6c9da1891893999913996855c9f4f4038188e957de28 remains in Git history; new/high/stale findings still fail."
-    },
-    {
-      "fingerprint": "dc8a1845b21754163ab56e3390d628e851257e04e52aa59b60a82ab41e2b6a80",
-      "path": "scripts/host/manager.py",
-      "test_id": "B404",
-      "severity": "LOW",
-      "justification": "Subprocess module is required for fixed privileged packaging commands; no shell invocation."
-    },
-    {
-      "fingerprint": "ddb8df2dc80a5d7a4a6aa9bc4eb6bbb47ad45c5a7ff4bb201d39e783eaa97f00",
-      "path": "scripts/host/manager.py",
-      "test_id": "B103",
-      "severity": "MEDIUM",
-      "justification": "Permissions are explicit: source-only release directories0755 allow the unprivileged ingress to read code; configuration/secrets remain private elsewhere. Socket directory0770 is root-owned with dedicated GID10001, no other permissions; only frontend supplementary group and the unprivileged ingress share it."
-    },
-    {
-      "fingerprint": "d2db314498e710f00b6e3e6989fd2ba188ccf61aabb9e11e1ddcac2040e653ea",
-      "path": "scripts/host/manager.py",
-      "test_id": "B603",
-      "severity": "LOW",
-      "justification": "Arguments are fixed packaging command structure or approved root-owned image/source/paths; no shell, credentials stay in private files/stdin; error text is sanitized; bounded timeout. The rehearsal-only ingress child uses a protected exact source path and no Docker privileges."
-    },
-    {
-      "fingerprint": "c7965a801acb555bf1be3d7a31cfff0833a8046956661243ef53426505f891a3",
-      "path": "scripts/host/manager.py",
-      "test_id": "B103",
-      "severity": "MEDIUM",
-      "justification": "Permissions are explicit: source-only release directories0755 allow the unprivileged ingress to read code; configuration/secrets remain private elsewhere. Socket directory0770 is root-owned with dedicated GID10001, no other permissions; only frontend supplementary group and the unprivileged ingress share it."
-    },
-    {
-      "fingerprint": "5b2b6ec987b43f19e5ac81f398b7d95ef84728fa8f8f91c6b2f8016a02218c61",
-      "path": "scripts/host/manager.py",
-      "test_id": "B103",
-      "severity": "MEDIUM",
-      "justification": "Permissions are explicit: source-only release directories0755 allow the unprivileged ingress to read code; configuration/secrets remain private elsewhere. Socket directory0770 is root-owned with dedicated GID10001, no other permissions; only frontend supplementary group and the unprivileged ingress share it."
-    },
-    {
-      "fingerprint": "fd25481ad56918a99863ba5bf351546675d9ffcb56b76ceda345ddc274a8e3c8",
-      "path": "scripts/host/manager.py",
-      "test_id": "B103",
-      "severity": "MEDIUM",
-      "justification": "Permissions are explicit: source-only release directories0755 allow the unprivileged ingress to read code; configuration/secrets remain private elsewhere. Socket directory0770 is root-owned with dedicated GID10001, no other permissions; only frontend supplementary group and the unprivileged ingress share it."
-    },
-    {
-      "fingerprint": "9fa56c483cdd4efb176367111e4af2c5194f4baafd92477604ec7d8c1f56fb20",
-      "path": "scripts/host/manager.py",
-      "test_id": "B103",
-      "severity": "MEDIUM",
-      "justification": "Reviewed NOC119A exact source-only0755 directories: safe_members first rejects links/absolute/parent paths and bounds the approved archive. Fresh extracted code parents become root-owned, traversable, never group/other-writable so UID10001 ingress can read its source under umask077. Generated config/release metadata and secrets are created afterward privately; persistent directories are elsewhere and unchanged. Regression cases022/077 require non-writable source parents, original bytes, preserved process umask and0600 release metadata. No high finding, broad ignore, severity exception or scanner suppression."
-    },
-    {
-      "fingerprint": "37289e30b7af87b5d30c2b407626fc8d22d50033651f39fc7a0b117325dda84f",
-      "path": "scripts/host/manager.py",
-      "test_id": "B104",
-      "severity": "MEDIUM",
-      "justification": "0.0.0.0 is the backend container listener only. No Docker port is published; one internal network blocks outbound ingress/egress. Host bridge is hardcoded127.0.0.1 and forwards only a private Unix socket; negative architecture/actual Ubuntu acceptance checks protect this distinction."
-    },
-    {
-      "fingerprint": "720cb83eb7afdf0791ce03d41f450834aa7d66fff0a062d617fc9cd435f7766d",
-      "path": "scripts/host/manager.py",
-      "test_id": "B603",
-      "severity": "LOW",
-      "justification": "Arguments are fixed packaging command structure or approved root-owned image/source/paths; no shell, credentials stay in private files/stdin; error text is sanitized; bounded timeout. The rehearsal-only ingress child uses a protected exact source path and no Docker privileges."
-    },
-    {
-      "fingerprint": "5514ae78713ce91561cb22ad7b7d069826aef586cad8427fea45c9c32a8d7716",
-      "path": "scripts/host/preflight.py",
-      "test_id": "B404",
-      "severity": "LOW",
-      "justification": "Reviewed NOC122: fixed local inventory callsites only (findmnt/lsblk/docker Unix socket/ip/getent/timedatectl/ss/ufw), no shell or mutation. PATH is restricted to root-owned system directories and environment is replaced, preventing DOCKER_HOST/CONTEXT redirection. Only user arguments are a literal findmnt target and validated opt-in hostname; default performs no DNS. Popen stdout is bounded256KiB with8s deadline and kill/wait cleanup; stderr is discarded, no credentials/config/management addresses returned.30preflight boundary/read-only cases cover rejection and protected existing installs. This exact LOW source review grants no HIGH/CVE exemption."
-    },
-    {
-      "fingerprint": "956f1cebf90023190013d32e2b24ef4f36234d4319a6685cea36c7cbbefcdba9",
-      "path": "scripts/host/preflight.py",
-      "test_id": "B603",
-      "severity": "LOW",
-      "justification": "Reviewed NOC122: fixed local inventory callsites only (findmnt/lsblk/docker Unix socket/ip/getent/timedatectl/ss/ufw), no shell or mutation. PATH is restricted to root-owned system directories and environment is replaced, preventing DOCKER_HOST/CONTEXT redirection. Only user arguments are a literal findmnt target and validated opt-in hostname; default performs no DNS. Popen stdout is bounded256KiB with8s deadline and kill/wait cleanup; stderr is discarded, no credentials/config/management addresses returned.30preflight boundary/read-only cases cover rejection and protected existing installs. This exact LOW source review grants no HIGH/CVE exemption."
-    },
-    {
       "fingerprint": "53ac052d28c7638a2fc5b636adab3a834093006423a893bff0cfa01879e00297",
       "file": "./scripts/release/package_qualification_runner.py",
       "test_id": "B404",
@@ -247,6 +114,20 @@
       "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
     },
     {
+      "fingerprint": "1b8231bebeb066bd780250c61281a8aea9a56147db3d315f62e850418471addb",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B607",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+    },
+    {
+      "fingerprint": "2ada1f424299dee9bcf70955aec14f761ee28fb2323f7cb378ee94eb41e41f2e",
+      "file": "./scripts/release/qualification_runner.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "ReviewedNOC140C: fixed internal git/Docker/python commands and reviewed local phase enum, exact SHA image regex, shell=False; local0600 input schema and fail-closed preflight precede explicit execution. No credentials argv, untrusted pull-request input or production signing/install.30s preparation/28000s measurement timeout; trusted disposable executor PATH required. Reconciliation uses fixed source helper and owned evidence paths."
+    },
+    {
       "fingerprint": "9f1947ccfd2f65cf2b88b19ce7e50b087e779d58498aa6a6d2b121d65fbdfaba",
       "file": "./scripts/release/qualification_runner.py",
       "test_id": "B607",
@@ -289,6 +170,34 @@
       "justification": "ReviewedNOC140C source change: fixed Python reconciliation helper, fixed private evidence paths, reviewed phase-controlled command argv, shell=False, now bounded120s. No public input, native provider, credentials, production signing or installation. Missing evidence preflight now returns its BLOCKED report before creating directories; no host change on rejection."
     },
     {
+      "fingerprint": "f3099a3646f4f02b3c68c9ac5b6f2933882bdc41dd2175c553d6d683333e01ac",
+      "path": "scripts/host/artifacts.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "Reviewed NOC116: fixed absolute /usr/bin/openssl pkeyutl verification argv, no shell or external downloads; protected temporary files, fixed Ed25519 key encoding, bounded10s execution, static errors. Trust key separately root-owned; no secret output."
+    },
+    {
+      "fingerprint": "7261eddf518c3096e60535e0c27fd27554e56f13c759446dc825bd835807aac0",
+      "path": "scripts/host/artifacts.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Reviewed NOC116: fixed absolute /usr/bin/openssl pkeyutl verification argv, no shell or external downloads; protected temporary files, fixed Ed25519 key encoding, bounded10s execution, static errors. Trust key separately root-owned; no secret output."
+    },
+    {
+      "fingerprint": "fa72949b4504f203555ee264d350bc9ef4d5e9d59c4c836af18c153d60a26324",
+      "path": "scripts/host/core_monitoring.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "NOC141B reviewed: fixed absolute local Docker/systemctl/OpenSSL tools only; no shell. Docker always uses the local Unix socket and strips ambient remote context/TLS overrides. Arguments derive from protected approved source/signed scopes; credentials travel on stdin, not argv/env. Bounded command execution and protected error evidence; no production access in qualification."
+    },
+    {
+      "fingerprint": "7d9c5b3f36fc2ee0aecf334e1689fa8b856f75dec4d45a3b6a6ea71cd57abd3f",
+      "path": "scripts/host/core_monitoring.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "NOC141B reviewed: fixed absolute local Docker/systemctl/OpenSSL tools only; no shell. Docker always uses the local Unix socket and strips ambient remote context/TLS overrides. Arguments derive from protected approved source/signed scopes; credentials travel on stdin, not argv/env. Bounded command execution and protected error evidence; no production access in qualification."
+    },
+    {
       "fingerprint": "bb956cd4a744821586e8f41f9daf97eee0b6f4fa0ab827624949086419e5bbd1",
       "path": "scripts/host/guided_install.py",
       "test_id": "B404",
@@ -303,6 +212,20 @@
       "justification": "Reviewed NOC140F: import performs no operation; the single bootstrap subprocess uses fixed /bin/bash and reviewed clean-source bootstrap script, shell=False and root-system environment. Root TTY, exact clean source/tree, existing-install refusal and separate ISOLATED LAB authorization precede dependency changes; existing working Docker/Compose are preserved. No credentials in argv. Negative, dependency-reuse and permission tests passed."
     },
     {
+      "fingerprint": "adb12b01b6643d20ac7d744cc9337abfaeb2cf80f61197803e05e22e5409e63e",
+      "path": "scripts/host/lab.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
+    },
+    {
+      "fingerprint": "daa85d9ccad3b2f556cc277bfdd8a210abec9cf9860369617ea13422934f5888",
+      "path": "scripts/host/lab.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
+    },
+    {
       "fingerprint": "419de8ae2bb40268f2fe54b88678ba3df9e3048fafc62a422465cccbcd330251",
       "path": "scripts/host/lab.py",
       "test_id": "B603",
@@ -310,11 +233,116 @@
       "justification": "Reviewed NOC140F: fixed-source build/audit/install argv with shell=False, root-system PATH and sanitized local Docker environment. Original1800s step bound unchanged; stdout/stderr remain private0600 work logs, start/final elapsed status added. Source/approval/audit gates retained. Failure/timeout status retention and no-data-deletion tests passed."
     },
     {
+      "fingerprint": "39bd9dd0cdc654107aedb2fa63ffef9b42b2b2b4af61a85cbd4f09027f0c0643",
+      "path": "scripts/host/lab.py",
+      "test_id": "B108",
+      "severity": "MEDIUM",
+      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
+    },
+    {
+      "fingerprint": "8cee92e01d190b1c89ae4f8f4bc44a2bed663d1543f50e2ad81f289450d5bfba",
+      "path": "scripts/host/lab.py",
+      "test_id": "B108",
+      "severity": "MEDIUM",
+      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
+    },
+    {
+      "fingerprint": "616820cf830373ad133c1456010ae9ffd50ee1759c72ce545fc23f601ca724f0",
+      "path": "scripts/host/lab.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Reviewed NOC123: approved exact clean source/tree and explicit isolated-lab root authorization precede host changes. Fixed git/Docker/openssl/installer/scanner/audit argv, no shell. Work is private root0700, logs0600; no passwords/private key contents in argv or logs. Temporary /tmp references are bounded private container tmpfs with read-only root/cap-drop, not shared host files. Installer alone owns password TTY/stdin and all production signature gates remain unchanged. Evidence/source/image/audit/authorization negatives and dry-run non-mutation tested. Exact statement review only; new/changed/HIGH/stale findings still fail. Docker helpers force the local Unix daemon, discard remote contexts/TLS redirection and use a root-system PATH; no getpass fallback without TTY or explicit private stdin. Build-only resolver TMPDIR is a private512MiB executable container tmpfs required by pinned pip-audit; nosuid/nodev/read-only root/cap-drop retained, no host mounts/secrets, all application noexec/durability controls unchanged."
+    },
+    {
+      "fingerprint": "e6ff0cebe0e402ed17d9574b64b0241bcf796ea7430be2f4ade9f5da9d959d47",
+      "test_id": "B603",
+      "severity": "LOW",
+      "file": "scripts/host/lab.py",
+      "justification": "Reviewed unchanged fixed verify.sh --controlled-test subprocess: Git-verified SOURCE, fixed arguments, checked result, 300-second deadline and trusted system PATH. Only adjacent non-executed JSON summary now reports the validated reviewed-source migration head instead of the stale0040 constant. No shell, new executable, expanded trust or signature bypass. Historical fingerprint f02241d8a30fa419154d6c9da1891893999913996855c9f4f4038188e957de28 remains in Git history; new/high/stale findings still fail."
+    },
+    {
+      "fingerprint": "dc8a1845b21754163ab56e3390d628e851257e04e52aa59b60a82ab41e2b6a80",
+      "path": "scripts/host/manager.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "Subprocess module is required for fixed privileged packaging commands; no shell invocation."
+    },
+    {
       "fingerprint": "4107738a526073f67d0ce4fd18cee39d7fc6fd2241d3932263d86d8830f96402",
       "path": "scripts/host/manager.py",
       "test_id": "B603",
       "severity": "LOW",
       "justification": "Reviewed NOC140F: existing fixed Docker/git/systemd argv, shell=False and sanitized environment; no interpolation into shell. Original per-operation timeout unchanged. Checked failures/timeouts retain protected stderr only in same-owner0700 directory with exclusive0600 no-follow file, never console arguments/env/raw stderr. Symbolic-directory, secret-output, failure and timeout tests passed."
+    },
+    {
+      "fingerprint": "ddb8df2dc80a5d7a4a6aa9bc4eb6bbb47ad45c5a7ff4bb201d39e783eaa97f00",
+      "path": "scripts/host/manager.py",
+      "test_id": "B103",
+      "severity": "MEDIUM",
+      "justification": "Permissions are explicit: source-only release directories0755 allow the unprivileged ingress to read code; configuration/secrets remain private elsewhere. Socket directory0770 is root-owned with dedicated GID10001, no other permissions; only frontend supplementary group and the unprivileged ingress share it."
+    },
+    {
+      "fingerprint": "d2db314498e710f00b6e3e6989fd2ba188ccf61aabb9e11e1ddcac2040e653ea",
+      "path": "scripts/host/manager.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Arguments are fixed packaging command structure or approved root-owned image/source/paths; no shell, credentials stay in private files/stdin; error text is sanitized; bounded timeout. The rehearsal-only ingress child uses a protected exact source path and no Docker privileges."
+    },
+    {
+      "fingerprint": "c7965a801acb555bf1be3d7a31cfff0833a8046956661243ef53426505f891a3",
+      "path": "scripts/host/manager.py",
+      "test_id": "B103",
+      "severity": "MEDIUM",
+      "justification": "Permissions are explicit: source-only release directories0755 allow the unprivileged ingress to read code; configuration/secrets remain private elsewhere. Socket directory0770 is root-owned with dedicated GID10001, no other permissions; only frontend supplementary group and the unprivileged ingress share it."
+    },
+    {
+      "fingerprint": "5b2b6ec987b43f19e5ac81f398b7d95ef84728fa8f8f91c6b2f8016a02218c61",
+      "path": "scripts/host/manager.py",
+      "test_id": "B103",
+      "severity": "MEDIUM",
+      "justification": "Permissions are explicit: source-only release directories0755 allow the unprivileged ingress to read code; configuration/secrets remain private elsewhere. Socket directory0770 is root-owned with dedicated GID10001, no other permissions; only frontend supplementary group and the unprivileged ingress share it."
+    },
+    {
+      "fingerprint": "fd25481ad56918a99863ba5bf351546675d9ffcb56b76ceda345ddc274a8e3c8",
+      "path": "scripts/host/manager.py",
+      "test_id": "B103",
+      "severity": "MEDIUM",
+      "justification": "Permissions are explicit: source-only release directories0755 allow the unprivileged ingress to read code; configuration/secrets remain private elsewhere. Socket directory0770 is root-owned with dedicated GID10001, no other permissions; only frontend supplementary group and the unprivileged ingress share it."
+    },
+    {
+      "fingerprint": "9fa56c483cdd4efb176367111e4af2c5194f4baafd92477604ec7d8c1f56fb20",
+      "path": "scripts/host/manager.py",
+      "test_id": "B103",
+      "severity": "MEDIUM",
+      "justification": "Reviewed NOC119A exact source-only0755 directories: safe_members first rejects links/absolute/parent paths and bounds the approved archive. Fresh extracted code parents become root-owned, traversable, never group/other-writable so UID10001 ingress can read its source under umask077. Generated config/release metadata and secrets are created afterward privately; persistent directories are elsewhere and unchanged. Regression cases022/077 require non-writable source parents, original bytes, preserved process umask and0600 release metadata. No high finding, broad ignore, severity exception or scanner suppression."
+    },
+    {
+      "fingerprint": "37289e30b7af87b5d30c2b407626fc8d22d50033651f39fc7a0b117325dda84f",
+      "path": "scripts/host/manager.py",
+      "test_id": "B104",
+      "severity": "MEDIUM",
+      "justification": "0.0.0.0 is the backend container listener only. No Docker port is published; one internal network blocks outbound ingress/egress. Host bridge is hardcoded127.0.0.1 and forwards only a private Unix socket; negative architecture/actual Ubuntu acceptance checks protect this distinction."
+    },
+    {
+      "fingerprint": "720cb83eb7afdf0791ce03d41f450834aa7d66fff0a062d617fc9cd435f7766d",
+      "path": "scripts/host/manager.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Arguments are fixed packaging command structure or approved root-owned image/source/paths; no shell, credentials stay in private files/stdin; error text is sanitized; bounded timeout. The rehearsal-only ingress child uses a protected exact source path and no Docker privileges."
+    },
+    {
+      "fingerprint": "5514ae78713ce91561cb22ad7b7d069826aef586cad8427fea45c9c32a8d7716",
+      "path": "scripts/host/preflight.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "justification": "Reviewed NOC122: fixed local inventory callsites only (findmnt/lsblk/docker Unix socket/ip/getent/timedatectl/ss/ufw), no shell or mutation. PATH is restricted to root-owned system directories and environment is replaced, preventing DOCKER_HOST/CONTEXT redirection. Only user arguments are a literal findmnt target and validated opt-in hostname; default performs no DNS. Popen stdout is bounded256KiB with8s deadline and kill/wait cleanup; stderr is discarded, no credentials/config/management addresses returned.30preflight boundary/read-only cases cover rejection and protected existing installs. This exact LOW source review grants no HIGH/CVE exemption."
+    },
+    {
+      "fingerprint": "956f1cebf90023190013d32e2b24ef4f36234d4319a6685cea36c7cbbefcdba9",
+      "path": "scripts/host/preflight.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "justification": "Reviewed NOC122: fixed local inventory callsites only (findmnt/lsblk/docker Unix socket/ip/getent/timedatectl/ss/ufw), no shell or mutation. PATH is restricted to root-owned system directories and environment is replaced, preventing DOCKER_HOST/CONTEXT redirection. Only user arguments are a literal findmnt target and validated opt-in hostname; default performs no DNS. Popen stdout is bounded256KiB with8s deadline and kill/wait cleanup; stderr is discarded, no credentials/config/management addresses returned.30preflight boundary/read-only cases cover rejection and protected existing installs. This exact LOW source review grants no HIGH/CVE exemption."
     }
   ]
 }

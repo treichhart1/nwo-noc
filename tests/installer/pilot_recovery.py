@@ -490,6 +490,16 @@ def restore(folder, expected):
             passed('preserved_fcc_snapshot_and_digest',b'Encrypted FCC snapshot, license metadata and immutable digest preserved' in email_preservation.stdout)
             passed('preserved_cellular_dataset_and_history',b'Cellular dataset attribution and recorded history preserved' in email_preservation.stdout)
             passed('preserved_encrypted_email_and_suppression',b'Encrypted email evidence and shared suppression preserved' in email_preservation.stdout)
+            if 'configuration/core-readonly/runtime/credentials.enc' in names:
+                core_input = h.etc / 'core-readonly/runtime/credentials.enc'
+                passed('preserved_encrypted_core_credentials', core_input.is_file())
+                passed('restored_core_scope_does_not_auto_activate_on_other_host', not (h.lib / 'core-readonly.active').exists())
+                core_probe = "from cryptography.fernet import Fernet;from pathlib import Path;import json;v=json.loads(Fernet(Path('/key').read_bytes()).decrypt(Path('/input').read_bytes()));assert len(v['mikrotik'])==2 and v['uisp_token'];print('restored core vault verified')"
+                verified_core = run(['docker','run','--rm','--network=none','--read-only','--cap-drop=ALL','--user=10001:10001',
+                                     '--mount',f'type=bind,src={h.etc / "keys/notifications"},dst=/key,readonly',
+                                     '--mount',f'type=bind,src={core_input},dst=/input,readonly',
+                                     '--entrypoint','python',manifest['images']['backend'],'-c',core_probe])
+                passed('restored_core_credentials_decrypt_with_preserved_vault_key', verified_core.stdout.strip()==b'restored core vault verified')
             passed('preserved_document_bytes', (h.lib / 'documents/synthetic-preservation.txt').read_text() == 'synthetic document preservation')
             try: restore(folder, expected)
             except RuntimeError: passed('existing_restored_installation_cannot_be_overwritten')

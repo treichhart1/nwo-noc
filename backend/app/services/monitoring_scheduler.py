@@ -134,7 +134,13 @@ def configured(db):
         if entry.get("kind") not in {"radio", "microwave"}:
             raise ValueError("Only explicit read-only RF configurations are allowed")
         specs.append(JobSpec(**{k: v for k, v in entry.items() if k != "config_file"}))
-    if settings.mikrotik_enabled and settings.mikrotik_device_id:
+    if settings.mikrotik_enabled and settings.mikrotik_native_registry_file:
+        from app.integrations.mikrotik_registry import NativeRegistry
+        registry = NativeRegistry.model_validate(private_json(settings.mikrotik_native_registry_file, max_bytes=1048576))
+        specs.extend(JobSpec(kind="mikrotik", device_id=device.device_id,
+                             interval_seconds=max(device.min_interval_seconds, settings.mikrotik_sync_interval_seconds),
+                             timeout_seconds=40) for device in registry.devices)
+    elif settings.mikrotik_enabled and settings.mikrotik_device_id:
         specs.append(
             JobSpec(
                 kind="mikrotik",

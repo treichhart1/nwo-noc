@@ -94,7 +94,7 @@ def normalize(payload,credentials=(),*,native=False):
 
 def collect_mikrotik(db,*,transport=None,now=None):
     now=now or datetime.now(timezone.utc)
-    if settings.mikrotik_native_config_file:raise IntegrationFailure("operation_denied")  # Durable scheduler only.
+    if settings.mikrotik_native_config_file or settings.mikrotik_native_registry_file:raise IntegrationFailure("operation_denied")  # Durable scheduler only.
     if settings.offline_mode or not settings.mikrotik_enabled or not settings.integrations_admin_approved:raise IntegrationFailure('disabled')
     if not settings.mikrotik_device_id or not settings.mikrotik_username or not secret(settings.mikrotik_password):raise IntegrationFailure('configuration_invalid')
     policy=ReadPolicy(settings.mikrotik_base_url,tuple(settings.mikrotik_allowed_origins.split(',')),MIKROTIK_PATHS,True,True)

@@ -82,6 +82,8 @@ class ReadClient:
         if params and (path not in UISP_PATHS or set(params)-{'page','limit'}):raise IntegrationFailure('operation_denied')
         if params and any(isinstance(v,bool) or not isinstance(v,int) or not 1<=v<=(self.policy.max_pages if k=='page' else 100) for k,v in params.items()):raise IntegrationFailure('operation_denied')
         for attempt in range(self.policy.retries+1):
+            from app.core_readonly_worker import transport_guard
+            transport_guard()
             if self.clock()>=self.deadline:raise IntegrationFailure('timeout')
             request_deadline=min(self.deadline,self.clock()+10)
             with self.lock:
