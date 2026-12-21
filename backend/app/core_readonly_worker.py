@@ -111,6 +111,39 @@ def configure(root, temp, scope):
     return configured
 
 
+class RecordedHealthTasks:
+    """One bounded executor; retain each existing processor's configured cadence."""
+    def __init__(self, pool, *, tower, detector, tower_interval, detector_interval):
+        self.pool = pool
+        self.functions = {"tower": tower, "detector": detector}
+        self.intervals = {"tower": tower_interval, "detector": detector_interval}
+        self.last = {name: float('-inf') for name in self.functions}
+        self.pending = None
+
+    def one(self, names):
+        result = {}
+        for name in names:
+            try:
+                self.functions[name]()
+                result[name] = "complete"
+            except Exception:
+                # A malformed recorded observation must not starve the other
+                # processor. Durable records remain for its next bounded retry.
+                result[name] = "retry"
+                print(json.dumps({"status": "recorded_health_retry", "processor": name, "read_only": True}), flush=True)
+        return result
+
+    def tick(self, now):
+        if self.pending is not None and not self.pending.done(): return
+        if self.pending is not None:
+            self.pending.result()
+            self.pending = None
+        due = tuple(name for name in self.functions if now-self.last[name] >= self.intervals[name])
+        if due:
+            self.pending = self.pool.submit(self.one, due)
+            for name in due: self.last[name] = now
+
+
 def main():
     os.umask(0o077)
     root = Path("/run/nwo-noc-core")
@@ -146,11 +179,8 @@ def main():
         from app.tower_health.worker import tick as tower_tick
         from app.down_detector.worker import tick as detector_tick
         local_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="core-recorded-health")
-        local_future = None
-        local_last = 0.0
-        def recorded_health():
-            tower_tick()
-            detector_tick()
+        recorded_health = RecordedHealthTasks(local_pool, tower=tower_tick, detector=detector_tick,
+            tower_interval=config.tower_health_interval_seconds, detector_interval=config.down_detector_interval_seconds)
         stopped = False
         def stop(*_):
             nonlocal stopped
@@ -169,11 +199,7 @@ def main():
                 now = time.monotonic()
                 if config.uisp_enabled and now - last >= max(60, config.uisp_sync_interval_seconds):
                     if legacy.submit("uisp", uisp_with_evidence): last = now
-                if now - local_last >= 60 and (local_future is None or local_future.done()):
-                    if local_future is not None:
-                        try: local_future.result()
-                        except Exception: print('{"status":"recorded_health_retry","read_only":true}', flush=True)
-                    local_future = local_pool.submit(recorded_health); local_last = now
+                recorded_health.tick(now)
                 time.sleep(.5)
         finally:
             runner.close()

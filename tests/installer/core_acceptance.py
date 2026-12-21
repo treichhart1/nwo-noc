@@ -211,9 +211,32 @@ with SessionLocal() as db:
         raise RuntimeError('Managed private service rebinding did not preserve the authorized worker')
     if (host.etc / 'core-readonly/runtime/authorization.json').read_bytes() != authorization_before:
         raise RuntimeError('Private service rebinding changed signed management authority')
-    if json.loads((host.etc / 'core-readonly/internal-addresses.json').read_bytes()) != new_addresses:
+    if json.loads((host.lib / 'core-readonly/internal-addresses.json').read_bytes()) != new_addresses:
         raise RuntimeError('Private service rebinding did not use verified current endpoints')
     passed('core_actual_dynamic_private_endpoint_recovery_without_scope_change')
+    # The supported boot/backup service deliberately cannot write /etc. Prove
+    # that constraint, then restart through the ACTUAL hardened service, not a
+    # root shell that silently has broader mount permissions.
+    probe = '''import os,errno,json,uuid
+from pathlib import Path
+for directory in ('/etc/nwo-noc','/etc/systemd/system'):
+ p=Path(directory)/('.noc-readonly-probe-'+uuid.uuid4().hex)
+ try:
+  fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600);os.close(fd);p.unlink()
+ except OSError as error:
+  assert error.errno==errno.EROFS
+ else: raise RuntimeError('Required protected directory was writable')
+print(json.dumps({'protected_etc_read_only':True}))
+'''
+    guarded = run(['systemd-run','--quiet','--wait','--pipe','--collect',
+                   '--property=ProtectSystem=strict','--property=PrivateNetwork=yes',
+                   '--property=ReadWritePaths=/var/lib/nwo-noc /var/log/nwo-noc /var/backups/nwo-noc /run/lock /run/nwo-noc-ingress',
+                   '/usr/bin/python3','-c',probe])
+    if b'"protected_etc_read_only": true' not in guarded.stdout: raise RuntimeError('Required service sandbox evidence absent')
+    passed('core_actual_protected_etc_constraint_reproduced')
+    run(['systemctl','restart','nwo-noc.service'])
+    if not core.active(host) or host.verify()!=0: raise RuntimeError('Actual hardened service suspended the authorized collector')
+    passed('core_actual_hardened_service_restart_preserves_monitoring')
     result = {"status": "PASS", "controlled_internal_fixtures_only": True, "simultaneous_native_devices": 2,
               "native_samples": latest["counts"], "receipts": latest["receipts"], "degradation_alerts": latest["alerts"],
               "customer_health": health, "private_endpoint_rebinding": True, "production_authorized": False}

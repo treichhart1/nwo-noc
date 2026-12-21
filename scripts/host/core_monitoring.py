@@ -99,7 +99,7 @@ def composition(host):
     if not active(host): return []
     marker = private_file(host.lib / "core-readonly.active")
     if marker != b"core-readonly-pilot\n": raise Reject("Invalid read-only activation marker")
-    path = host.etc / "core-readonly/compose.json"
+    path = host.lib / "core-readonly/compose.json"
     value = json.loads(private_file(path))
     if set(value) != {"services", "networks"} or set(value["services"]) != {"worker"}:
         raise Reject("Read-only overlay must affect the collector worker only")
@@ -109,18 +109,13 @@ def composition(host):
 def scope_configuration(host, release, state):
     state = source_state(state, release)
     scope = authorized(host.etc, release, state)
-    addresses = json.loads(private_file(host.etc / "core-readonly/internal-addresses.json"))
+    addresses = json.loads(private_file(host.lib / "core-readonly/internal-addresses.json"))
     expected = overlay(scope, host.etc / "core-readonly/runtime", addresses, state, hashlib.sha256(private_file(host.etc / "core-readonly/runtime/authorization.json", owner=10001)).hexdigest())
-    if json.loads(private_file(host.etc / "core-readonly/compose.json")) != expected:
+    if json.loads(private_file(host.lib / "core-readonly/compose.json")) != expected:
         raise Reject("Read-only overlay differs from signed scope")
-    # Assert independently managed BPF policy still matches this scope.
-    allowed = set(addresses.values()) | {"127.0.0.1"} | {d["address"] for d in scope["devices"]}
-    if scope["uisp_origin"]:
-        from urllib.parse import urlsplit
-        allowed.add(scope["uisp_address"])
     unit = Path("/etc/systemd/system/nwo-noc-core.slice")
-    text = unit.read_text()
-    if text != slice_content(allowed) or unit.is_symlink():
+    text = private_file(unit).decode()
+    if text != slice_content() or unit.is_symlink():
         raise Reject("Kernel read-only scope configuration mismatch")
     net = json.loads(command(["docker", "network", "inspect", state["project"]+"-core-egress"]).stdout)[0]
     if bool(net["Internal"]) != (scope["environment"] == "controlled-fixture") or net.get("Labels", {}).get("nwo.noc.core-managed") != "1":
@@ -158,6 +153,7 @@ def validate_active(host, release, state):
     current = current_internal(host, release, state)
     if current != addresses:
         raise Reject("Internal database/cache bindings changed; use the verified managed service restart")
+    verify_kernel_scope(scope_addresses(scope, addresses))
     return scope
 
 
@@ -173,40 +169,69 @@ def refresh_internal(host, release, state):
     current = current_internal(host, release, state)
     if current == old: return
     host.compose(release, state, "stop", "worker")
-    addresses = set(current.values()) | {"127.0.0.1"} | {d["address"] for d in scope["devices"]}
-    if scope["uisp_origin"]: addresses.add(scope["uisp_address"])
-    target = host.etc / "core-readonly"
-    write(Path("/etc/systemd/system/nwo-noc-core.slice"), slice_content(addresses))
-    write(target / "compose.json", json.dumps(overlay(scope, target / "runtime", current, source_state(state, release),
-          hashlib.sha256(private_file(target / "runtime/authorization.json", owner=10001)).hexdigest())))
+    target = host.lib / "core-readonly"
+    runtime = host.etc / "core-readonly/runtime"
+    write(target / "compose.json", json.dumps(overlay(scope, runtime, current, source_state(state, release),
+          hashlib.sha256(private_file(runtime / "authorization.json", owner=10001)).hexdigest())))
     write(target / "internal-addresses.json", json.dumps(current))
-    command(["systemctl", "daemon-reload"])
-    command(["systemctl", "stop", "nwo-noc-core.slice"])
-    validate_active(host, release, state)
     host.event("core_readonly_private_bindings_refreshed", management_scope_changed=False)
 
 
-def slice_content(addresses):
-    return "[Unit]\nDescription=NOC authorized read-only collector boundary\n[Slice]\nIPAddressDeny=any\n" + "".join(f"IPAddressAllow={a}/32\n" for a in sorted(set(addresses)))
+def slice_content():
+    # Immutable host unit: reboot starts with no permitted destination. Only
+    # PID1's supported runtime resource API applies the verified authorization.
+    return "[Unit]\nDescription=NOC authorized read-only collector boundary\n[Slice]\nIPAddressDeny=any\n"
+
+
+def scope_addresses(scope, addresses):
+    allowed = set(addresses.values()) | {"127.0.0.1"} | {d["address"] for d in scope["devices"]}
+    if scope["uisp_origin"]: allowed.add(scope["uisp_address"])
+    return allowed
+
+
+def verify_kernel_scope(addresses):
+    import ipaddress
+    def actual(name):
+        value = command(["systemctl", "show", "nwo-noc-core.slice", "--property="+name, "--value"]).stdout.decode().split()
+        return {str(ipaddress.ip_network(v, strict=False)) for v in value}
+    expected = {str(ipaddress.ip_network(a+"/32")) for a in addresses}
+    if actual("IPAddressAllow") != expected or actual("IPAddressDeny") != {"0.0.0.0/0", "::/0"}:
+        raise Reject("Actual kernel scope properties differ from signed authorization")
+
+
+def apply_kernel_scope(addresses):
+    command(["systemctl", "start", "nwo-noc-core.slice"])
+    # Clear first: list-valued systemd properties may append. The intermediate
+    # state denies all traffic, never widens it. No writes to protected /etc.
+    command(["systemctl", "set-property", "--runtime", "nwo-noc-core.slice", "IPAddressAllow=", "IPAddressDeny=any"])
+    command(["systemctl", "set-property", "--runtime", "nwo-noc-core.slice", "IPAddressAllow="+" ".join(a+"/32" for a in sorted(addresses))])
+    verify_kernel_scope(addresses)
 
 
 def boot_guard(host, release, state):
     if not active(host): return
+    stage = "private_bindings"
     try:
         refresh_internal(host, release, state)
+        scope, addresses = scope_configuration(host, release, state)
+        host.compose(release, state, "stop", "worker")
+        stage = "runtime_kernel_scope"
+        apply_kernel_scope(scope_addresses(scope, addresses))
         validate_active(host, release, state)
-        command(["systemctl", "start", "nwo-noc-core.slice"])
         image = json.loads(private_file(release / "release.json"))["approval"]["images"]["backend"]
         db_id = host.compose(release, state, "ps", "-q", "db").stdout.decode().strip()
         db = json.loads(command(["docker", "inspect", db_id]).stdout)[0]
         network, value = next(iter(db["NetworkSettings"]["Networks"].items()))
-        enforce_probe(image, "nwo-noc-core.slice", network, value["IPAddress"])
-    except Exception:
+        stage = "kernel_probes"
+        proof = enforce_probe(image, "nwo-noc-core.slice", network, value["IPAddress"])
+        write(host.lib / "core-readonly/enforcement.json", json.dumps(proof))
+        host.event("core_readonly_boot_policy_verified", production_authorized=False)
+    except Exception as error:
         # Scope expiry, foreign-host restore or absent independent trust returns
         # to the supported offline worker. No credential/data/history deletion.
         host.compose(release, state, "stop", "worker")
         withdraw(host)
-        host.event("core_readonly_scope_suspended", reason="scope_or_host_validation_failed")
+        host.event("core_readonly_scope_suspended", reason="scope_or_host_validation_failed", stage=stage, error_type=type(error).__name__)
 
 
 def inspect_worker(host, release, state):
@@ -334,12 +359,12 @@ def activate(host, release, state, source):
         net = json.loads(found.stdout)[0]
         if net.get("Labels", {}).get("nwo.noc.core-managed") != "1" or bool(net.get("Internal")) != internal:
             raise Reject("Dedicated core network ownership/isolation mismatch")
-    content = slice_content(ips)
+    content = slice_content()
     unit = Path("/etc/systemd/system/nwo-noc-core.slice")
     if unit.is_symlink(): raise Reject("Unsafe managed slice path")
     if unit.exists() and not private_file(unit).startswith(b'[Unit]\nDescription=NOC authorized read-only collector boundary\n'):
         raise Reject("Existing unmanaged slice retained; no configuration overwritten")
-    write(unit, content); command(["systemctl", "daemon-reload"]); command(["systemctl", "start", unit.name])
+    write(unit, content); command(["systemctl", "daemon-reload"]); apply_kernel_scope(set(ips))
     proof = enforce_probe(services["worker"]["Image"], unit.name, network, addresses["db"])
     host.event("core_readonly_kernel_enforcement_verified")
     target = host.etc / "core-readonly"
@@ -350,9 +375,12 @@ def activate(host, release, state, source):
     for name in ("authorization.json", "authorization.sig", "authority.pem", "ca.pem", "credentials.enc"):
         raw = private_file(source / name, owner=10001)
         write(runtime / name, raw, owner=10001)
-    write(target / "compose.json", json.dumps(overlay(scope, runtime, addresses, state, hashlib.sha256(private_file(runtime / "authorization.json", owner=10001)).hexdigest())))
-    write(target / "enforcement.json", json.dumps(proof))
-    write(target / "internal-addresses.json", json.dumps(addresses))
+    bindings = host.lib / "core-readonly"
+    if bindings.exists(): bindings.rename(host.lib / ("core-readonly.previous-" + uuid.uuid4().hex))
+    bindings.mkdir(mode=0o700)
+    write(bindings / "compose.json", json.dumps(overlay(scope, runtime, addresses, state, hashlib.sha256(private_file(runtime / "authorization.json", owner=10001)).hexdigest())))
+    write(bindings / "enforcement.json", json.dumps(proof))
+    write(bindings / "internal-addresses.json", json.dumps(addresses))
     # Activation is atomic w.r.t. existing installer operation_lock. On any
     # failure restore the original offline worker; never roll back the database.
     host.compose(release, state, "stop", "worker", "planning-worker")

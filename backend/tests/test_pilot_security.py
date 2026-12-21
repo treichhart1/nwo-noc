@@ -1000,3 +1000,11 @@ def test_managed_failure_diagnostics_whitelist_units_and_never_export_raw_logs(m
     assert 'do-not-export' not in __import__('json').dumps(data) and 'Secret' not in data['properties']
     with pytest.raises(ValueError):diagnostic.unit_diagnostics('unrelated-production.service')
     assert len(calls)==2
+
+
+def test_core_policy_failure_diagnostics_only_export_fixed_stage_and_error_identifiers():
+    import pilot_diagnostics as diagnostic
+    raw='password=synthetic-do-not-export\n'+json.dumps({'event':'core_readonly_scope_suspended',
+        'stage':'private_bindings','error_type':'OSError','address':'192.0.2.1',
+        'password':'synthetic-do-not-export','details':'synthetic-private-data'})+'\n'+json.dumps({'event':'unrelated','password':'synthetic-do-not-export'})
+    assert diagnostic.core_policy_events(raw)==[{'event':'core_readonly_scope_suspended','stage':'private_bindings','error_type':'OSError'}]

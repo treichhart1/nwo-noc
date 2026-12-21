@@ -156,8 +156,8 @@ def test_overlay_only_grants_egress_to_worker_and_mounts_ciphertext():
     assert "password" not in json.dumps(value).lower()
     assert set(worker["environment"]) == {"CORE_SOURCE_COMMIT", "CORE_SOURCE_TREE", "CORE_AUTHORIZATION_SHA256"}
     assert worker["command"] == ["python", "-m", "app.core_readonly_worker"]
-    text = module.slice_content({"192.0.2.1", "172.30.0.2"})
-    assert "IPAddressDeny=any" in text and "IPAddressAllow=192.0.2.1/32" in text
+    text = module.slice_content()
+    assert "IPAddressDeny=any" in text and "IPAddressAllow=" not in text
     assert "0.0.0.0/0" not in text and "127.0.0.11" not in text
 
 
@@ -228,6 +228,33 @@ print(json.dumps({'validated':True,'singleton_correct':True,'plaintext_environme
                             env=env, capture_output=True, timeout=30)
     assert result.returncode == 0, result.stderr.decode()
     assert json.loads(result.stdout)["singleton_correct"]
+
+
+def test_recorded_processors_keep_configured_intervals_no_overlap_and_failure_isolation():
+    from app.core_readonly_worker import RecordedHealthTasks
+    from threading import Event
+    entered, release = Event(), Event()
+    calls = []
+    def tower():
+        calls.append('tower')
+        if len(calls)==1:
+            entered.set()
+            assert release.wait(5)
+            raise ValueError('synthetic malformed observation')
+    def detector(): calls.append('detector')
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        tasks=RecordedHealthTasks(pool,tower=tower,detector=detector,tower_interval=15,detector_interval=30)
+        try:
+            tasks.tick(0); assert entered.wait(5)
+            first=tasks.pending
+            tasks.tick(15)
+            assert tasks.pending is first and calls==['tower']
+        finally: release.set()
+        assert first.result(5)=={'tower':'retry','detector':'complete'}
+        tasks.tick(15);assert tasks.pending.result(5)=={'tower':'complete'}
+        tasks.tick(29);assert tasks.pending is None
+        tasks.tick(30);assert tasks.pending.result(5)=={'tower':'complete','detector':'complete'}
+        assert calls==['tower','detector','tower','tower','detector']
 
 
 def test_uisp_stored_unit_bearing_evidence_uses_existing_hysteresis(postgres_db):
@@ -302,7 +329,7 @@ def test_boot_scope_failure_returns_to_offline_without_deleting_data(tmp_path, m
 
 def test_private_ip_rebinding_preserves_signed_management_scope_and_stops_before_change(tmp_path, monkeypatch):
     module = host_module(); calls = []; writes = {}
-    host = SimpleNamespace(etc=tmp_path, compose=lambda *a: calls.append(('compose', a)),
+    host = SimpleNamespace(etc=tmp_path/'etc',lib=tmp_path/'lib', compose=lambda *a: calls.append(('compose', a)),
                            event=lambda *a, **kw: calls.append(('event', a, kw)))
     value = scope(); old = {'db':'172.25.0.2','redis':'172.25.0.3'}
     current = {'db':'172.25.0.3','redis':'172.25.0.2'}
@@ -316,14 +343,37 @@ def test_private_ip_rebinding_preserves_signed_management_scope_and_stops_before
     state={'commit':'a'*40,'tree':'b'*40,'project':'fixture'}
     module.refresh_internal(host,Path('/synthetic/release'),state)
     assert calls[0][0]=='compose' and calls[0][1][-2:]==('stop','worker')
-    unit=writes['/etc/systemd/system/nwo-noc-core.slice']
-    permitted={line.split('=')[1] for line in unit.splitlines() if line.startswith('IPAddressAllow=')}
-    assert permitted=={'172.25.0.2/32','172.25.0.3/32','192.0.2.1/32','192.0.2.10/32','127.0.0.1/32'}
-    changed=json.loads(writes[str(tmp_path/'core-readonly/compose.json')])
+    permitted=module.scope_addresses(value,current)
+    assert permitted=={'172.25.0.2','172.25.0.3','192.0.2.1','192.0.2.10','127.0.0.1'}
+    changed=json.loads(writes[str(host.lib/'core-readonly/compose.json')])
     assert changed['services']['worker']['extra_hosts']==current
     assert not any('authorization' in path or 'credentials' in path for path in writes)
-    assert ('command',['systemctl','stop','nwo-noc-core.slice']) in calls
+    assert all(Path(path).is_relative_to(host.lib) for path in writes)
+    assert not any(c[0]=='command' for c in calls)
     assert calls[-1][2]['management_scope_changed'] is False
+
+
+@pytest.mark.parametrize('invalid',[None,'extra_allow','missing_deny'])
+def test_runtime_kernel_policy_is_exact_and_never_writes_protected_etc(monkeypatch,invalid):
+    module=host_module();calls=[]
+    def command(argv,**kw):
+        calls.append(argv)
+        if 'show' in argv:
+            allowed='127.0.0.1/32 192.0.2.1/32'
+            if invalid=='extra_allow':allowed+=' 192.0.2.2/32'
+            value=allowed if '--property=IPAddressAllow' in argv else ('' if invalid=='missing_deny' else '0.0.0.0/0 ::/0')
+            return SimpleNamespace(stdout=value.encode())
+        return SimpleNamespace(stdout=b'')
+    monkeypatch.setattr(module,'command',command)
+    monkeypatch.setattr(module,'write',lambda *_:pytest.fail('runtime policy must not write protected /etc'))
+    from policy import Reject
+    if invalid:
+        with pytest.raises(Reject):module.apply_kernel_scope({'127.0.0.1','192.0.2.1'})
+    else:module.apply_kernel_scope({'127.0.0.1','192.0.2.1'})
+    properties=[c for c in calls if 'set-property' in c]
+    assert properties[0][-2:]==['IPAddressAllow=','IPAddressDeny=any']
+    assert properties[1][-1]=='IPAddressAllow=127.0.0.1/32 192.0.2.1/32'
+    assert all('--runtime' in c and c[3]=='nwo-noc-core.slice' for c in properties)
 
 
 @pytest.mark.parametrize('bad', [None,'image','network','project','missing','stopped'])

@@ -22,6 +22,12 @@ with the worker stopped, then reapplies and probes the kernel policy before
 starting it. Signed management destinations and authorization bytes never change.
 Unknown service images, foreign networks or partial configuration changes fail
 closed to offline recovery.
+The hardened boot/backup services keep `/etc` read-only. Local, nonportable
+database/cache bindings live under private `/var/lib/nwo-noc/core-readonly`;
+credentials and signed scope remain immutable under `/etc/nwo-noc`. The fixed
+slice denies everything at boot. Verified allow entries are applied through
+PID1's supported runtime resource API and checked/probed before starting the
+worker. No new writable system directories or sandbox exceptions are granted.
 Approved certificate DNS names may be used with an explicit management IP: native
 sockets connect to that IP with verified SNI; UISP uses a signed static hosts
 binding. This requires no external DNS or certificate-verification bypass.
@@ -32,6 +38,9 @@ Docker DNS denial. systemd documentation warns that IP filters can silently have
 no effect without BPF support. Checking configuration text alone is insufficient.
 The actual worker PID must inherit the slice and enforced2CPU/768MiB limits.
 Existing benchmark quotas and all PostgreSQL durability settings are unchanged.
+Recorded tower-health and Down Detector processing retains their existing
+configured intervals in one bounded executor. A failure in one does not prevent
+the other from processing its durable observations.
 
 Planning is stopped during this profile. Public gateways, communications, AI,
 provisioning, billing writes, configuration changes and remediation are absent
@@ -216,3 +225,8 @@ systemd authoritative contract: systemd/systemd v255,
 `man/systemd.resource-control.xml` (IPAddressAllow/IPAddressDeny), reviewed blob
 42f265c9502b391ddffde0444cad2bba6c0f7d08. Docker Compose uses the documented
 `cgroup_parent`, service resource limits, read-only mounts and explicit networks.
+The v255 runtime property parser (`src/shared/bus-unit-util.c`, blob
+4ee9706847d93231d1dc3fefd56b26d7f1d9a8fe) verifies empty-list reset, `any`,
+and space-separated exact IP prefixes. `src/systemctl/systemctl-show.c`, blob
+963ba69ab6e339ee8e1df7d90d8857d2879daf14, verifies the prefix-list output format
+used by the fail-closed property comparison.
