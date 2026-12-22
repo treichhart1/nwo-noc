@@ -272,3 +272,21 @@ def test_enabled_configuration_refuses_capacity_below_registry(health):
         assert error.value.status_code==422
     with factory() as db:
         assert db.get(HealthServer,sid).reviewed_circuit_cap==1000
+
+
+@pytest.mark.parametrize('change',['current','stale_sample','future_sample','wrong_source','missing_binding','failed_source','stale_binding'])
+def test_bulk_uisp_observations_do_not_require_a_native_job_or_claim_reachability(health,change):
+    from app.models.entities import Device,TelemetrySample,Integration,IntegrationBinding
+    factory,ids,_=health;at=now();source='uisp:health-'+uuid4().hex[:12]
+    with factory.begin() as db:
+        device=db.get(Device,ids['device']);device.source=source;device.monitor_last_checked_at=None;device.monitor_status='unknown'
+        sample_at=at-timedelta(seconds=400) if change=='stale_sample' else at+timedelta(seconds=1) if change=='future_sample' else at-timedelta(seconds=20)
+        db.add(TelemetrySample(device_id=device.id,sampled_at=sample_at,raw_data={'rf_metrics_v1':{'rssi_dbm':-65},'uisp_observation_v1':{'source':'uisp:other' if change=='wrong_source' else source}}))
+        db.add(Integration(name=source,status='error' if change=='failed_source' else 'connected',last_sync_at=at,last_success_at=at))
+        if change!='missing_binding':db.add(IntegrationBinding(integration=source,kind='device',external_id=device.external_id,device_id=device.id,observed_at=at-timedelta(seconds=400) if change=='stale_binding' else sample_at,received_at=at,values={},digest='a'*64))
+        db.flush()
+        row=next(r for r in service.fleet(db,at=at) if r['service_id']==ids['service'])
+        assert row['health']['state']==('telemetry_observed' if change=='current' else 'unknown')
+        assert row['device_status']=='unavailable'
+        assert row['health']['state'] not in {'observed_up','healthy'}
+        assert service.summary(db,at=at)['counts_reconciled']

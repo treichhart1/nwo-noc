@@ -2162,6 +2162,88 @@
           "installed_archive_qualification": false
         }
       ]
+    },
+    {
+      "id": "D023",
+      "module": "Integration readiness",
+      "feature": "Enrolled fleets and independent sources omitted",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Corrected configuration presence for native registry and independent UISP sources; unclassified activity is not live certification.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Complete final exact-source acceptance without bypassing retained production blockers"
+      ],
+      "acceptance_criteria": [
+        "Actual canonical data, stale/error/authorization paths, no fabricated values or duplicated engines"
+      ],
+      "verification_evidence": [
+        {
+          "kind": "local_postgresql",
+          "passed": 77,
+          "scope": "Combined current health/source/RF/readiness tests; GUI validation is separate"
+        }
+      ]
+    },
+    {
+      "id": "D024",
+      "module": "UISP RF freshness",
+      "feature": "Cached radio evidence stamped with collection time",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Source lastSeen now required in collection; missing, malformed, stale and future evidence is skipped, original time retained and replay pacing enforced.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Complete final exact-source acceptance without bypassing retained production blockers"
+      ],
+      "acceptance_criteria": [
+        "Actual canonical data, stale/error/authorization paths, no fabricated values or duplicated engines"
+      ],
+      "verification_evidence": [
+        {
+          "kind": "local_postgresql",
+          "passed": 77,
+          "scope": "Combined current health/source/RF/readiness tests; GUI validation is separate"
+        }
+      ]
+    },
+    {
+      "id": "D025",
+      "module": "Customer Health integration",
+      "feature": "UISP bulk observations absent without per-device scheduler jobs",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Timestamp-preserving UISP records, current source and canonical binding now supply telemetry_observed; no healthy reachability inferred.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Complete final exact-source acceptance without bypassing retained production blockers"
+      ],
+      "acceptance_criteria": [
+        "Actual canonical data, stale/error/authorization paths, no fabricated values or duplicated engines"
+      ],
+      "verification_evidence": [
+        {
+          "kind": "local_postgresql",
+          "passed": 77,
+          "scope": "Combined current health/source/RF/readiness tests; GUI validation is separate"
+        }
+      ]
+    },
+    {
+      "id": "D026",
+      "module": "Customer Health GUI",
+      "feature": "Retained radio and latency history absent from profiles",
+      "implementation_status": "IMPLEMENTED_VALIDATION_IN_PROGRESS",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Existing authorized ten-point network history is now rendered with units and unavailable states; actual browser acceptance pending.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Complete final exact-source acceptance without bypassing retained production blockers"
+      ],
+      "acceptance_criteria": [
+        "Actual canonical data, stale/error/authorization paths, no fabricated values or duplicated engines"
+      ],
+      "verification_evidence": []
     }
   ]
 }

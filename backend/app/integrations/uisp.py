@@ -42,6 +42,7 @@ def fetch_snapshot(client):
 
 
 def sync_uisp(db,*,transport=None,now=None,progress=None,evaluate_alerts=False,connection=None,authorization_check=None):
+    frozen_clock=now is not None
     now=now or datetime.now(timezone.utc)
     if settings.offline_mode or not settings.integrations_admin_approved:
         raise IntegrationFailure('disabled')
@@ -70,6 +71,7 @@ def sync_uisp(db,*,transport=None,now=None,progress=None,evaluate_alerts=False,c
         state.last_attempt_at=now
         with ReadClient(policy,headers={'x-auth-token':secret(token)},transport=transport,authorization_check=authorization_check) as client:
             snapshot=fetch_snapshot(client)
+        received_at=now if frozen_clock else datetime.now(timezone.utc)
         if authorization_check is not None:authorization_check()
         payload=snapshot['devices']
         if any(snapshot.get(key) for key in ('devices','sites','links','sectors')):
@@ -86,6 +88,7 @@ def sync_uisp(db,*,transport=None,now=None,progress=None,evaluate_alerts=False,c
                 with db.begin_nested():
                     rf_result = stage_uisp_rf_batch(
                         db, payload,
+                        sampled_at=received_at, require_observed_at=True,
                         min_interval_seconds=settings.rf_collection_min_interval_seconds,
                         max_devices=settings.rf_collection_max_devices,
                         **({'source':source} if source!='uisp' else {}),

@@ -64,6 +64,11 @@ Baseline: `ef49e82661110977f2ea27b99d1d8d98895c5a1f`. Production: **NO-GO**.
 
 | D022 | GUI correctness / Empty tower inventory displays 100 percent | CORRECTED_BROWSER_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Unmeasured or recorded active/total; no live-health inference, legacy API preserved |
 
+| D023 | Integration readiness / Enrolled fleets and independent sources omitted | CORRECTED_POSTGRESQL_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Corrected configuration presence for native registry and independent UISP sources; unclassified activity is not live certification. |
+| D024 | UISP RF freshness / Cached radio evidence stamped with collection time | CORRECTED_POSTGRESQL_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Source lastSeen now required in collection; missing, malformed, stale and future evidence is skipped, original time retained and replay pacing enforced. |
+| D025 | Customer Health integration / UISP bulk observations absent without per-device scheduler jobs | CORRECTED_POSTGRESQL_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Timestamp-preserving UISP records, current source and canonical binding now supply telemetry_observed; no healthy reachability inferred. |
+| D026 | Customer Health GUI / Retained radio and latency history absent from profiles | IMPLEMENTED_VALIDATION_IN_PROGRESS | FINAL_SOURCE_QUALIFICATION_REQUIRED | Existing authorized ten-point network history is now rendered with units and unavailable states; actual browser acceptance pending. |
+
 Full dependencies, acceptance criteria and evidence provenance: COMPLETION.json. Static inventory:574API declarations and1,228controls across69TS/TSX sources (550buttons/60forms/51anchors). This is source inspection, not every-button/runtime/authorization certification.
 
 Source does not prove native vendor compatibility. Live access, licensing and owner authorization remain separate. Baseline final13/13CI each and actual installed pilot do not certify full production. Four retained NOC141B diagnostic rounds above15seconds remain unresolved.

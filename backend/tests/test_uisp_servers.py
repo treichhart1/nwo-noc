@@ -209,3 +209,67 @@ def test_private_api_roles_and_validation_never_echo_credentials(postgres_db,con
             assert client.post(endpoint+'/east/sync').status_code==403
     finally:
         app.dependency_overrides.pop(get_db,None);app.dependency_overrides.pop(current_user,None)
+
+
+def test_replayed_vendor_observation_does_not_create_fresh_rf_history(postgres_db,configured):
+    db=postgres_db;user=actor(db);enroll(db,'east',user)
+    data=payload('east');observed=NOW-timedelta(seconds=100)
+    data['devices'][0]['overview']['lastSeen']=observed.isoformat()
+    http,_=transport('east',data)
+    first=service.sync_server(db,'east',transport=http,now=NOW)
+    assert first['rf_collection']['staged']==1
+    sample=db.scalar(select(TelemetrySample));assert sample.sampled_at==observed
+    for seconds in [301,602,1000]:
+        result=service.sync_server(db,'east',transport=http,now=NOW+timedelta(seconds=seconds))
+        assert result['rf_collection']['staged']==0 and result['rf_collection']['skipped']==1
+    assert db.scalar(select(func.count()).select_from(TelemetrySample))==1
+    assert db.scalar(select(TelemetrySample)).sampled_at==observed
+    # A new, current vendor observation is independently accepted.
+    data['devices'][0]['overview']['lastSeen']=(NOW+timedelta(seconds=1400)).isoformat()
+    http,_=transport('east',data)
+    result=service.sync_server(db,'east',transport=http,now=NOW+timedelta(seconds=1400))
+    assert result['rf_collection']['staged']==1
+    assert db.scalar(select(func.count()).select_from(TelemetrySample))==2
+
+
+def test_live_clock_uses_receipt_after_response_not_poll_start(postgres_db,configured):
+    db=postgres_db;user=actor(db);enroll(db,'east',user);observations=[]
+    def respond(req):
+        resource=req.url.path.rsplit('/',1)[-1];data=payload('east')
+        stamp=datetime.now(timezone.utc);data['devices'][0]['overview']['lastSeen']=stamp.isoformat()
+        if resource=='devices':observations.append(stamp)
+        return httpx.Response(200,json=data[resource])
+    result=service.sync_sources(db,transports={'east':httpx.MockTransport(respond)})
+    assert result['ok'] and result['sources'][0]['rf_collection']['staged']==1
+    sample=db.scalar(select(TelemetrySample));assert sample.sampled_at==observations[0]
+    assert datetime.fromisoformat(sample.raw_data['uisp_observation_v1']['received_at'])>=sample.sampled_at
+
+
+def test_collected_bulk_radio_evidence_reaches_canonical_customer_health(postgres_db,configured):
+    from app.customers.models import CustomerAccount,CustomerService
+    from app.customer_health.service import fleet,summary
+    db=postgres_db;user=actor(db);enroll(db,'east',user)
+    http,_=transport('east',payload('east'))
+    assert service.sync_server(db,'east',transport=http,now=NOW)['rf_collection']['staged']==1
+    radio=db.scalar(select(Device).where(Device.source=='uisp:east'))
+    account=CustomerAccount(external_id='synthetic-uisp-health',name='Synthetic mapped customer',source_updated_at=NOW,last_synced_at=NOW);db.add(account);db.flush()
+    customer_service=CustomerService(customer_id=account.id,external_id='synthetic-uisp-health-service',status='active',service_type='wireless',mapping_state='verified',site_id=radio.wisp_site_id,device_id=radio.id,source_updated_at=NOW,last_synced_at=NOW);db.add(customer_service);db.flush()
+    result=next(r for r in fleet(db,at=NOW) if r['service_id']==customer_service.id)
+    assert result['health']['state']=='telemetry_observed'
+    assert result['device_status']=='unavailable'  # No TCP check or service guarantee invented.
+    assert result['health']['observed_at']==NOW.isoformat()
+    assert summary(db,at=NOW)['counts_reconciled']
+    for n in range(1,7):
+        at=NOW+timedelta(seconds=301*n);data=payload('east')
+        data['devices'][0]['overview']['lastSeen']=at.isoformat()
+        if n<=3:data['devices'][0]['radio']={'rssi_dbm':-88,'snr_db':12}
+        http,_=transport('east',data)
+        assert service.sync_server(db,'east',transport=http,now=at)['rf_collection']['staged']==1
+        row=next(r for r in fleet(db,at=at) if r['service_id']==customer_service.id)
+        if n==3:assert row['health']['state']=='degraded'
+        if n==6:assert row['health']['state']=='telemetry_observed'
+        assert summary(db,at=at)['counts_reconciled']
+    # Retained raw metrics stay present after loss of current source availability.
+    source=db.scalar(select(Integration).where(Integration.name=='uisp:east'));source.status='error';db.flush()
+    assert next(r for r in fleet(db,at=at) if r['service_id']==customer_service.id)['health']['state']=='unknown'
+    assert db.scalar(select(func.count()).select_from(TelemetrySample))==7

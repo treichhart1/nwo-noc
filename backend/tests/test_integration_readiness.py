@@ -98,3 +98,30 @@ def test_microwave_inventory_matches_mapping_fields():
         + ['link.'+k for k in set(LinkMetrics.model_fields)|{'ethernet_status','firmware_version','hardware_id'}])
     assert rows['racom']['supported_metrics']==expected
     assert rows['aviat']['supported_metrics']==expected
+
+
+def test_fleet_configuration_is_reported_without_opening_private_registry(monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings,'mikrotik_native_config_file','')
+    monkeypatch.setattr(settings,'mikrotik_native_registry_file','/private-do-not-open/registry.json')
+    db=Mock();db.scalars.return_value=[];db.scalar.return_value=None
+    db.execute.side_effect=[[],[],[],Mock(first=lambda:None)]
+    row=next(r for r in readiness(db)['integrations'] if r['id']=='mikrotik-native')
+    assert row['configuration_status']=='declared_unverified'
+    assert row['last_verified_connection'] is None and row['live_acceptance']=='NOT TESTED'
+
+
+def test_independent_uisp_sources_count_as_configured_without_live_certification(postgres_db,monkeypatch):
+    from datetime import datetime,timezone
+    from app.core.config import settings
+    from app.models.entities import User,UISPServer,Integration
+    db=postgres_db;at=datetime.now(timezone.utc)
+    monkeypatch.setattr(settings,'uisp_base_url','')
+    actor=User(username='readiness-source-test',email='synthetic-ready@example.invalid',password_hash='synthetic-only',role='admin');db.add(actor);db.flush()
+    db.add(UISPServer(id='ready-source',name='Private label not returned',origin='https://private-origin.example.invalid',enabled=False,interval_seconds=300,max_items=1000,site_mappings={},revision=1,updated_by=actor.id))
+    db.add(Integration(name='uisp:ready-source',last_success_at=at,status='connected'));db.commit()
+    result=readiness(db);row=next(r for r in result['integrations'] if r['id']=='uisp')
+    assert row['configuration_status']=='declared_unverified' and row['configured_source_count']==1
+    assert row['recorded_activity_at']==at and row['last_verified_connection'] is None
+    assert row['live_acceptance']=='NOT TESTED' and not row['activation_authorized_by_this_view']
+    assert 'private-origin' not in json.dumps(result,default=str) and 'Private label' not in json.dumps(result,default=str)

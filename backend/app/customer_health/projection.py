@@ -2,7 +2,7 @@
 from datetime import timedelta
 from sqlalchemy import select, func, and_, or_, case, literal, text
 from app.core.config import settings
-from app.models.entities import Device, Site, Sector, MonitoringAlert, MonitoringJob
+from app.models.entities import Device, Site, Sector, MonitoringAlert, MonitoringJob, TelemetrySample, Integration, IntegrationBinding
 from app.customers.models import CustomerService as S, CustomerAccount as A, IncidentCustomer
 from app.customers.evidence import confirmed_impact
 from app.customer_support.models import Ticket
@@ -34,7 +34,21 @@ def statement(at,site_id=None,device_id=None):
     cutoff=at-timedelta(seconds=settings.customer_support_source_max_age_seconds)
     current=and_(S.mapping_state=='verified',S.last_synced_at>=cutoff,S.last_synced_at<=at,A.last_synced_at>=cutoff,A.last_synced_at<=at)
     associated=and_(Device.id.is_not(None),Device.wisp_site_id==S.site_id)
-    polls=select(MonitoringJob.device_id.label('device_id'),func.max(MonitoringJob.last_valid_sample_at).label('observed_at')).where(MonitoringJob.enabled.is_(True),MonitoringJob.last_error.is_(None),MonitoringJob.last_success_at>=at-timedelta(seconds=300),MonitoringJob.last_success_at<=at,MonitoringJob.last_valid_sample_at>=at-timedelta(seconds=300),MonitoringJob.last_valid_sample_at<=at).group_by(MonitoringJob.device_id).subquery()
+    durable_polls=select(MonitoringJob.device_id.label('device_id'),func.max(MonitoringJob.last_valid_sample_at).label('observed_at')).where(MonitoringJob.enabled.is_(True),MonitoringJob.last_error.is_(None),MonitoringJob.last_success_at>=at-timedelta(seconds=300),MonitoringJob.last_success_at<=at,MonitoringJob.last_valid_sample_at>=at-timedelta(seconds=300),MonitoringJob.last_valid_sample_at<=at).group_by(MonitoringJob.device_id)
+    # UISP bulk observations do not create native per-device scheduler jobs.
+    # Only the timestamp-preserving collector, current source and canonical
+    # binding can supply this additional evidence. It establishes retained
+    # telemetry, never healthy reachability or end-to-end service availability.
+    uisp_polls=select(TelemetrySample.device_id.label('device_id'),func.max(TelemetrySample.sampled_at).label('observed_at')).join(Device,Device.id==TelemetrySample.device_id).join(IntegrationBinding,and_(IntegrationBinding.device_id==Device.id,IntegrationBinding.kind=='device',IntegrationBinding.integration==Device.source,IntegrationBinding.external_id==Device.external_id)).join(Integration,Integration.name==Device.source).where(
+        Device.enabled.is_(True),or_(Device.source=='uisp',Device.source.like('uisp:%')),
+        Integration.status.in_(['connected','degraded']),Integration.last_sync_at>=at-timedelta(seconds=300),Integration.last_sync_at<=at,
+        IntegrationBinding.received_at>=at-timedelta(seconds=300),IntegrationBinding.received_at<=at,
+        IntegrationBinding.observed_at>=at-timedelta(seconds=300),IntegrationBinding.observed_at<=at,
+        TelemetrySample.sampled_at>=at-timedelta(seconds=300),TelemetrySample.sampled_at<=at,
+        TelemetrySample.raw_data['uisp_observation_v1']['source'].as_string()==Device.source,
+    ).group_by(TelemetrySample.device_id)
+    observations=durable_polls.union_all(uisp_polls).subquery()
+    polls=select(observations.c.device_id,func.max(observations.c.observed_at).label('observed_at')).group_by(observations.c.device_id).subquery()
     device_current=and_(associated,Device.monitor_last_checked_at>=at-timedelta(seconds=300),Device.monitor_last_checked_at<=at)
     alert_base=select(MonitoringAlert.id).where(MonitoringAlert.device_id==Device.id,MonitoringAlert.state=='active',MonitoringAlert.category.in_(['rf','hardware','ethernet']),MonitoringAlert.updated_at>=at-timedelta(seconds=300),MonitoringAlert.updated_at<=at)
     active=alert_base.correlate(Device).exists()

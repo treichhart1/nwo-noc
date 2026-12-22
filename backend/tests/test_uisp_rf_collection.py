@@ -71,3 +71,23 @@ def test_limits_are_enforced_before_database_access():
     with pytest.raises(ValueError, match="timezone-aware"):
         stage_uisp_rf_batch(db, [], sampled_at=datetime(2026, 11, 12))
     db.scalar.assert_not_called()
+
+
+@pytest.mark.parametrize('value',[None,'invalid','2026-11-12T00:00:00',True,
+    '2026-11-11T23:44:59Z','2026-11-12T00:00:01Z',float('nan'),float('inf')])
+def test_native_timestamp_rejection_never_refreshes_cached_rf(value):
+    db=Mock();raw=_payload();raw[0]['overview']={'lastSeen':value}
+    result=stage_uisp_rf_batch(db,raw,sampled_at=NOW,require_observed_at=True)
+    assert result=={'received':1,'staged':0,'skipped':1}
+    db.scalar.assert_not_called();db.add.assert_not_called()
+
+
+def test_source_observation_time_is_preserved_instead_of_receipt_time():
+    from datetime import timedelta
+    observed=NOW-timedelta(seconds=90);raw=_payload();raw[0]['overview']={'lastSeen':observed.isoformat()}
+    db=Mock();db.scalar.side_effect=[_device(),None]
+    result=stage_uisp_rf_batch(db,raw,sampled_at=NOW,require_observed_at=True)
+    assert result['staged']==1
+    sample=db.add.call_args.args[0]
+    assert sample.sampled_at==observed and sample.raw_data['rf_metrics_v1']=={'rssi_dbm':-62.0}
+    assert sample.raw_data['uisp_observation_v1']=={'source':'uisp','observed_at':observed.isoformat(),'received_at':NOW.isoformat()}

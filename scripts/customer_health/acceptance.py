@@ -81,9 +81,9 @@ def main():
             service_ids=[];shared_incident_id=None
             for i in range(64):
                 site=sites[i%4]
-                device=Device(source='synthetic',external_id='health-radio-'+str(i),name='Synthetic subscriber radio '+str(i),ip_address='192.0.2.'+str(i+1),wisp_site_id=site.id,monitor_status='up',monitor_last_checked_at=at);db.add(device)
+                device=Device(source='synthetic',external_id='health-radio-'+str(i),name='Synthetic subscriber radio '+str(i),ip_address='192.0.2.'+str(i+1),wisp_site_id=site.id,monitor_status='up',monitor_last_checked_at=at,parent_device_id=sectors[i%4].device_id);db.add(device)
                 customer=CustomerAccount(external_id='SYN-HEALTH-'+str(i),name='Synthetic customer',email='synthetic'+str(i)+'@example.invalid',source_updated_at=at,last_synced_at=at);db.add(customer);db.flush()
-                service=CustomerService(external_id='SYN-SERVICE-'+str(i),customer_id=customer.id,status='active',service_type='wireless',plan='Synthetic 100 / 20',mapping_state='verified',site_id=site.id,device_id=sectors[i%4].device_id,sector_id=sectors[i%4].id,source_updated_at=at,last_synced_at=at);db.add(service);db.flush();service_ids.append(service.id)
+                service=CustomerService(external_id='SYN-SERVICE-'+str(i),customer_id=customer.id,status='active',service_type='wireless',plan='Synthetic 100 / 20',mapping_state='verified',site_id=site.id,device_id=device.id,sector_id=sectors[i%4].id,source_updated_at=at,last_synced_at=at);db.add(service);db.flush();service_ids.append(service.id)
                 db.add(TelemetrySample(device_id=device.id,sampled_at=at,latency_ms=12,packet_loss_percent=0,signal_dbm=-58,raw_data={}))
                 circuit='circuit-'+str(i+1);digest=inventory([{'circuit_id':circuit,'device_id':'device-'+str(i+1)}],1000)[circuit]
                 db.add(HealthBinding(server_id=shaper.id,circuit_id=circuit,service_id=service.id,approved_by=admin.id,inventory_digest=digest))

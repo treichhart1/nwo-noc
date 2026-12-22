@@ -26,7 +26,7 @@ class SimulatedUISPResponse:
         return [
             {
                 "identification": {"id": "rf-e2e-ci-radio", "name": "RF end-to-end CI"},
-                "overview": {"status": "active", "rssi_dbm": -66, "snr_db": 27,
+                "overview": {"status": "active", "lastSeen": datetime.now(timezone.utc).isoformat(), "rssi_dbm": -66, "snr_db": 27,
                              "ccq_percent": 94, "signal": -99},
                 "enabled": True,
             },

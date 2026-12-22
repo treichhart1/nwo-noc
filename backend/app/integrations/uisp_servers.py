@@ -193,6 +193,7 @@ def sync_server(db,id,*,transport=None,now=None):
 
 
 def sync_sources(db,*,now=None,transports=None,respect_intervals=False):
+    observation_clock=now
     now=now or datetime.now(timezone.utc);results=[]
     if settings.offline_mode or not settings.integrations_admin_approved:raise IntegrationFailure('disabled')
     sources=['uisp'] if settings.uisp_enabled else []
@@ -208,7 +209,7 @@ def sync_sources(db,*,now=None,transports=None,respect_intervals=False):
             if last and last>now-timedelta(seconds=interval):continue
         try:
             transport=(transports or {}).get(id)
-            result=sync_uisp(db,transport=transport,now=now) if id=='uisp' else sync_server(db,id,transport=transport,now=now)
+            result=sync_uisp(db,transport=transport,now=observation_clock) if id=='uisp' else sync_server(db,id,transport=transport,now=observation_clock)
             results.append({'source':source,**result})
         except Exception as exc:
             code=exc.code if isinstance(exc,IntegrationFailure) else 'sync_failed'
