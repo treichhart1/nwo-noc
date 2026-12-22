@@ -317,3 +317,11 @@ profile's acceptance. Do not treat a working offline dashboard as profile PASS.
 
 These corrections require fresh exact-source end-to-end acceptance. Historical
 failed artifacts and measurements remain valid failures, never converted to PASS.
+
+Push1128 additionally retained an enrollment CLI output failure after88 successful
+installation checks: JSONDecodeError Extra data while reading its preview. The
+mandatory installation verification printed a separate report on stdout before
+the import result. Verification diagnostics now go to stderr; stdout contains one
+JSON result. Verification failures still prevent the import, and no acceptance
+condition is loosened. Both equipment and customer import paths have regression
+coverage for successful output separation and rejection without database work.

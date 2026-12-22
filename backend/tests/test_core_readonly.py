@@ -450,3 +450,40 @@ def test_kernel_canary_initialization_failure_also_cleans_up(monkeypatch,stage):
     monkeypatch.setattr(module,'command',command)
     with pytest.raises(RuntimeError):module.enforce_probe('sha256:fixture','nwo-noc-core.slice','internal','172.25.0.2')
     assert calls[-1][1:3]==['rm','-f']
+
+
+@pytest.mark.parametrize('action',['import-devices','import-customers'])
+@pytest.mark.parametrize('healthy',[True,False])
+def test_inventory_cli_single_json_preserves_verification_and_rejection(monkeypatch,capsys,action,healthy):
+    import sys
+    from contextlib import nullcontext
+    root=Path(__file__).resolve().parents[2]
+    monkeypatch.syspath_prepend(str(root/'scripts/host'))
+    import manager
+    from policy import Reject
+    module=host_module();calls=[]
+    def verify():
+        print(json.dumps({'checks':{'synthetic_verification':healthy}},indent=2))
+        calls.append('verify')
+        return 0 if healthy else 1
+    def compose(*args,**kwargs):
+        calls.append(('compose',args,kwargs))
+        return SimpleNamespace(stdout=b'{"status":"preview"}\n')
+    host=SimpleNamespace(opt=Path('/synthetic'),environment=lambda:None,state=lambda:{'commit':'fixture'},verify=verify,compose=compose)
+    monkeypatch.setattr(manager,'Host',lambda *_:host)
+    monkeypatch.setattr(manager,'operation_lock',lambda *_:nullcontext())
+    monkeypatch.setattr(module,'source_state',lambda state,*_:state)
+    monkeypatch.setattr(module,'private_file',lambda *a,**k:b'{}')
+    monkeypatch.setattr(sys,'argv',['core_monitoring.py',action,'--snapshot-file','/synthetic/input.json','--administrator','admin'])
+    if healthy:
+        module.main()
+        output=capsys.readouterr()
+        assert json.loads(output.out)=={'status':'preview'}
+        assert json.loads(output.err)=={'checks':{'synthetic_verification':True}}
+        assert calls[0]=='verify' and len(calls)==2
+        assert calls[1][2]['data']==b'{}'
+    else:
+        with pytest.raises(Reject):module.main()
+        output=capsys.readouterr()
+        assert not output.out and json.loads(output.err)=={'checks':{'synthetic_verification':False}}
+        assert calls==['verify']
