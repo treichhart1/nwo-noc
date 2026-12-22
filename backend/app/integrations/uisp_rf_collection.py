@@ -22,12 +22,15 @@ def stage_uisp_rf_batch(
     min_interval_seconds: int = 300,
     max_devices: int = 1000,
     evaluate_alerts: bool = False,
+    source: str = 'uisp',
 ) -> dict[str, int]:
     """Stage RF telemetry from a previously fetched UISP device list.
 
     Does not commit. A device must already exist in inventory. At most one
     sample per device is staged per batch; recent persisted samples are skipped.
     """
+    from app.integrations.imports import uisp_source
+    source=uisp_source(source)
     if not 60 <= min_interval_seconds <= 86400:
         raise ValueError("min_interval_seconds must be between 60 and 86400")
     if not 1 <= max_devices <= 10000:
@@ -61,7 +64,7 @@ def stage_uisp_rf_batch(
             counts["skipped"] += 1
             continue
         device = db.scalar(select(Device).where(
-            Device.source == "uisp", Device.external_id == external_id,
+            Device.source == source, Device.external_id == external_id,
         ))
         if device is None or not device.enabled:
             counts["skipped"] += 1

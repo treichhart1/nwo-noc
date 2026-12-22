@@ -21,10 +21,13 @@
   },
   "source_hashes": {
     "backend/app/services/monitoring.py": "8c7297a4b233ea886dbb709718d6f3a34afefc483c5c3a2eaf54d97ea8a63679",
-    "backend/app/api/routes.py": "e2863ba3dcbe1c88ac357e8dfa19e5c3a7d38d0d8d51fcfa5869f010a2e7dd75",
-    "frontend/src/main.tsx": "b6440dbd9c389bac523afaabd35d3a1ecd4e53302875e5d92c4ef40f9b99b6e3",
+    "backend/app/api/routes.py": "7bd3948bae1633598998bd24dbb83a50a9be1c7923bc5b26442bf4994146a951",
+    "frontend/src/main.tsx": "c2bd54e7e58a7008d89ec88f8d9f7ab32c7a894a2b58584cf14bb081476d0c78",
     "frontend/src/lib/api.ts": "e61cdbbec06c4cffe7962137080688cd4b0f6b9039394251178e7197371ed08b",
-    "frontend/tests/production-controls.spec.ts": "a5513f2fa409d82e05647062481125764d9538f0ee956a231d767c35465af20e"
+    "frontend/tests/production-controls.spec.ts": "5221c4ec723ad070e642a77449103c1c25215febbfb1da8554eed2f9f95221bf",
+    "backend/app/integrations/uisp_servers.py": "d387a8f4c9f34741caa342d3a7f20bf95cfe80731010183282eab20501033176",
+    "backend/alembic/versions/0044_uisp_servers.py": "f60d0f64fc5aab17977e0fded7ef4dcc38cb6fe2018059c88b72373b88ae4e4d",
+    "frontend/src/UISPServers.tsx": "c93422286278ef67777ffd4d24d367635e8d84ad3ec4543e31801c8c0527844b"
   },
   "unexecuted": [
     "Final exact-source13-job push/PR",
@@ -38,5 +41,36 @@
     "warnings": 3,
     "seconds": 52.66,
     "scope": "Local SQLite-capable/full collection; dedicated PostgreSQL45PASS run separately"
+  },
+  "multi_uisp": {
+    "postgresql_existing_and_new_group": {
+      "passed": 39,
+      "warnings": 1
+    },
+    "api_and_package_group": {
+      "passed": 34,
+      "warnings": 2
+    },
+    "actual_browser": {
+      "passed": 2,
+      "seconds": 11.8,
+      "dark_light": true,
+      "widths": [
+        1920,
+        390
+      ],
+      "unintended_document_horizontal_overflow": false,
+      "uncaught_errors": 0,
+      "synthetic_only": true,
+      "actual_postgresql_schema": "0044_uisp_servers",
+      "installed_archive_qualification": false
+    },
+    "frontend_production_build": "PASS",
+    "historical_failures_preserved": [
+      "Isolated concurrency fixture initially omitted RFCollectionRun table; corrected fixture39PASS",
+      "Browser exact select label timeout; explicit accessible select labels corrected,2PASS",
+      "Precommit manifest check read HEAD43 rather than dirty worktree44; recheck after commit",
+      "Wrong-root pytest invocation failed import app; corrected backend invocation34PASS"
+    ]
   }
 }

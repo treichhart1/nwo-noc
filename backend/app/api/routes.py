@@ -304,10 +304,13 @@ def trigger_sync(request: Request, db: Session = Depends(get_db), user: User = D
     if settings.offline_mode:
         raise HTTPException(status_code=403, detail="External integrations disabled in offline mode")
     try:
-        result=sync_uisp(db)
+        if settings.uisp_servers_enabled:
+            from app.integrations.uisp_servers import sync_sources
+            result=sync_sources(db)
+        else:result=sync_uisp(db)
         # Attach synced devices to existing WISP site records by exact site name.
         sites={s.name:s.id for s in db.scalars(select(Site))}
-        for d in db.scalars(select(Device).where(Device.site_name.is_not(None))):
+        for d in db.scalars(select(Device).where(Device.source=='uisp',Device.site_name.is_not(None))):
             if d.site_name in sites and not d.wisp_site_id: d.wisp_site_id=sites[d.site_name]
         audit(db,user,request,"uisp.sync","integration","uisp",result); db.commit(); return result
     except Exception as exc:

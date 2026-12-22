@@ -49,3 +49,43 @@ test('device actions explain rejected checks and validation without false outage
     await patch({monitor_host:original.monitor_host,monitor_port:original.monitor_port})
   }
 })
+
+test('independent UISP forms retain source identity and write-only encrypted credentials without host activation',async({page})=>{
+  const state=process.env.NOC_ACCEPTANCE_STATE!
+  const env=Object.fromEntries(fs.readFileSync(path.join(state,'acceptance.env'),'utf8').trim().split('\n').map(l=>{const at=l.indexOf('=');return[l.slice(0,at),l.slice(at+1)]}))
+  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.name))
+  await page.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:18090'?r.continue():r.abort())
+  await page.goto('/?workspace=settings');await page.getByLabel('Username',{exact:true}).fill('acceptance');await page.getByLabel('Password',{exact:true}).fill(env.ADMIN_PASSWORD);await page.getByRole('button',{name:'Sign in',exact:true}).click()
+  const panel=page.getByRole('region',{name:'Independent UISP servers',exact:true})
+  await expect(panel).toBeVisible();await panel.locator('summary').click()
+  const tokens=['synthetic-gui142-east-canary','synthetic-gui142-west-canary']
+  for(const [index,id] of ['gui142-east','gui142-west'].entries()){
+    await panel.getByLabel('Selected UISP server',{exact:true}).selectOption('')
+    await panel.getByLabel('Stable UISP server ID',{exact:true}).fill(id)
+    await panel.getByLabel('UISP server label',{exact:true}).fill('Synthetic '+id)
+    await panel.getByLabel('Approved UISP HTTPS origin',{exact:true}).fill(`https://${id}.example.invalid`)
+    await panel.getByLabel('Request this source enabled after separate authorization',{exact:true}).check()
+    await panel.getByRole('button',{name:'Save UISP source configuration',exact:true}).click()
+    await expect(panel.getByLabel('Selected UISP server',{exact:true})).toHaveValue(id)
+    await panel.getByLabel('Write-only UISP read-only token',{exact:true}).fill(tokens[index])
+    await panel.getByRole('button',{name:'Store encrypted UISP token',exact:true}).click()
+    await expect(panel.getByText('Encrypted UISP token stored; prior source authorization revoked.',{exact:true})).toBeVisible()
+    await expect(panel.getByLabel('Write-only UISP read-only token',{exact:true})).toHaveValue('')
+    await expect(panel.getByRole('button',{name:'Authorize exact UISP source',exact:true})).toBeDisabled()
+    await expect(panel.getByRole('button',{name:'Collect approved UISP source',exact:true})).toBeDisabled()
+  }
+  const token=await page.evaluate(()=>localStorage.getItem('nwo_token'))
+  const r=await page.request.get('/api/integrations/uisp/servers',{headers:{Authorization:`Bearer ${token}`}});expect(r.ok()).toBe(true)
+  const data=await r.json();for(const secret of tokens)expect(JSON.stringify(data)).not.toContain(secret)
+  for(const id of ['gui142-east','gui142-west']){const row=data.find((v:any)=>v.id===id);expect(row.source).toBe('uisp:'+id);expect(row.credential_configured).toBe(true);expect(row.authorized).toBe(false);expect(row.host_enabled).toBe(false)}
+  const output=process.env.NOC142_GUI_OUTPUT;if(output)fs.mkdirSync(output,{recursive:true,mode:0o700})
+  for(const theme of ['dark','light']){
+    const toggle=page.getByRole('button',{name:theme==='dark'?'Switch to dark theme':'Switch to light theme',exact:true});if(await toggle.count())await toggle.click()
+    for(const width of [1920,390]){await page.setViewportSize({width,height:width===390?844:1080});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);if(output)await page.screenshot({path:path.join(output,`uisp-${theme}-${width}.png`),fullPage:true})}
+  }
+  await panel.getByLabel('Selected UISP server',{exact:true}).selectOption('gui142-east')
+  await panel.getByRole('button',{name:'Disable and revoke UISP source',exact:true}).click()
+  await expect(panel.getByText('UISP source disabled and authorization revoked; history and encrypted credentials retained.',{exact:true})).toBeVisible()
+  expect(errors).toEqual([])
+  if(output)fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({actual_application:true,synthetic_only:true,encrypted_write_only_configuration:true,host_activation_disabled:true,source_identity_preserved:true,themes:['dark','light'],widths:[1920,390],uncaught_errors:errors},null,2))
+})

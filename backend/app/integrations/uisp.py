@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
+from datetime import timedelta
 import logging
+from dataclasses import dataclass, field
 from sqlalchemy import select, text
 from app.core.config import settings
 from app.models.entities import Integration, RFCollectionRun, AuditLog
@@ -7,14 +9,25 @@ from app.integrations.uisp_rf_collection import stage_uisp_rf_batch
 from app.services.rf_collection_reliability import prune_rf_collection_history
 from app.integrations.read_only import ReadClient,ReadPolicy,UISP_PATHS,IntegrationFailure,secret
 from app.integrations.normalization import parse_dt
-from app.integrations.imports import import_inventory
+from app.integrations.imports import import_inventory, uisp_source
 log=logging.getLogger(__name__)
 
 
-def get_integration(db):
-    state=db.scalar(select(Integration).where(Integration.name=='uisp'))
+@dataclass(frozen=True)
+class UISPConnection:
+    source: str
+    base_url: str
+    token: object = field(repr=False)
+    site_mappings: dict = field(default_factory=dict)
+    max_items: int = 1000
+    interval_seconds: int = 300
+
+
+def get_integration(db, source='uisp'):
+    source=uisp_source(source)
+    state=db.scalar(select(Integration).where(Integration.name==source))
     if state is None:
-        state=Integration(name='uisp');db.add(state);db.flush()
+        state=Integration(name=source);db.add(state);db.flush()
     return state
 
 
@@ -23,28 +36,44 @@ def fetch_snapshot(client):
     for resource in ('sites','links','sectors'):
         try:result[resource]=client.pages('/nms/api/v2.1/'+resource)
         except IntegrationFailure as exc:
-            if exc.code=='authentication_failed':raise
+            if exc.code in {'authentication_failed','disabled','configuration_invalid','endpoint_denied','operation_denied'}:raise
             result[resource]=[];result['errors'].append(exc.code)
     return result
 
 
-def sync_uisp(db,*,transport=None,now=None,progress=None,evaluate_alerts=False):
+def sync_uisp(db,*,transport=None,now=None,progress=None,evaluate_alerts=False,connection=None,authorization_check=None):
     now=now or datetime.now(timezone.utc)
-    if settings.offline_mode or not settings.uisp_enabled or not settings.integrations_admin_approved:
+    if settings.offline_mode or not settings.integrations_admin_approved:
         raise IntegrationFailure('disabled')
-    if not settings.uisp_verify_tls or not secret(settings.uisp_token):raise IntegrationFailure('configuration_invalid')
-    policy=ReadPolicy(settings.uisp_base_url,tuple(settings.uisp_allowed_origins.split(',')),UISP_PATHS,True,True)
+    if connection is None:
+        if not settings.uisp_enabled:raise IntegrationFailure('disabled')
+        source='uisp';token=settings.uisp_token
+        policy=ReadPolicy(settings.uisp_base_url,tuple(settings.uisp_allowed_origins.split(',')),UISP_PATHS,True,True)
+        mappings=None
+    else:
+        if not settings.uisp_servers_enabled or authorization_check is None:raise IntegrationFailure('disabled')
+        authorization_check()
+        source=uisp_source(connection.source);token=connection.token;mappings=connection.site_mappings
+        policy=ReadPolicy(connection.base_url,tuple(settings.uisp_allowed_origins.split(',')),UISP_PATHS,True,True,max_items=connection.max_items)
+    if not settings.uisp_verify_tls or not secret(token):raise IntegrationFailure('configuration_invalid')
     policy.validate()
-    state=get_integration(db)
+    state=get_integration(db,source)
     try:
         if db.get_bind().dialect.name=='postgresql':
             if not db.scalar(text('SELECT pg_try_advisory_xact_lock(860001)')):raise IntegrationFailure('overlap_skipped')
+        if connection is not None:
+            db.refresh(state)
+            last=state.last_attempt_at
+            if last and last.tzinfo is None:last=last.replace(tzinfo=timezone.utc)
+            if last and last > now-timedelta(seconds=connection.interval_seconds):
+                raise IntegrationFailure('rate_limited')
         state.last_attempt_at=now
-        with ReadClient(policy,headers={'x-auth-token':secret(settings.uisp_token)},transport=transport) as client:
+        with ReadClient(policy,headers={'x-auth-token':secret(token)},transport=transport,authorization_check=authorization_check) as client:
             snapshot=fetch_snapshot(client)
+        if authorization_check is not None:authorization_check()
         payload=snapshot['devices']
         if any(snapshot.get(key) for key in ('devices','sites','links','sectors')):
-            count,skipped,conflicts=import_inventory(db,snapshot,now,(settings.uisp_token,),progress=progress)
+            count,skipped,conflicts=import_inventory(db,snapshot,now,(token,),progress=progress,source=source,site_mappings=mappings)
         else:
             count=skipped=conflicts=0
         rf_result = None
@@ -59,6 +88,7 @@ def sync_uisp(db,*,transport=None,now=None,progress=None,evaluate_alerts=False):
                         db, payload,
                         min_interval_seconds=settings.rf_collection_min_interval_seconds,
                         max_devices=settings.rf_collection_max_devices,
+                        **({'source':source} if source!='uisp' else {}),
                         **({'evaluate_alerts': True} if evaluate_alerts else {}),
                     )
                     db.add(RFCollectionRun(
@@ -87,7 +117,8 @@ def sync_uisp(db,*,transport=None,now=None,progress=None,evaluate_alerts=False):
         state.last_sync_at=now
         if state.status=='connected':state.last_success_at=now
         state.last_item_count=count;state.last_received_count=len(payload);state.last_skipped_count=skipped+conflicts
-        db.add(AuditLog(action='integration.uisp.read_sync',entity_type='integration',entity_id='uisp',
+        if authorization_check is not None:authorization_check()
+        db.add(AuditLog(action='integration.uisp.read_sync',entity_type='integration',entity_id=source,
             details={'imported':count,'skipped':skipped,'conflicts':conflicts,'read_only':True}))
         db.commit()
         result={'ok':True,'imported':count}
@@ -96,7 +127,9 @@ def sync_uisp(db,*,transport=None,now=None,progress=None,evaluate_alerts=False):
         return result
     except Exception as exc:
         code=exc.code if isinstance(exc,IntegrationFailure) else 'sync_failed'
-        db.rollback();state=get_integration(db)
+        if connection is not None and code in {'rate_limited','overlap_skipped'}:
+            db.rollback();raise IntegrationFailure(code) from None
+        db.rollback();state=get_integration(db,source)
         state.status='error';state.last_attempt_at=now;state.last_error=code
         if settings.rf_collection_enabled:db.add(RFCollectionRun(started_at=now,status='failed',received=0,staged=0,skipped=0))
         db.commit()

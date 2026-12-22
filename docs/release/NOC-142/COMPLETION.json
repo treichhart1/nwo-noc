@@ -1446,37 +1446,50 @@
       "id": "D002",
       "module": "Network monitoring",
       "feature": "Multiple independent UISP servers",
-      "implementation_status": "PARTIAL",
-      "production_status": "INCOMPLETE",
-      "missing_functionality": "Singleton credentials/state/import source and RF lookup collide across servers",
+      "implementation_status": "IMPLEMENTED_OFFLINE_VALIDATED",
+      "production_status": "FULL_HOST_ACTIVATION_AND_FINAL_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Exact owner UISP builds/live acceptance and final production host activation; no unsupported metric claims",
       "external_dependencies": [
         "Installed NMS schemas; fixture contracts already exist"
       ],
       "required_corrections": [
-        "Singleton credentials/state/import source and RF lookup collide across servers"
+        "Complete independently qualified full production activation; do not bypass offline host guard"
       ],
       "acceptance_criteria": [
         "Independent credentials/origins/health/cadence, namespaced stable IDs, legacy identity preservation, isolated failure and no cross-server RF"
       ],
       "source_references": [
         {
-          "path": "backend/app/integrations/uisp.py",
+          "path": "backend/app/integrations/uisp_servers.py",
           "exists": true
         },
         {
-          "path": "backend/app/integrations/imports.py",
+          "path": "backend/app/integrations/uisp_routes.py",
           "exists": true
         },
         {
-          "path": "backend/app/integrations/uisp_rf_collection.py",
+          "path": "backend/alembic/versions/0044_uisp_servers.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/UISPServers.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_uisp_servers.py",
           "exists": true
         }
       ],
       "verification_evidence": [
         {
-          "kind": "source_review_or_retained_evidence",
-          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
-          "scope": "Not newly executed live or production acceptance"
+          "kind": "local_postgresql_mock_transport",
+          "passed": 39,
+          "scope": "Existing and independent UISP fixtures; no live provider calls"
+        },
+        {
+          "kind": "local_postgresql_api_and_package",
+          "passed": 34,
+          "scope": "Added role/validation and invalid migration chain coverage; package uses synthetic evidence, not release approval"
         }
       ]
     },

@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.integrations.uisp import sync_uisp
+from app.integrations.uisp_servers import sync_sources
 from app.integrations.mikrotik import collect_mikrotik
 from app.services.monitoring import run_due_checks
 from app.services.monitoring_scheduler import Runner
@@ -82,10 +83,10 @@ def main():
                     )
             if settings.integrations_admin_approved and not settings.offline_mode:
                 if (
-                    settings.uisp_enabled
+                    (settings.uisp_enabled or settings.uisp_servers_enabled)
                     and now - last["uisp"]
-                    >= max(settings.uisp_sync_interval_seconds, 60)
-                    and legacy.submit("uisp", sync_uisp)
+                    >= (30 if settings.uisp_servers_enabled else max(settings.uisp_sync_interval_seconds, 60))
+                    and legacy.submit("uisp", (lambda db:sync_sources(db,respect_intervals=True)) if settings.uisp_servers_enabled else sync_uisp)
                 ):
                     last["uisp"] = now
                 if (

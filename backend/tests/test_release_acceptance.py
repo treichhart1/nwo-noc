@@ -132,7 +132,7 @@ def test_database_release_constraints_are_validated(postgres_db):
     db = postgres_db
     assert (
         db.scalar(text("SELECT version_num FROM alembic_version"))
-        == "0043_customer_health"
+        == "0044_uisp_servers"
     )
     counts = db.execute(
         text(

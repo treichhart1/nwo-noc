@@ -33,6 +33,27 @@ class Integration(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
+class UISPServer(Base):
+    """Independent read-only source configuration; health and bindings are shared."""
+    __tablename__ = 'uisp_servers'
+    __table_args__ = (
+        CheckConstraint('interval_seconds >= 300 AND interval_seconds <= 86400', name='ck_uisp_interval'),
+        CheckConstraint('max_items >= 1 AND max_items <= 2500', name='ck_uisp_items'),
+        CheckConstraint('revision >= 1', name='ck_uisp_revision'),
+    )
+    id: Mapped[str] = mapped_column(String(24), primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    origin: Mapped[str] = mapped_column(String(300), unique=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    interval_seconds: Mapped[int] = mapped_column(Integer, default=300)
+    max_items: Mapped[int] = mapped_column(Integer, default=1000)
+    site_mappings: Mapped[dict] = mapped_column(JSON, default=dict)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    approved_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    approval_reference: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    updated_by: Mapped[int] = mapped_column(ForeignKey('users.id'))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
 class Site(Base):
     __tablename__ = "sites"
     __table_args__ = (Index("ix_sites_name", "name"),)

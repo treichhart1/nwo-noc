@@ -41,7 +41,7 @@ Baseline: `ef49e82661110977f2ea27b99d1d8d98895c5a1f`. Production: **NO-GO**.
 | M033 | Customer Health Center / Customer Health Center | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Per-workflow audit and current acceptance required; source presence alone does not establish completeness. |
 | M034 | LibreQoS read-only evidence / LibreQoS read-only evidence | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Per-workflow audit and current acceptance required; source presence alone does not establish completeness. |
 | D001 | Network monitoring / MikroTik native fleet | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | 2 simultaneous ROS6/7 TLS fixtures, not all owner hardware/firmware certification |
-| D002 | Network monitoring / Multiple independent UISP servers | PARTIAL | INCOMPLETE | Singleton credentials/state/import source and RF lookup collide across servers |
+| D002 | Network monitoring / Multiple independent UISP servers | IMPLEMENTED_OFFLINE_VALIDATED | FULL_HOST_ACTIVATION_AND_FINAL_ACCEPTANCE_REQUIRED | Independent namespaces/vault/GET collector/UI; owner builds, full production host activation and final qualification remain |
 | D003 | Network monitoring / SNMPv3 authPriv mixed vendor | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Native GET transport exists; secure model/firmware mappings require evidence |
 | D004 | Network monitoring / Router queue utilization | MISSING_NATIVE_METRICS | INCOMPLETE | No verified queue snapshot in native fixed-read/typed model |
 | D005 | Network monitoring / End-to-end latency jitter packet loss | PARTIAL | INCOMPLETE | TCP check latency is not ICMP/one-way jitter or end-to-end packet loss |

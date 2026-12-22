@@ -16,6 +16,8 @@ def health():
     return {"status": "ok", "service": settings.app_name, "version": VERSION}
 
 app.include_router(router)
+from app.integrations.uisp_routes import router as uisp_servers_router
+app.include_router(uisp_servers_router)
 app.include_router(rf_router)
 app.include_router(rf_analytics_router)
 
@@ -42,6 +44,8 @@ from fastapi.responses import JSONResponse
 
 @app.exception_handler(RequestValidationError)
 async def private_customer_validation(request, exc):
+    if request.url.path.startswith('/api/integrations'):
+        return JSONResponse(status_code=422, content={'detail':'Invalid integration request; check documented field types and bounds'})
     if request.url.path.startswith(('/api/customer-health','/api/customer-support','/api/fcc-bdc','/api/cellular','/api/rf/wave','/api/customers','/api/notifications','/api/down-detector','/api/tower-health','/api/ipam','/api/equipment','/api/field','/api/maintenance-ops','/api/applications','/api/unified','/api/planning','/api/fiber-designer','/api/finance','/api/analytics','/api/customer-status')):
         return JSONResponse(status_code=422, content={'detail':'Invalid customer request; check the documented field types and bounds'})
     return await request_validation_exception_handler(request, exc)

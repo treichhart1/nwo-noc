@@ -42,6 +42,10 @@ with SessionLocal() as db:
  db.add(HealthBinding(server_id=health.id,circuit_id='synthetic-recovery-circuit',service_id=service.id,approved_by=actor.id,inventory_digest='a'*64))
  db.add(HealthSample(server_id=health.id,circuit_id='synthetic-recovery-circuit',inventory_digest='a'*64,metrics={'throughput_mbps':{'down':12.5,'up':2.5}},evidence_kind='fixture'))
  db.add(HealthServerSample(server_id=health.id,metrics={'drops':{'down':3,'up':0},'ecn_marks':{'down':9,'up':0}},evidence_kind='fixture'))
+ from app.models.entities import UISPServer
+ from app.notifications.models import NotificationCredential
+ db.add(UISPServer(id='recovery-source',name='Synthetic UISP recovery',origin='https://uisp-recovery.example.invalid',enabled=False,interval_seconds=300,max_items=1000,site_mappings={},revision=1,updated_by=actor.id))
+ db.add(NotificationCredential(provider='uisp.server.recovery-source',ciphertext=seal(settings.notifications_vault_key_file,'synthetic-uisp-recovery-token')))
  db.commit()
 '''
 PROBE = '''
@@ -89,4 +93,12 @@ with SessionLocal() as db:
  server_sample=db.scalar(select(HealthServerSample).where(HealthServerSample.server_id==health.id));assert server_sample and server_sample.metrics['drops']['down']==3 and server_sample.evidence_kind=='fixture'
  assert db.get(CustomerService,binding.service_id).external_id=='SYN-SUPPORT-SERVICE-RECOVERY'
 print('Customer health bindings, synthetic history and encrypted shaper credential preserved disabled')
+from app.models.entities import UISPServer
+from app.notifications.models import NotificationCredential
+with SessionLocal() as db:
+ source=db.get(UISPServer,'recovery-source');assert source and source.origin=='https://uisp-recovery.example.invalid' and source.revision==1
+ assert not source.enabled and not source.approved_fingerprint and not settings.uisp_servers_enabled
+ credential=db.scalar(select(NotificationCredential).where(NotificationCredential.provider=='uisp.server.recovery-source'));assert credential
+ assert unseal(settings.notifications_vault_key_file,credential.ciphertext)=='synthetic-uisp-recovery-token'
+print('Independent UISP source and encrypted credential preserved disabled')
 '''

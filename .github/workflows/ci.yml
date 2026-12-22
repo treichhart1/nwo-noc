@@ -1009,7 +1009,7 @@ jobs:
           NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
         run: |
           python3 scripts/release/configure.py "$NOC_ACCEPTANCE_STATE"
-          printf 'SYNTHETIC_MONITORING_ENABLED=true\nMAINTENANCE_DOCUMENT_SCANNER=synthetic\nMAINTENANCE_SCHEDULER_ENABLED=true\nSIGNUP_PII_KEY_FILE=/var/lib/nwo-noc/signup/pii.key\nSIGNUP_PUBLIC_ENABLED=true\nSIGNUP_PUBLIC_ORIGIN=http://127.0.0.1:18091\nSIGNUP_PUBLIC_TEST_MODE=true\nSIGNUP_TURNSTILE_MODE=fixture\n' >> "$NOC_ACCEPTANCE_STATE/acceptance.env"
+          printf 'SYNTHETIC_MONITORING_ENABLED=true\nMAINTENANCE_DOCUMENT_SCANNER=synthetic\nMAINTENANCE_SCHEDULER_ENABLED=true\nSIGNUP_PII_KEY_FILE=/var/lib/nwo-noc/signup/pii.key\nSIGNUP_PUBLIC_ENABLED=true\nSIGNUP_PUBLIC_ORIGIN=http://127.0.0.1:18091\nSIGNUP_PUBLIC_TEST_MODE=true\nSIGNUP_TURNSTILE_MODE=fixture\nNOTIFICATIONS_VAULT_KEY_FILE=/var/lib/nwo-noc/monitoring/gui142-vault.key\n' >> "$NOC_ACCEPTANCE_STATE/acceptance.env"
           NOC_PROJECT=noc84-wisp-test scripts/release/rehearse-ubuntu.sh "$NOC_ACCEPTANCE_STATE"
           NOC_PROJECT=noc84-wisp-test scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" stop worker
           NOC_PROJECT=noc84-wisp-test scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" exec -T backend python -m app.wisp_rehearsal seed
@@ -1274,7 +1274,25 @@ jobs:
           NOC_GUI_PREVIEW: "true"
         run: |
           python3 scripts/gui/check_dashboard_baseline.py
-          (cd frontend && PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/gui-private/rollout.json" npx playwright test rollout.spec.ts production-controls.spec.ts --reporter=list,json)
+          NOC_PROJECT=noc84-wisp-test scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" exec -T backend python - <<'PY142'
+          import os
+          from pathlib import Path
+          from cryptography.fernet import Fernet
+          from app.notifications.secrets import cipher
+          p=Path(os.environ['NOTIFICATIONS_VAULT_KEY_FILE'])
+          if not p.exists():
+              fd=os.open(p,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+              with os.fdopen(fd,'wb') as f:f.write(Fernet.generate_key())
+          cipher(str(p))
+          PY142
+          (cd frontend && NOC142_GUI_OUTPUT="$RUNNER_TEMP/noc142-functional" PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/gui-private/rollout.json" npx playwright test rollout.spec.ts production-controls.spec.ts --reporter=list,json)
+      - name: Preserve actual NOC142 functional GUI captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: noc142-functional-gui
+          path: ${{ runner.temp }}/noc142-functional
+          if-no-files-found: error
       - name: Capture stage-one redesign for owner approval
         env:
           NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
