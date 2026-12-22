@@ -109,15 +109,24 @@ def acceptance(work, passed):
     else: raise RuntimeError("Bounded TLS fixture initialization did not become ready; no activation attempted")
     def execute(code):
         return host.compose(release, state, "exec", "-T", "backend", "python", "-c", code).stdout
-    seed = f'''from app.core.database import SessionLocal
-from app.models.entities import Device,Site
+    seed = """from app.core.database import SessionLocal
+from app.models.entities import Site
 import json
 with SessionLocal() as db:
- s=Site(name='Synthetic core WISP tower',site_type='tower');db.add(s);db.flush()
- rows=[Device(source='synthetic',external_id='core-native-'+str(i),name='Synthetic core router '+str(i),vendor='MikroTik',ip_address=a,enabled=True,authorized=True,wisp_site_id=s.id) for i,a in enumerate({addresses[:2]!r})]
- db.add_all(rows);db.flush();print(json.dumps({{'devices':[d.id for d in rows],'site_id':s.id}}));db.commit()
-'''
-    seeded = json.loads(execute(seed)); ids = seeded["devices"]
+ s=Site(name='Synthetic core WISP tower',site_type='tower');db.add(s);db.commit();print(json.dumps({'site_id':s.id}))
+"""
+    seeded = json.loads(execute(seed))
+    native_input = folder / "native-inventory.json"
+    core.write(native_input, json.dumps({'format':'noc-native-inventory-v1','devices':[
+        {'external_id':'core-native-'+str(i),'name':'Synthetic core router '+str(i),'address':address,'site_id':seeded['site_id']}
+        for i,address in enumerate(addresses[:2])]}))
+    native_cli = ["python3",str(release/"scripts/host/core_monitoring.py"),"import-devices","--snapshot-file",str(native_input),"--administrator","admin"]
+    preview = json.loads(run(native_cli).stdout)
+    if preview['status']!='preview' or preview['collector_activation']: raise RuntimeError('Native enrollment preview violated boundary')
+    enrolled = json.loads(run([*native_cli,"--approve-sha256",preview['source_sha256']]).stdout)
+    ids = [d['device_id'] for d in enrolled['devices']]
+    if enrolled['created']!=2 or len(set(ids))!=2: raise RuntimeError('Canonical native fleet enrollment failed')
+    passed('core_actual_reviewed_native_equipment_enrollment_without_network_access')
     inputs = folder / "scope"
     key = folder / "disposable-authority.key"
     authority = Path("/etc/nwo-noc-monitoring.pub")

@@ -163,6 +163,53 @@ suspend the profile; approve the new exact source before reactivation. On a
 foreign-host restoration the activation marker is not transported, so the
 recovered installation starts offline and requires new host-bound authorization.
 
+## Reviewed native inventory — routers absent from UISP
+
+The existing device screen can edit canonical records but has no create action.
+Do not insert rows manually or manufacture UISP exports. This root-only local
+import uses the same canonical devices and integration provenance records. It
+requires an existing active administrator, dry-run review and exact-byte SHA256
+approval. It never contacts equipment, stores credentials or enables collectors.
+
+Create the actual sites in the existing private Sites screen first. Prepare a
+private root-owned0600 file with reviewed site IDs and stable equipment
+references. The following is **synthetic format documentation**, not real network
+inventory; replace it only with separately reviewed authorized metadata:
+
+```json
+{"format":"noc-native-inventory-v1","devices":[
+  {"external_id":"example-core-router","name":"Example core router","address":"192.0.2.10","site_id":1},
+  {"external_id":"example-tower-router","name":"Example tower router","address":"192.0.2.11","site_id":2}
+]}
+```
+
+One file supports1–256devices. No password, status claim, discovery range or
+configuration command is accepted. Preview:
+
+```sh
+sudo python3 /opt/nwo-noc/current/scripts/host/core_monitoring.py import-devices \
+  --snapshot-file /root/reviewed-native-inventory.json --administrator admin
+```
+
+Review the counts, canonical matches and source SHA256, then approve exact bytes:
+
+```sh
+sudo python3 /opt/nwo-noc/current/scripts/host/core_monitoring.py import-devices \
+  --snapshot-file /root/reviewed-native-inventory.json --administrator admin \
+  --approve-sha256 REVIEWED_SHA256
+```
+
+Use the **committed** returned device IDs in the credential preparation wizard;
+preview IDs are provisional because its transaction is rolled back. Existing
+unambiguous MikroTik identities with the same reviewed site/address are reused
+without changing their source, metadata or permissions. Ambiguous addresses,
+changed stable identities, different vendors/sites, disabled or unauthorized
+existing records fail closed. Review those through existing operator workflows.
+Omitted devices are never removed. New records have unknown status and no ping
+monitoring; only a separately signed collector scope can authorize network reads.
+Repeated approved imports preserve IDs and metadata and do not duplicate audit
+approval. All imports are atomic under the existing UISP reconciliation lock.
+
 ## Reviewed local customer inventory — independent of native Powercode
 
 Use the existing `noc-powercode-export-v1` JSON envelope as a **NOC-owned local

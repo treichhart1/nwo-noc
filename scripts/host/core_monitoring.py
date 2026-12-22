@@ -499,7 +499,7 @@ def prepare(host, release, state, destination, ca_file, authority, *, controlled
 def main():
     from manager import Host, parser, operation_lock
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("prepare", "activate", "disable", "import-customers"))
+    p.add_argument("action", choices=("prepare", "activate", "disable", "import-customers", "import-devices"))
     p.add_argument("--scope-directory", type=Path)
     p.add_argument("--ca-file", type=Path)
     p.add_argument("--authority-file", type=Path)
@@ -516,11 +516,12 @@ def main():
         state = host.state(); release = host.opt / "releases" / state["commit"]
         state = source_state(state, release)
         if args.action == "disable": disable(host, release, state)
-        elif args.action == "import-customers":
+        elif args.action in {"import-customers", "import-devices"}:
             if not args.snapshot_file or not args.administrator or host.verify() != 0:
                 raise Reject("Healthy installation, private snapshot and existing administrator required")
-            raw = private_file(args.snapshot_file, max_bytes=4_000_000)
-            argv = ["exec", "-T", "backend", "python", "-m", "app.customers.local_inventory", "--administrator", args.administrator]
+            raw = private_file(args.snapshot_file, max_bytes=262144 if args.action == "import-devices" else 4_000_000)
+            module = "app.integrations.local_inventory" if args.action == "import-devices" else "app.customers.local_inventory"
+            argv = ["exec", "-T", "backend", "python", "-m", module, "--administrator", args.administrator]
             if args.approve_sha256: argv += ["--approve-sha256", args.approve_sha256]
             result = host.compose(release, state, *argv, data=raw)
             print(result.stdout.decode())
