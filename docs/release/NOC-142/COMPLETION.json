@@ -2128,6 +2128,40 @@
           "tests": "45PostgreSQL/monitoring regressions PASS; actual built-app Playwright1PASS4.7s, fresh43-migration PostgreSQL, empty-alert actual browser PASS; final archive not tested"
         }
       ]
+    },
+    {
+      "id": "D022",
+      "module": "GUI correctness",
+      "feature": "Empty tower inventory displays 100 percent",
+      "implementation_status": "CORRECTED_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Legacy API inventory ratio remains for compatibility; tower GUI now explicitly says Unmeasured or records active/total, never live health.",
+      "external_dependencies": [],
+      "required_corrections": [],
+      "acceptance_criteria": [
+        "Empty canonical tower must show Unmeasured",
+        "Recorded status ratios must not imply fresh service availability",
+        "No API or approved dashboard changes"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/main.tsx",
+          "exists": true
+        },
+        {
+          "path": "frontend/tests/production-controls.spec.ts",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_built_app_postgresql_browser",
+          "passed": 3,
+          "seconds": 15.4,
+          "synthetic_only": true,
+          "installed_archive_qualification": false
+        }
+      ]
     }
   ]
 }

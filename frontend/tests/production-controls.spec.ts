@@ -89,3 +89,21 @@ test('independent UISP forms retain source identity and write-only encrypted cre
   expect(errors).toEqual([])
   if(output)fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({actual_application:true,synthetic_only:true,encrypted_write_only_configuration:true,host_activation_disabled:true,source_identity_preserved:true,themes:['dark','light'],widths:[1920,390],uncaught_errors:errors},null,2))
 })
+
+test('tower inventory does not claim healthy availability for an empty inventory',async({page})=>{
+  const env=Object.fromEntries(fs.readFileSync(path.join(process.env.NOC_ACCEPTANCE_STATE!,'acceptance.env'),'utf8').trim().split('\n').map(l=>{const i=l.indexOf('=');return[l.slice(0,i),l.slice(i+1)]}))
+  await page.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:18090'?r.continue():r.abort())
+  await page.goto('/?workspace=sites');await page.getByLabel('Username',{exact:true}).fill('acceptance');await page.getByLabel('Password',{exact:true}).fill(env.ADMIN_PASSWORD);await page.getByRole('button',{name:'Sign in',exact:true}).click()
+  await expect(page.locator('h1')).toHaveText('Towers & POPs')
+  const token=await page.evaluate(()=>localStorage.getItem('nwo_token'));const headers={Authorization:`Bearer ${token}`}
+  const name='Synthetic NOC142 unmeasured tower'
+  const created=await page.request.post('/api/sites',{headers,data:{name}});expect(created.status()).toBe(201);const site=await created.json()
+  try{
+    await page.reload();await expect(page.locator('h1')).toHaveText('Towers & POPs')
+    await page.getByLabel('Search towers and POPs',{exact:true}).fill(name)
+    const card=page.locator('.siteCard').filter({hasText:name});await expect(card).toHaveCount(1)
+    await expect(card.getByText('Unmeasured',{exact:true})).toBeVisible();await expect(card).not.toContainText('100%')
+    await expect(card.locator('strong[title]')).toHaveAttribute('title','Recorded inventory states do not establish current service availability')
+    const unchanged=await page.request.get('/api/sites/'+site.id,{headers});expect((await unchanged.json()).device_count).toBe(0)
+  }finally{expect((await page.request.delete('/api/sites/'+site.id,{headers})).status()).toBe(204)}
+})

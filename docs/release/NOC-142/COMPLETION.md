@@ -62,6 +62,8 @@ Baseline: `ef49e82661110977f2ea27b99d1d8d98895c5a1f`. Production: **NO-GO**.
 | D020 | Monitoring and GUI correctness / Device and incident action exception handling | CORRECTED_FUNCTIONAL_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Corrected: catch failed actions, preserve form/status and clear pending state; device browser negative paths passed. |
 | D021 | Monitoring and GUI correctness / Structured API validation errors | CORRECTED_FUNCTIONAL_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Corrected: bounded field-only validation descriptions; do not display rejected inputs or[object Object]. |
 
+| D022 | GUI correctness / Empty tower inventory displays 100 percent | CORRECTED_BROWSER_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Unmeasured or recorded active/total; no live-health inference, legacy API preserved |
+
 Full dependencies, acceptance criteria and evidence provenance: COMPLETION.json. Static inventory:574API declarations and1,228controls across69TS/TSX sources (550buttons/60forms/51anchors). This is source inspection, not every-button/runtime/authorization certification.
 
 Source does not prove native vendor compatibility. Live access, licensing and owner authorization remain separate. Baseline final13/13CI each and actual installed pilot do not certify full production. Four retained NOC141B diagnostic rounds above15seconds remain unresolved.

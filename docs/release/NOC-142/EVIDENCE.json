@@ -22,9 +22,9 @@
   "source_hashes": {
     "backend/app/services/monitoring.py": "8c7297a4b233ea886dbb709718d6f3a34afefc483c5c3a2eaf54d97ea8a63679",
     "backend/app/api/routes.py": "7bd3948bae1633598998bd24dbb83a50a9be1c7923bc5b26442bf4994146a951",
-    "frontend/src/main.tsx": "c2bd54e7e58a7008d89ec88f8d9f7ab32c7a894a2b58584cf14bb081476d0c78",
+    "frontend/src/main.tsx": "820ca7ad1fd1df16c3d002f291927d1eafb2a2c0bc8a3fa8b0985d53787f1006",
     "frontend/src/lib/api.ts": "e61cdbbec06c4cffe7962137080688cd4b0f6b9039394251178e7197371ed08b",
-    "frontend/tests/production-controls.spec.ts": "5221c4ec723ad070e642a77449103c1c25215febbfb1da8554eed2f9f95221bf",
+    "frontend/tests/production-controls.spec.ts": "64411a0357c8770d007266da6097fdae95b87aa7ee39468fe94bb408d68ae67c",
     "backend/app/integrations/uisp_servers.py": "d387a8f4c9f34741caa342d3a7f20bf95cfe80731010183282eab20501033176",
     "backend/alembic/versions/0044_uisp_servers.py": "f60d0f64fc5aab17977e0fded7ef4dcc38cb6fe2018059c88b72373b88ae4e4d",
     "frontend/src/UISPServers.tsx": "c93422286278ef67777ffd4d24d367635e8d84ad3ec4543e31801c8c0527844b"
@@ -72,5 +72,52 @@
       "Precommit manifest check read HEAD43 rather than dirty worktree44; recheck after commit",
       "Wrong-root pytest invocation failed import app; corrected backend invocation34PASS"
     ]
+  },
+  "backend_full_current": {
+    "commit": "9d5655df1f0a9b38d784573f868643818ceb9e0d",
+    "passed": 2365,
+    "skipped": 1456,
+    "warnings": 3,
+    "seconds": 52.71,
+    "scope": "Local full collection; skips are NOT passed PostgreSQL/VM/browser gates"
+  },
+  "postgresql_cross_module": {
+    "passed": 60,
+    "warnings": 2,
+    "seconds": 35.11
+  },
+  "customer_health_real_postgresql": {
+    "passed": 17,
+    "warnings": 2,
+    "seconds": 31.34,
+    "scope": "Separately created/migrated disposable PostgreSQL database; no owner customer records"
+  },
+  "route_browser": {
+    "passed": 4,
+    "seconds": 42.8,
+    "canonical_routes": 32,
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "keyboard_navigation": true,
+    "document_horizontal_overflow": false,
+    "scope": "Actual built app, real PostgreSQL; route/landmarks/theme acceptance, not all forms or final archive"
+  },
+  "site_and_uisp_browser": {
+    "passed": 3,
+    "seconds": 15.4,
+    "actual_app": true,
+    "real_postgresql": true,
+    "synthetic_only": true,
+    "history": [
+      "Initial site test read token before asynchronous sign-in completed,401; corrected to await authenticated page,3PASS"
+    ],
+    "installed_archive_qualification": false
+  },
+  "approved_dashboard_baseline": {
+    "files_unchanged": 6,
+    "baseline": "861cdde143bc77dbce66c5ec79e7e3b6a7600a69",
+    "status": "PASS"
   }
 }
