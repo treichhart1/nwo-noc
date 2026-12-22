@@ -147,6 +147,17 @@ def test_actual_docker_host_none_networks_have_no_ipam_subnets():
     assert [str(v) for v in values]==['172.25.0.0/16','fd00::/64']
 
 
+def test_fixture_resource_diagnostics_never_export_configuration_or_raw_health_logs():
+    root=Path(__file__).resolve().parents[2]
+    spec=importlib.util.spec_from_file_location('core_acceptance_resources',root/'tests/installer/core_acceptance.py')
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    value=module.fixture_status({'State':{'Status':'exited','Running':False,'OOMKilled':True,'ExitCode':137,
+        'Health':{'Status':'unhealthy','Log':['synthetic-private-health-output']}},
+        'Config':{'Env':['TOKEN=synthetic-secret']},'RestartCount':2,'HostConfig':{'Memory':134217728}})
+    assert value['oom_killed'] and value['restart_count']==2 and value['memory_limit_bytes']==134217728
+    assert 'synthetic' not in json.dumps(value) and 'Config' not in value
+
+
 def test_overlay_only_grants_egress_to_worker_and_mounts_ciphertext():
     module = host_module()
     value = module.overlay(scope(), Path("/private/scope"), {"db": "172.30.0.2", "redis": "172.30.0.3"}, {"commit": "a" * 40, "tree": "b" * 40, "project": "fixture"}, "f" * 64)

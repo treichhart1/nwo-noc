@@ -5,6 +5,8 @@ import path from 'node:path';
 let raw=''; for await(const chunk of process.stdin) raw+=chunk;
 const {username,password,output}=JSON.parse(raw);
 const browser=await chromium.launch({headless:true});
+let phase='login';
+const checkpoint=name=>{phase=name;fs.writeFileSync(path.join(output,'installed-browser-progress.json'),JSON.stringify({phase:name,status:'in_progress',production_authorized:false})+'\n');};
 try {
   const page=await browser.newPage({viewport:{width:1920,height:1080},ignoreHTTPSErrors:false});
   const errors=[]; page.on('pageerror',()=>errors.push('pageerror'));
@@ -27,18 +29,23 @@ try {
     if(!response.ok())throw Error('Installed authenticated core API failed: '+path+' / '+response.status());
     return response.json();
   };
+  checkpoint('customer_health_api');
   const summary=await get('/customer-health/summary');
   if(!summary.counts_reconciled||summary.services_requiring_attention<2)throw Error('Installed core customer health did not reconcile');
+  checkpoint('readiness_api');
   const readiness=await get('/integrations/readiness');
   if(readiness.operational_worker?.state!=='core_readonly_fixture')throw Error('Controlled fixture worker was not reported explicitly');
+  checkpoint('fleet_inventory_api');
   const inventory=await get('/devices');
   const native=inventory.filter(d=>d.name.startsWith('Synthetic core router '));
   if(native.length!==2)throw Error('Installed native fleet inventory mismatch');
+  checkpoint('native_advanced_api');
   const advanced=await Promise.all(native.map(d=>get('/cellular/devices/'+d.id+'/advanced')));
   if(advanced.map(a=>a.observation?.routeros_major).sort().join(',')!=='6,7'
       ||advanced.some(a=>!a.observation?.resources?.connection_tracking||!a.observation?.resources?.ospf_neighbors)){
     throw Error('Installed native fleet advanced observations are missing');
   }
+  checkpoint('core_screenshots');
   const coreShots=[];
   for(const [view,name] of [['customerHealth','Customer Health'],['settings','Read-only integration readiness']]){
     await page.goto('https://localhost:18090/?workspace='+view);
@@ -70,4 +77,7 @@ try {
     first_run_guide:true,dashboard:true,core_readonly_fixture:true,customer_health_counts_reconciled:true,
     simultaneous_native_devices:native.length,uncaught_errors:errors.length,production_authorized:false},null,2)+'\n');
   fs.writeFileSync(path.join(output,'installed-gallery.html'),'<h1>Actual Ubuntu installed application — synthetic read-only fixtures</h1>'+['installed-login.png','installed-first-login-setup.png','installed-dashboard.png',...coreShots].map(n=>'<figure><figcaption>'+n+'</figcaption><img style="max-width:100%" src="'+n+'"></figure>').join(''));
+}catch(error){
+  fs.writeFileSync(path.join(output,'installed-browser-progress.json'),JSON.stringify({phase,status:'FAIL',error_type:error.constructor.name,production_authorized:false})+'\n');
+  throw error;
 }finally {await browser.close();}

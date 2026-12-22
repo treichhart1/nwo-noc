@@ -19,6 +19,11 @@ def run(argv, *, data=None, output=None, timeout=1800, check=True, env=None):
     p = subprocess.run([str(v) for v in argv], input=data, stdout=output or subprocess.PIPE,
                        stderr=subprocess.PIPE, timeout=timeout, env=env)
     if check and p.returncode:
+        # Preserve exact controller-side failures as authenticated ciphertext too.
+        # Browser exceptions otherwise disappear behind the sanitized identity.
+        if (ROOT/'pilot-vm-evidence').is_dir():
+            from private_diagnostics import retain
+            retain(ROOT/'pilot-vm-evidence', ROOT/'pilot-vm-evidence-private', p.stdout, p.stderr)
         from pilot_diagnostics import command_failure
         identity=command_failure((p.stdout or b'').decode(errors='replace'),
                                  (p.stderr or b'').decode(errors='replace'),p.returncode)
@@ -295,7 +300,7 @@ def main():
             time.sleep(1)
             if tunnel.poll() is not None:raise RuntimeError('Private installed-GUI tunnel failed')
             run(['node',ROOT/'tests/installer/installed_gui.mjs'],data=json.dumps(browser_inputs).encode(),
-                env=dict(os.environ,HOME=str(browser_home),PLAYWRIGHT_BROWSERS_PATH=str(Path.home()/'.cache/ms-playwright')),timeout=180)
+                env=dict(os.environ,HOME=str(browser_home),PLAYWRIGHT_BROWSERS_PATH=str(Path.home()/'.cache/ms-playwright'),NODE_EXTRA_CA_CERTS=str(cert)),timeout=180)
         finally:
             tunnel.terminate();tunnel.wait(timeout=15)
         report['actual_installed_browser']=json.loads((evidence/'installed-browser.json').read_text())

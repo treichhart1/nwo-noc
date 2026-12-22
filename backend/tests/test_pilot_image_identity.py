@@ -32,3 +32,28 @@ def test_missing_image_records_unavailable_identity(tmp_path):
     image=json.loads((ROOT/'deploy/pilot-vm-image.json').read_text())
     row=pilot.image_download_evidence(image,tmp_path/'absent',1)
     assert row['observed_sha256'] is None and row['bytes']==0
+
+
+def test_controller_failure_preserves_private_diagnostics_without_public_stderr(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import private_diagnostics
+    import pytest
+    (tmp_path/'pilot-vm-evidence').mkdir()
+    monkeypatch.setattr(pilot,'ROOT',tmp_path)
+    monkeypatch.setattr(pilot.subprocess,'run',lambda *a,**k:SimpleNamespace(returncode=1,stdout=b'synthetic private stdout',stderr=b'synthetic private browser error'))
+    retained=[]
+    monkeypatch.setattr(private_diagnostics,'retain',lambda *args:retained.append(args))
+    with pytest.raises(RuntimeError) as caught:
+        pilot.run(['node','synthetic'])
+    assert retained==[(tmp_path/'pilot-vm-evidence',tmp_path/'pilot-vm-evidence-private',b'synthetic private stdout',b'synthetic private browser error')]
+    assert 'synthetic private' not in str(caught.value)
+
+
+def test_installed_browser_api_trust_uses_exact_guest_certificate_without_bypass():
+    source=(ROOT/'tests/installer/pilot_vms.py').read_text()
+    assert "cert.write_bytes(sender.ssh('sudo cat /etc/nwo-noc/tls-cert.pem').stdout)" in source
+    assert 'NODE_EXTRA_CA_CERTS=str(cert)' in source
+    browser=(ROOT/'tests/installer/installed_gui.mjs').read_text()
+    assert 'ignoreHTTPSErrors:false' in browser
+    assert 'ignoreHTTPSErrors:true' not in browser
+    assert 'NODE_TLS_REJECT_UNAUTHORIZED' not in source

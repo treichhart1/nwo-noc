@@ -27,6 +27,38 @@ def occupied_subnets(networks):
     return result
 
 
+def fixture_status(info):
+    """Bounded diagnostics only; never environment, credentials or private URLs."""
+    state = info['State']
+    return {'status':state['Status'],'running':state['Running'],
+            'oom_killed':state['OOMKilled'],'exit_code':state['ExitCode'],
+            'restart_count':info['RestartCount'],
+            'memory_limit_bytes':info['HostConfig']['Memory'],
+            'health':state.get('Health',{}).get('Status','unavailable')}
+
+
+def fixture_diagnostics(run, names):
+    result = []
+    for name in names:
+        info = json.loads(run(['docker','inspect',name]).stdout)[0]
+        row = fixture_status(info)
+        pid = info['State']['Pid']
+        if pid:
+            try:
+                group = Path('/sys/fs/cgroup') / Path(f'/proc/{pid}/cgroup').read_text().strip().removeprefix('0::').lstrip('/')
+                row['memory_events'] = {k:int(v) for k,v in (line.split() for line in (group/'memory.events').read_text().splitlines()) if k in {'low','high','max','oom','oom_kill','oom_group_kill'}}
+                row['memory_current_bytes'] = int((group/'memory.current').read_text())
+                row['memory_peak_bytes'] = int((group/'memory.peak').read_text())
+            except (OSError,ValueError): row['cgroup_measurements'] = 'unavailable'
+        # A restarted fixture may have cleared State.OOMKilled; retain actual
+        # daemon event counts as well, without exporting event attributes.
+        events = run(['docker','events','--since','30m','--until',datetime.now(timezone.utc).isoformat(),
+                      '--filter','container='+info['Id'],'--format','{{json .}}']).stdout
+        row['oom_events'] = sum(json.loads(line).get('Action')=='oom' for line in events.splitlines() if line)
+        result.append(row)
+    return result
+
+
 def acceptance(work, passed):
     import manager
     import core_monitoring as core
@@ -122,7 +154,8 @@ with SessionLocal() as db:
     run([*entry, "activate", "--scope-directory", str(inputs)])
     passed("core_actual_kernel_egress_enforcement_and_scoped_activation")
     query = f'''from app.core.database import SessionLocal
-from app.models.entities import TelemetrySample,MonitoringAlert,MonitoringReceipt,Device,Integration
+from app.models.entities import TelemetrySample,MonitoringAlert,MonitoringReceipt,Device,Integration,MonitoringJob,MonitoringAttempt
+from app.integrations.read_only import ERROR_CODES
 from sqlalchemy import select,func
 import json
 with SessionLocal() as db:
@@ -131,7 +164,9 @@ with SessionLocal() as db:
  alerts=db.scalar(select(func.count()).select_from(MonitoringAlert).where(MonitoringAlert.device_id.in_({ids!r}),MonitoringAlert.state=='active'))
  u=db.scalar(select(Integration).where(Integration.name=='uisp'))
  radio=db.scalar(select(Device).where(Device.source=='uisp',Device.external_id=='core-synthetic-radio'))
- print(json.dumps({{'counts':counts,'receipts':receipts,'alerts':alerts,'uisp':bool(u and u.last_success_at),'radio':radio.id if radio else None}}))
+ jobs=[{{'key':r.key,'state':r.state,'failures':r.failures,'successes':r.successes,'last_error':r.last_error if r.last_error in ERROR_CODES else ('other_failure' if r.last_error else None),'next_due_at':r.next_due_at.isoformat()}} for r in db.scalars(select(MonitoringJob).where(MonitoringJob.device_id.in_({ids!r}))) ]
+ attempts=[{{'job':r.job_key,'result':r.result,'duration_ms':r.duration_ms}} for r in db.scalars(select(MonitoringAttempt).where(MonitoringAttempt.job_key.in_({['mikrotik:' + str(i) for i in ids]!r})).order_by(MonitoringAttempt.started_at.desc()).limit(12))]
+ print(json.dumps({{'counts':counts,'receipts':receipts,'alerts':alerts,'uisp':bool(u and u.last_success_at),'radio':radio.id if radio else None,'jobs':jobs,'attempts':attempts}}))
 '''
     started = time.monotonic(); latest = None
     while time.monotonic() - started < 210:
@@ -140,7 +175,11 @@ with SessionLocal() as db:
             break
         time.sleep(4)
     else:
-        raise RuntimeError("Core TLS fixture telemetry/alerts deadline: " + json.dumps(latest))
+        diagnostic = {'monitoring':latest,'fixtures':fixture_diagnostics(run,fixtures)}
+        (work/'core-fixture-diagnostic.json').write_text(json.dumps(diagnostic,indent=2))
+        raise RuntimeError("Core TLS fixture telemetry/alerts deadline: " + json.dumps(diagnostic))
+    diagnostic = {'monitoring':latest,'fixtures':fixture_diagnostics(run,fixtures)}
+    (work/'core-fixture-diagnostic.json').write_text(json.dumps(diagnostic,indent=2))
     passed("core_simultaneous_routeros6_7_three_samples_and_degradation_alerts")
     passed("core_actual_tls_uisp_get_collection")
     timestamp = (datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat()

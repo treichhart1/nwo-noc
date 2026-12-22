@@ -233,3 +233,32 @@ The v255 runtime property parser (`src/shared/bus-unit-util.c`, blob
 and space-separated exact IP prefixes. `src/systemctl/systemctl-show.c`, blob
 963ba69ab6e339ee8e1df7d90d8857d2879daf14, verifies the prefix-list output format
 used by the fail-closed property comparison.
+
+## Retained qualification failures and diagnostic correction
+
+The original installation baseline remains distinct from this new collector
+profile's acceptance. Do not treat a working offline dashboard as profile PASS.
+
+- Push1122 retained a collector deadline with sample counts3/1, four receipts,
+  one alert and successful UISP collection. Its old evidence lacks per-job error
+  codes and fixture memory counters. The cause is unproven; no quota, polling
+  deadline or workload reduction is justified from that record.
+- PR1123 passed actual fleet/UISP/Customer Health activation and OS reboot with
+  the planning worker stopped, then failed the installed browser phase after
+  the login/setup/dashboard captures. The controller's sanitized subprocess
+  error omitted the underlying browser exception. Exact stderr was not exported
+  by that controller path; no claim is made that the old error is recovered.
+- A controlled real HTTPS/Playwright API experiment reproduced the harness trust
+  defect: untrusted synthetic certificate failed, the exact certificate supplied
+  through NODE_EXTRA_CA_CERTS returned200, and the same trusted certificate with
+  a wrong hostname failed. Chromium NSS trust does not configure Playwright's
+  Node API client. The VM harness now supplies the exact installed guest
+  certificate to Node too; certificate and hostname checks remain enabled.
+- Controller failures now retain authenticated encrypted stdout/stderr to the
+  existing reviewer certificate. Browser progress records contain phase and
+  exception class only. Collector checkpoints include bounded sanitized job
+  results, container restart/OOM state and actual cgroup memory counters; no
+  environment, tokens, passwords or raw Docker inspect records are exported.
+
+These corrections require fresh exact-source end-to-end acceptance. Historical
+failed artifacts and measurements remain valid failures, never converted to PASS.
