@@ -454,8 +454,11 @@ def test_kernel_canary_initialization_failure_also_cleans_up(monkeypatch,stage):
 
 @pytest.mark.parametrize('action',['import-devices','import-customers'])
 @pytest.mark.parametrize('healthy',[True,False])
-def test_inventory_cli_single_json_preserves_verification_and_rejection(monkeypatch,capsys,action,healthy):
-    import sys
+def test_inventory_cli_single_json_preserves_verification_and_rejection(monkeypatch,capsys,request,action,healthy):
+    import sys,os
+    previous_umask=os.umask(0o077)
+    os.umask(previous_umask)
+    request.addfinalizer(lambda:os.umask(previous_umask))
     from contextlib import nullcontext
     root=Path(__file__).resolve().parents[2]
     monkeypatch.syspath_prepend(str(root/'scripts/host'))
