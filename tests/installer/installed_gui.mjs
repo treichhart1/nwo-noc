@@ -62,6 +62,9 @@ try {
   await page.getByLabel('Device',{exact:true}).selectOption(String(native[0].id));
   await expect(page.getByRole('heading',{name:'Advanced MikroTik / LTE / 5G evidence'})).toBeVisible();
   await expect(page.getByText(/RouterOS [67]; missing hardware sensors/)).toBeVisible();
+  const nativeMetrics=page.getByLabel('Native RouterOS operating metrics',{exact:true});
+  await expect(nativeMetrics.getByText('82 %',{exact:true})).toBeVisible();
+  await expect(nativeMetrics.getByRole('table',{name:'Native RouterOS interface counters and rates'}).getByText('*1',{exact:true})).toBeVisible();
   await page.screenshot({path:path.join(output,'installed-core-native.png'),fullPage:true});
   coreShots.push('installed-core-native.png');
   await page.setViewportSize({width:390,height:844});

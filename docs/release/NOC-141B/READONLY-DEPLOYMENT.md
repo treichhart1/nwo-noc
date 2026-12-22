@@ -79,6 +79,14 @@ mounts the encrypted scope bundle. Credentials are never returned to the browser
 | Congestion | Existing capacity/throughput/utilization evidence only. Airtime, retransmissions, queue pressure and undocumented vendor fields remain unavailable when the verified source does not supply them. Do not infer congestion from signal alone. |
 | Powercode | Native connectivity remains blocked on version-specific authoritative documentation. The local reviewed inventory upsert below does not connect to billing. |
 
+The existing Advanced MikroTik panel reads the matching stored native sample
+through the existing bounded telemetry/advanced APIs. It shows CPU, memory,
+temperature, uptime, directional derived Mbps and cumulative error/drop counters
+with the observation timestamp. Stale or changed samples are withheld, zero
+counters remain zero, and integers too large for exact browser representation
+remain unavailable. The shared table retains filtering/pagination and mobile
+scroll containment. Refresh reads stored evidence only; it never polls a router.
+
 ## Installation and authorization sequence
 
 Do not execute on VM106 until the final source/archive qualification report says
