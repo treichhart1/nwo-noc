@@ -63,7 +63,7 @@ sudo python3 scripts/host/lab.py install --execute \
 sudo ./verify.sh --controlled-test
 ```
 
-Confirm **INSTALL ISOLATED LAB** only after reviewing preparation. Existing installer initializes PostgreSQL with the full37-revision chain through0037_fcc_bdc, private persistent storage, services/workers, restricted ingress and secure application credentials. It privately prompts twice for the administrator password (16–72UTF-8 bytes). Default lab username is `admin`; there is **no default password**. Never put a password/private key in arguments, shell history, environment variables, logs or public artifacts.
+Confirm **INSTALL ISOLATED LAB** only after reviewing preparation. Existing installer initializes PostgreSQL with the full43-revision chain through0043_customer_health, private persistent storage, services/workers, restricted ingress and secure application credentials. It privately prompts twice for the administrator password (16–72UTF-8 bytes). Default lab username is `admin`; there is **no default password**. Never put a password/private key in arguments, shell history, environment variables, logs or public artifacts.
 
 Expect healthy backend, worker/planning worker, PostgreSQL, Redis, frontend, migration head and private ingress; all live collectors, Powercode, native messages, public publication and RF remediation remain disabled. Failure must preserve state and logs. Do not delete volumes/databases to retry or silently turn install into upgrade.
 
@@ -110,3 +110,6 @@ If migration or service startup fails: stop, preserve protected state/logs/backu
 ## 9. Troubleshooting and stop criteria
 
 Use `sudo ./verify.sh --controlled-test`, `systemctl status` and protected `journalctl -u nwo-noc.service -u nwo-noc-ingress.service`. Distinguish not-configured optional integrations from failures. For signature/source/image mismatch, unreviewed vulnerabilities, missing secrets, permissions or occupied installation: stop and correct the actual cause. Use a new authorized preparation directory while retaining failed evidence; do not overwrite or delete databases. No flag in this handbook authorizes production or live providers.
+
+
+Current installation entry and first-run guide: see [NOC-140F controlled installation](../NOC-140F/INSTALLATION.md). Historical release evidence remains unchanged; this reference does not authorize production or qualify rc.2.

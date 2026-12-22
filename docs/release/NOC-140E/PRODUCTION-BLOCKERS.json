@@ -1,0 +1,64 @@
+{
+  "milestone": "NOC-140E",
+  "baseline_commit": "f5bdaac742e03b8837e9cc15a4596585ac841a89",
+  "production_authorized": false,
+  "approved_rc2": false,
+  "decision": "NO-GO",
+  "rows": [
+    {
+      "id": "baseline-combined",
+      "status": "FAIL",
+      "detail": "Execution1/500 retained19.175/15.934s failures,2/360; no retries to obtain favorable hardware."
+    },
+    {
+      "id": "new-storage-instrumentation",
+      "status": "PASS",
+      "detail": "Offline unit and actualPG16.16contract tested; qualified finalCI pending."
+    },
+    {
+      "id": "matched-database-controls",
+      "status": "NOT TESTED",
+      "detail": "PredeterminedABCDDCBA;no databaseconfiguration promoted."
+    },
+    {
+      "id": "final-original-ci",
+      "status": "NOT TESTED",
+      "detail": "Newsource13push+13PRjobsrequired;baselinef5all26passed."
+    },
+    {
+      "id": "qualified-storage-ordering",
+      "status": "BLOCKED",
+      "detail": "Observed GitHub ext4 virtual disk uses nobarrier; backing flush/power-loss protection not verified. New preflight rejects disabled barriers/recovery. Supply isolated protected ext4 storage; no automatic remount or loopback substitution."
+    },
+    {
+      "id": "new-combined-qualification",
+      "status": "NOT TESTED",
+      "detail": "After supportedremediation:twoindependent500/1000/2500x60runs,all360<=15s."
+    },
+    {
+      "id": "qualified-six-hour",
+      "status": "BLOCKED",
+      "detail": "Cloud3CPUs,cgroupdrivernone,VFS/overlay,noverified8hlease. UseisolatedUbuntu24qualificationVM. No shorterdiagnostic substitution."
+    },
+    {
+      "id": "vendor-native-security",
+      "status": "BLOCKED",
+      "detail": "Baselinebackend110MEDIUM5LOW/front6lower/PG0/Redis0,0HIGH/CRITICAL. RetainSQLite/Expat/ACL/util-linux/GCCadvisoryreview;UbuntuTunnel403doesnotprovefix/non-exposure."
+    },
+    {
+      "id": "licensing-signing-server-security",
+      "status": "OPERATOR ACTION REQUIRED",
+      "detail": "Redis/dependency/GIS/Fabriclicenses,productionkeys/publication,actualVPN/MFA/TLSandmalwaredefinitions."
+    },
+    {
+      "id": "live-integrations",
+      "status": "NOT TESTED",
+      "detail": "Noliveequipment/providers/Powercode/UISP/LibreQoS/customeraccess. Vendorcontracts andoperatoracceptance remain."
+    },
+    {
+      "id": "physical-offsite-recovery",
+      "status": "OPERATOR ACTION REQUIRED",
+      "detail": "BaselineindependentVMrestore/rebootsPASS;notphysicaloffsitefailure-domainacceptance."
+    }
+  ]
+}

@@ -20,6 +20,21 @@ from cryptography.fernet import Fernet
 ROOT=Path(__file__).resolve().parents[2]
 
 
+def prepare_output(output):
+    output.mkdir(parents=True,exist_ok=False)
+    runtime=output/'.private'
+    runtime.mkdir(mode=0o700)
+    return runtime
+
+
+def finish_private(runtime,success):
+    if success:
+        shutil.rmtree(runtime)
+    else:
+        # Failed ASGI/browser diagnostics must survive; never publish runtime keys.
+        (runtime/'key').unlink(missing_ok=True)
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--isolated-synthetic',action='store_true',required=True)
@@ -28,14 +43,13 @@ def main():
     base=make_url(os.environ['SUPPORT_INTEGRATION_DB_URL'])
     if base.host not in {'localhost','127.0.0.1'}:
         raise ValueError('Explicit loopback disposable PostgreSQL controller required')
-    output=args.output.resolve();output.mkdir(parents=True,exist_ok=True)
-    runtime=output/'.private';runtime.mkdir(mode=0o700,exist_ok=True)
+    output=args.output.resolve();runtime=prepare_output(output)
     key=runtime/'key';key.write_bytes(Fernet.generate_key());key.chmod(0o600)
     name='healthgui_'+uuid4().hex
     target=base.set(database=name)
     control=create_engine(base,isolation_level='AUTOCOMMIT',hide_parameters=True)
     env={**os.environ,'DATABASE_URL':target.render_as_string(hide_password=False),'SECRET_KEY':secrets.token_urlsafe(40),'ADMIN_PASSWORD':secrets.token_urlsafe(32),'APP_ENV':'staging','OFFLINE_MODE':'true','LIBREQOS_ENABLED':'false','NOTIFICATIONS_VAULT_KEY_FILE':str(key),'SIGNUP_PII_KEY_FILE':str(key),'CUSTOMER_SUPPORT_ENABLED':'true'}
-    processes=[];servers=[];logs=[];private=None
+    processes=[];servers=[];logs=[];private=None;success=False
     try:
         with control.connect() as db:
             db.execute(text('CREATE DATABASE "'+name+'"'))
@@ -122,6 +136,7 @@ def main():
             raise RuntimeError('Actual synthetic ASGI startup failed')
         subprocess.run(['node',str(ROOT/'frontend/tests/health01-acceptance.mjs')],cwd=ROOT/'frontend',env={**env,'HEALTH_PREVIEW_OUTPUT':str(output)},check=True)
         (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':64,'sites':4,'history_samples':1280,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'source_worktree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())},indent=2))
+        success=True
     finally:
         for server in servers:
             server.shutdown();server.server_close()
@@ -137,7 +152,7 @@ def main():
             private.dispose()
         with control.connect() as db:
             db.execute(text('DROP DATABASE IF EXISTS "'+name+'" WITH (FORCE)'))
-        control.dispose();shutil.rmtree(runtime)
+        control.dispose();finish_private(runtime,success)
 
 
 if __name__=='__main__':

@@ -872,12 +872,17 @@ print(json.dumps({'scheme':pwd_context.identify(hashed),'policy_rounds':pwd_cont
             raise RuntimeError("Pilot checkpoint requires a real disposable systemd host")
         from scheduled_backup import acceptance as scheduled_backup_acceptance
         scheduled_backup_acceptance(command, invoke, passed, identity)
+        from core_acceptance import acceptance as core_acceptance
+        core_acceptance(work, passed)
+        passed("core_encrypted_backup", invoke("backup", second_approval, extra=("--quiesce",)).returncode == 0)
+        core_backup = sorted((root / "var/backups/nwo-noc").glob("*.tar.age"))[-1]
+        current_state = json.loads(state_path.read_text())
         from pilot_recovery import export_checkpoint
         container_ids=command([*compose,'ps','--all','--quiet']).stdout.decode().split()
         if not container_ids:raise AssertionError('Independent installed image identities missing')
         tested_images=sorted(successful_release_images|set(command(['docker','inspect','--format','{{.Image}}',*container_ids]).stdout.decode().split()))
         if not all(re.fullmatch(r'sha256:[a-f0-9]{64}',v) for v in tested_images):raise AssertionError('Invalid installed image identity')
-        export_checkpoint(work, clone, first_approval, identity, backups[0], admin_secret, compose, state, tested_images, extra_images=[args.backend])
+        export_checkpoint(work, clone, second_approval, identity, core_backup, admin_secret, compose, current_state, tested_images, extra_images=[args.backend])
         print(json.dumps({"checks_passed": len(results), "environment": "independent-vm-checkpoint", "upgrade_and_restore": "passed", "production_authorization": False}), flush=True)
         return
     git("commit", "--allow-empty", "--quiet", "-m", "Synthetic approved release with startup failure")

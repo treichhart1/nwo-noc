@@ -1,0 +1,30 @@
+{
+  "scope": "External runtime helpers static review, not container scan or production approval",
+  "reviewed_results": [
+    {
+      "file": "scripts/release/runner_runtime.py",
+      "test_id": "B404",
+      "severity": "LOW",
+      "review": "Intentional local Docker invocation with argument vector, shell=False, freshly generated owned container name. Trusted operator PATH required. No arbitrary remote command input.",
+      "code_sha256": "e2b803adf0fcccec88451317682cdce9bb2b099cdc552314fd09f8abd6297e46"
+    },
+    {
+      "file": "scripts/release/runner_runtime.py",
+      "test_id": "B607",
+      "severity": "LOW",
+      "review": "Intentional local Docker invocation with argument vector, shell=False, freshly generated owned container name. Trusted operator PATH required. No arbitrary remote command input.",
+      "code_sha256": "fd88e367c59b146ec5d67037815d2f75294d7cea12f70cec5e3550af141b2d45"
+    },
+    {
+      "file": "scripts/release/runner_runtime.py",
+      "test_id": "B603",
+      "severity": "LOW",
+      "review": "Intentional local Docker invocation with argument vector, shell=False, freshly generated owned container name. Trusted operator PATH required. No arbitrary remote command input.",
+      "code_sha256": "fd88e367c59b146ec5d67037815d2f75294d7cea12f70cec5e3550af141b2d45"
+    }
+  ],
+  "high": 0,
+  "medium": 0,
+  "low": 3,
+  "production_authorized": false
+}

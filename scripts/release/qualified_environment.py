@@ -15,6 +15,22 @@ def require_host(host):
         raise ValueError('Qualified executor requires enforced cgroup v2 limits and at least four CPUs')
 
 
+def require_storage_mount(filesystem, options):
+    """Inspect only. Never remount a host or assume a virtual disk is protected."""
+    if filesystem!='ext4' or not isinstance(options,str) or not options:
+        raise ValueError('Observed writable persistent ext4 mount and options required')
+    flags=set(options.split(','))
+    unsafe=flags&{'ro','nobarrier','barrier=0','barriers=0','noload','norecovery'}
+    if unsafe:
+        raise ValueError('Storage qualification blocked by mount options '+','.join(sorted(unsafe))+
+            '; use an isolated ext4 mount with journal recovery and write barriers enabled. '
+            'No verified battery-backed/flush-ordering exception is implemented; never remount an existing host automatically.')
+    if 'rw' not in flags:
+        raise ValueError('Writable ext4 mount not verified')
+    return {'filesystem':filesystem,'options':options,'write_barriers_not_explicitly_disabled':True,
+            'physical_flush_guarantees':'Still require operator/storage-provider evidence; mount flags alone do not prove crash safety'}
+
+
 def validate(proof):
     require_host(proof.get('host', {}))
     for role, (cpus, memory) in LIMITS.items():

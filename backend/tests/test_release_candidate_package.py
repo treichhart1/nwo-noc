@@ -20,6 +20,9 @@ def fixture(tmp_path,monkeypatch):
     for name in pkg.REQUIRED:
         p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('{}' if name.endswith('.json') else 'synthetic fixture\n')
     git(root,'add','.');git(root,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','commit','-qm','fixture')
+    original=git(root,'rev-parse','HEAD')
+    (root/'docs/audits/NOC-110-pr-snapshot.json').write_text(json.dumps({'pull_requests':[{'number':86,'sha':original}]}))
+    git(root,'add','.');git(root,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','commit','-qm','reviewed audit reference')
     monkeypatch.setattr(pkg,'BASELINE',git(root,'rev-parse','HEAD'))
     evidence=tmp_path/'evidence';evidence.mkdir();images=evidence/'images';images.mkdir()
     doc={'spdxVersion':'SPDX-2.3','packages':[{'name':'synthetic','licenseDeclared':'NOASSERTION'}]}
@@ -45,6 +48,9 @@ def test_reproducible_package_and_exact_history_restore(fixture):
     assert archive.read_bytes()==(folder/'b'/archive.name).read_bytes()
     with tarfile.open(archive) as tar:
         prefix='nwo-noc-'+pkg.VERSION+'/'
+        assert tar.extractfile(prefix+'install.sh').read()==(root/'scripts/release/package_install.sh').read_bytes()
+        assert tar.extractfile(prefix+'bootstrap-ubuntu.sh').read()==(root/'scripts/release/bootstrap-ubuntu.sh').read_bytes()
+        assert b'sudo bash install.sh' in tar.extractfile(prefix+'START-HERE.md').read()
         for line in tar.extractfile(prefix+'CONTENTS.sha256').read().decode().splitlines():
             digest,name=line.split('  ');assert hashlib.sha256(tar.extractfile(prefix+name).read()).hexdigest()==digest
         bundle=folder/'source.bundle';bundle.write_bytes(tar.extractfile(prefix+'source.bundle').read())
@@ -53,6 +59,14 @@ def test_reproducible_package_and_exact_history_restore(fixture):
     git(clone,'checkout','--detach',a['commit'])
     assert git(clone,'rev-parse','HEAD^{tree}')==a['tree'] and not git(clone,'status','--porcelain')
     assert not a['production_authorized'] and not a['images_included']
+
+
+def test_real_package_launcher_is_syntax_valid_and_refuses_noninteractive_use(tmp_path):
+    root=Path(__file__).resolve().parents[2]
+    launcher=root/'scripts/release/package_install.sh'
+    subprocess.run(['bash','-n',str(launcher)],check=True)
+    result=subprocess.run(['bash',str(launcher)],stdin=subprocess.DEVNULL,capture_output=True,text=True)
+    assert result.returncode==2 and 'interactive terminal' in result.stderr
 
 
 @pytest.mark.parametrize('defect',['dirty','missing-spdx','altered-spdx','mismatched-source','high','symlink','missing-installer'])
@@ -109,3 +123,28 @@ def test_shallow_bundle_is_rejected_before_output(fixture):
 def test_unrelated_repository_is_rejected(fixture,monkeypatch):
     root,evidence,folder=fixture;monkeypatch.setattr(pkg,'BASELINE','f'*40)
     with pytest.raises(ValueError,match='ancestry'):pkg.assemble(root,evidence,folder/'bad')
+
+
+def test_bundle_retains_only_required_side_history_without_changing_candidate(tmp_path):
+    root=tmp_path/'repo';root.mkdir();git(root,'init','-q')
+    (root/'base').write_text('accepted');git(root,'add','.')
+    git(root,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','commit','-qm','base')
+    git(root,'checkout','-qb','required-original')
+    (root/'side-only').write_text('audit evidence, never installed')
+    git(root,'add','.');git(root,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','commit','-qm','side audit')
+    original=git(root,'rev-parse','HEAD')
+    git(root,'checkout','--detach','HEAD^')
+    (root/'candidate').write_text('accepted candidate');git(root,'add','.')
+    git(root,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','commit','-qm','candidate')
+    candidate=git(root,'rev-parse','HEAD');tree=git(root,'rev-parse','HEAD^{tree}')
+    refs=git(root,'show-ref')
+    bundle=tmp_path/'source.bundle';pkg.source_bundle(root,bundle,[original])
+    assert git(root,'show-ref')==refs and git(root,'rev-parse','HEAD')==candidate
+    clone=tmp_path/'clone';subprocess.run(['git','clone','-q','--no-checkout',str(bundle),str(clone)],check=True,capture_output=True)
+    git(clone,'checkout','--detach',candidate)
+    assert git(clone,'rev-parse','HEAD^{tree}')==tree and not (clone/'side-only').exists()
+    assert git(clone,'cat-file','-t',original)=='commit'
+    # Original is deliberately not a candidate ancestor, but is retained by a
+    # named ref; normal repository GC cannot silently drop required audit proof.
+    assert subprocess.run(['git','merge-base','--is-ancestor',original,candidate],cwd=clone).returncode==1
+    assert original in git(clone,'show-ref') and not git(clone,'status','--porcelain')

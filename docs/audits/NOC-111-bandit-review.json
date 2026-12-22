@@ -156,6 +156,20 @@
       "justification": "Assertion is synthetic benchmark/rehearsal acceptance, not runtime authorization. Explicit configuration guards and disabled live transports remain separate; never run acceptance with python -O."
     },
     {
+      "fingerprint": "1c7326d88a35ef4ef7c52a74d997e300454819df63580f25062d81877a4c5fff",
+      "path": "backend/app/core_readonly_worker.py",
+      "test_id": "B106",
+      "severity": "LOW",
+      "justification": "NOC141B reviewed: these assignments clear ambient passwords/tokens and disable unrelated providers. No hardcoded delivery credential is present. Actual secrets decrypt from the existing vault only into private tmpfs files; signed scope, transport guards and kernel egress enforcement are mandatory."
+    },
+    {
+      "fingerprint": "b7fcd02e060a45dd6da74ad78e656daf7e48d8585dd9d169d21b880865a36849",
+      "path": "backend/app/core_readonly_worker.py",
+      "test_id": "B108",
+      "severity": "MEDIUM",
+      "justification": "NOC141B reviewed: TemporaryDirectory securely creates a random0700 directory under the bounded private container tmpfs, with umask077 and nonroot UID10001. Plaintext credential files are0400 and removed on normal shutdown; tmpfs disappears on container removal. No persistent plaintext or predictable mktemp path."
+    },
+    {
       "fingerprint": "56b1491b5bdc313ca6ca39cb96059ff9639cb628d335c57e7310ed1166c88f89",
       "file": "backend/app/customer_status/benchmark.py",
       "line": 35,

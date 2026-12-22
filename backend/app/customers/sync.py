@@ -29,7 +29,7 @@ def unique(rows):
     return found
 
 
-def synchronize(db, provider, *, user_id=None):
+def synchronize(db, provider, *, user_id=None, operator_upsert=False):
     """Caller owns transaction. Provider failures retain old data/cursor atomically.
 
     Includes a SAVEPOINT so failed imports can still commit static health/audit.
@@ -50,12 +50,14 @@ def synchronize(db, provider, *, user_id=None):
     try:
         with db.begin_nested():
             batch = provider.fetch(cursor=state.cursor)
-            mode = batch.mode
+            mode = "operator-upsert" if operator_upsert else batch.mode
+            if operator_upsert and (batch.mode != "full" or batch.packages or any(r.deleted for r in batch.accounts + batch.services)):
+                raise ProviderFailure("invalid_reference")
             if not batch.complete:
                 raise ProviderFailure("incomplete_snapshot")
             # No cursor rewind, skipping changes or destructive stale full snapshots.
             if (
-                state.last_snapshot_id == batch.snapshot_id
+                not operator_upsert and state.last_snapshot_id == batch.snapshot_id
                 and state.cursor == batch.cursor
             ):
                 return {"status": "already_applied", "received": 0, "reconciled": 0}
@@ -109,6 +111,9 @@ def synchronize(db, provider, *, user_id=None):
                     and not record.deleted
                 ):
                     continue
+                if operator_upsert and row.id is not None:
+                    record = record.model_copy(update={field: getattr(row, field) for field in ("name", "phone", "email")
+                                                       if field not in record.model_fields_set})
                 if (
                     row.id is not None
                     and row.source_deleted_at is None
@@ -172,6 +177,9 @@ def synchronize(db, provider, *, user_id=None):
                     and not record.deleted
                 ):
                     continue
+                if operator_upsert and row.id is not None:
+                    optional = ("package_id", "monthly_recurring", "currency", "revenue_basis", "plan", "download_mbps", "upload_mbps", "address", "equipment_id", "source_refs")
+                    record = record.model_copy(update={field: getattr(row, field) for field in optional if field not in record.model_fields_set})
                 if (
                     row.id is not None
                     and row.source_deleted_at is None
@@ -224,8 +232,8 @@ def synchronize(db, provider, *, user_id=None):
             }
             for key, row in existing_services.items():
                 if (
-                    batch.mode == "full" and key not in services
-                ) or row.customer_id in deleted_account_ids:
+                    not operator_upsert and batch.mode == "full" and key not in services
+                ) or (not operator_upsert and row.customer_id in deleted_account_ids):
                     if row.source_deleted_at is None:
                         reconciled += 1
                     row.status = "disconnected"
@@ -233,7 +241,7 @@ def synchronize(db, provider, *, user_id=None):
                     row.address = None
                     row.equipment_id = None
                     row.source_refs = {}
-            if batch.mode == "full":
+            if batch.mode == "full" and not operator_upsert:
                 for key, row in existing_accounts.items():
                     if key not in accounts:
                         row.source_deleted_at = now
@@ -261,13 +269,15 @@ def synchronize(db, provider, *, user_id=None):
                         .where(model.source_deleted_at.is_(None))
                         .values(last_synced_at=now)
                     )
-            state.status = "healthy"
-            state.cursor = batch.cursor
-            state.watermark = batch.as_of
+            state.status = "operator_snapshot" if operator_upsert else "healthy"
+            if not operator_upsert:
+                state.cursor = batch.cursor
+                state.watermark = batch.as_of
             state.last_success_at = now
             state.last_error = None
             state.last_count = received
-            state.last_snapshot_id = batch.snapshot_id
+            if not operator_upsert:
+                state.last_snapshot_id = batch.snapshot_id
             db.flush()
     except ProviderFailure as error:
         state.status = "failed"

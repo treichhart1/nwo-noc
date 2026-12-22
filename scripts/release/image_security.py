@@ -8,6 +8,16 @@ import subprocess
 SCANNER = 'ghcr.io/aquasecurity/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c'
 
 
+def native_inventory_present(results):
+    """An unidentified/empty native inventory is not a clean OS scan."""
+    return any(isinstance(row,dict) and row.get('Class')=='os-pkgs'
+               and row.get('Type') in ('ubuntu','alpine','debian')
+               and isinstance(row.get('Packages'),list) and row['Packages']
+               and all(isinstance(p,dict) and isinstance(p.get('Name'),str) and p['Name']
+                       and isinstance(p.get('Version'),str) and p['Version'] for p in row['Packages'])
+               for row in results)
+
+
 
 def scanner_error(root, index, image_id, kind, code, stderr="", observed_id=None, results_count=None):
     """Persist typed scanner failures, never raw credential-bearing output."""
@@ -52,6 +62,7 @@ def main():
     parser.add_argument('images',nargs='+')
     parser.add_argument('--output',required=True)
     parser.add_argument('--require-no-high',action='store_true',help='Fail release gate after retaining evidence if HIGH/CRITICAL findings exist')
+    parser.add_argument('--db-repository', choices=('ghcr.io/aquasecurity/trivy-db:2', 'mirror.gcr.io/aquasec/trivy-db:2'), default='ghcr.io/aquasecurity/trivy-db:2', help='Reviewed official database distribution; no arbitrary repositories or finding overrides')
     parser.add_argument('--ca-bundle',type=Path,help='Optional trusted CA bundle, mounted read-only; never disables TLS')
     args=parser.parse_args()
     trust=[]
@@ -70,7 +81,7 @@ def main():
         seen.add(immutable)
         try:
             result=subprocess.run(['docker','run','--rm','-v','/var/run/docker.sock:/var/run/docker.sock','-v','noc116-trivy-cache:/root/.cache/',*trust,SCANNER,
-                'image','--image-src','docker','--scanners','vuln,license','--license-full','--format','json','--timeout','10m',immutable],capture_output=True,timeout=660,check=False)
+                'image','--db-repository',args.db_repository,'--image-src','docker','--scanners','vuln,license','--license-full','--list-all-pkgs','--format','json','--timeout','10m',immutable],capture_output=True,timeout=660,check=False)
         except subprocess.TimeoutExpired as error:
             retain_unverified_scan(root,i,error.output or b'')
             scanner_error(root,i,immutable,'scanner_timeout',124,(error.stderr or b'').decode(errors='replace'))
@@ -92,6 +103,9 @@ def main():
             count=len(results) if isinstance(results,list) else None
             scanner_error(root,i,immutable,'identity_results',0,result.stderr.decode(errors='replace'),observed,count)
             raise RuntimeError('Image scan identity/results unavailable; do not classify as clean')
+        if not native_inventory_present(results):
+            scanner_error(root,i,immutable,'native_inventory',0,observed_id=observed,results_count=len(results))
+            raise RuntimeError('Native package inventory unavailable/empty; scan is NOT TESTED, not clean')
         findings=[v for r in body.get('Results',[]) for v in r.get('Vulnerabilities',[])]
         row={'reference':ref,'image_id':immutable,'critical':sum(v['Severity']=='CRITICAL' for v in findings),'high':sum(v['Severity']=='HIGH' for v in findings),'total':len(findings),'status':'FAIL' if any(v['Severity'] in ('CRITICAL','HIGH') for v in findings) else 'PASS','scope':'Scanner database at execution; license findings need independent legal review; no release authorization'}
         row['license_review']='BLOCKED: independent review required'

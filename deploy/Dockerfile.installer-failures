@@ -1,2 +1,3 @@
 FROM ubuntu:24.04@sha256:73b999393d07f2bf65a40373778a44dc9a6d54ad7718d29247d8ff9413c4d6a8
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 python3-yaml git age openssl ca-certificates logrotate docker.io docker-compose-v2 docker-buildx && rm -rf /var/lib/apt/lists/*
+COPY backend/ubuntu-apt.sh /usr/local/sbin/noc-ubuntu-apt
+RUN bash /usr/local/sbin/noc-ubuntu-apt install python3 python3-yaml git age openssl ca-certificates logrotate docker.io docker-compose-v2 docker-buildx && rm -rf /var/lib/apt/lists/*

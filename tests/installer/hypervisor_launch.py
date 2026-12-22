@@ -8,7 +8,8 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[2]
 PUBLIC_ENV=("GITHUB_ACTIONS","GITHUB_SHA","GITHUB_WORKSPACE","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT",
-            "GITHUB_REPOSITORY","GITHUB_EVENT_NAME","GITHUB_REF","RUNNER_TEMP","NOC_CI_TIME_ROOT")
+            "GITHUB_REPOSITORY","GITHUB_EVENT_NAME","GITHUB_REF","RUNNER_TEMP","NOC_CI_TIME_ROOT",
+            "DOCKER_CONFIG","PATH")
 
 
 def launch_plan(base, uid, device, accessible, kvm_gid, groups=(), public_env=None):

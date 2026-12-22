@@ -114,6 +114,16 @@ def vectors(row):
                 state=o.radio_status,
                 context=(o.profile, m.frequency_mhz, m.channel_width_mhz),
             )
+        elif "rf_metrics_v1" in raw:
+            # Existing UISP ingestion already verifies explicit units. Feed its
+            # stored evidence into the SAME hysteretic evaluator, never infer
+            # link state, traffic utilization or unsupported vendor metrics.
+            from app.services.rf_metrics import normalize_rf_metrics
+            m = normalize_rf_metrics(raw["rf_metrics_v1"])
+            item("radio", {"signal": m.get("rssi_dbm"), "snr": m.get("snr_db"),
+                           "noise": m.get("noise_floor_dbm"), "capacity": m.get("link_capacity_mbps"),
+                           "temperature": m.get("temperature_c"), "uptime": m.get("uptime_seconds")},
+                 context=("uisp-rf-metrics-v1", m.get("frequency_mhz"), m.get("channel_width_mhz")))
         elif "mikrotik_v1" in raw:
             # Source strings/identity/addresses are deliberately not diagnostic evidence.
             value = raw["mikrotik_v1"]

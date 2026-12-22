@@ -28,19 +28,23 @@
         "interfaces.rx_drops",
         "interfaces.tx_drops",
         "ospf_neighbors",
-        "temperature_c (verified units only)"
+        "temperature_c (verified units only)",
+        "fresh directional interface Mbps (existing advanced view)",
+        "optional documented connection tracking"
       ],
       "missing_capabilities": [
         "BGP peers not allowlisted",
         "SwOS unsupported",
-        "CHR/hardware sensors not assumed present"
+        "CHR/hardware sensors not assumed present",
+        "Queue telemetry and end-to-end packet loss/RTT not added without a verified contract"
       ],
       "classification": "OPERATOR ACTION REQUIRED",
       "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
       "software_evidence": [
         "test_mikrotik_native.py",
         "test_mikrotik_advanced.py",
-        "test_monitoring_reliability.py"
+        "test_monitoring_reliability.py",
+        "test_core_readonly.py"
       ],
       "implementation": "app/integrations/mikrotik_native.py",
       "official_references": [
@@ -55,7 +59,7 @@
       ],
       "operator_actions": [
         "Supply exact model/build and official matching MIB/API schema with SHA256",
-        "Approve one endpoint and least-privilege account; keep all integrations disabled until separate authorization",
+        "Approve named canonical devices and least-privilege accounts through the separately signed read-only profile; bounded fleet registry, no discovery",
         "Compare timestamped values/units with vendor UI; verify300-second initial interval,timeouts and recovery",
         "Record human acceptance and stop/revocation procedure; do not infer compatibility from fixtures"
       ]
@@ -482,15 +486,16 @@
         "No native connection tested"
       ],
       "classification": "OPERATOR ACTION REQUIRED",
-      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "documentation_status": "Installed UISP Network /api-docs schema required; UISP CRM documentation does not verify the NMS contract",
       "software_evidence": [
         "test_uisp_rf.py",
         "test_uisp_rf_collection.py",
-        "test_read_only_integrations_postgres.py"
+        "test_read_only_integrations_postgres.py",
+        "test_core_readonly.py"
       ],
       "implementation": "app/integrations/uisp.py",
       "official_references": [
-        "https://help.uisp.com/hc/en-us/articles/22590956856087-UISP-CRM-API-Usage"
+        "https://help.uisp.com/"
       ],
       "security_requirements": [
         "Explicit device/provider authorization and endpoint allowlist",
@@ -516,7 +521,8 @@
       "supported_metrics": [
         "synthetic customer/service/package sync",
         "reviewed service/tower associations",
-        "approved provisioning previews/history"
+        "approved provisioning previews/history",
+        "administrator-reviewed local inventory upsert; no native connection, deletions or financial updates"
       ],
       "missing_capabilities": [
         "No verified native endpoint/authentication",
@@ -526,11 +532,14 @@
       "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
       "software_evidence": [
         "test_powercode_integration.py",
-        "test_powercode_customers.py"
+        "test_powercode_customers.py",
+        "test_local_inventory.py"
       ],
       "implementation": "app/customers/powercode_service.py",
       "official_references": [
-        "https://powercode.com/"
+        "https://api.powercode.com/",
+        "https://kb.powercode.com/?ht_kb=powercode-api",
+        "https://kb.powercode.com/?ht_kb=rest-api"
       ],
       "security_requirements": [
         "Explicit device/provider authorization and endpoint allowlist",

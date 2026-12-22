@@ -186,7 +186,8 @@ def test_native_activation_requires_scheduler_and_excludes_rest():
 
 
 @pytest.mark.parametrize("untrusted", [False, True])
-def test_actual_tls_socketpair_verification_and_fixed_reads(tmp_path, monkeypatch, untrusted):
+@pytest.mark.parametrize("use_name", [False, True])
+def test_actual_tls_socketpair_verification_and_fixed_reads(tmp_path, monkeypatch, untrusted, use_name):
     """Real TLS on AF_UNIX socketpair; no network address is contacted."""
     from cryptography import x509
     from cryptography.x509.oid import NameOID
@@ -200,7 +201,7 @@ def test_actual_tls_socketpair_verification_and_fixed_reads(tmp_path, monkeypatc
             .public_key(key.public_key()).serial_number(x509.random_serial_number())
             .not_valid_before(now - timedelta(minutes=1)).not_valid_after(now + timedelta(days=1))
             .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
-            .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address(ADDRESS))]), critical=False)
+            .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address(ADDRESS)),x509.DNSName('router.synthetic.invalid')]), critical=False)
             .sign(key, hashes.SHA256()))
     certpath, keypath = tmp_path / "ca.pem", tmp_path / "key.pem"
     certpath.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
@@ -243,7 +244,7 @@ def test_actual_tls_socketpair_verification_and_fixed_reads(tmp_path, monkeypatc
         # Retain standard CA verification but do not trust this disposable test CA.
         original = ssl.create_default_context
         monkeypatch.setattr(ssl, "create_default_context", lambda **kw: original())
-    client = NativeClient(config(ca_file=str(certpath)), credentials())
+    client = NativeClient(config(ca_file=str(certpath),tls_server_name='router.synthetic.invalid' if use_name else None), credentials())
     try:
         if untrusted:
             with pytest.raises(IntegrationFailure) as e: client.collect()

@@ -11,10 +11,12 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 
 SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE / 'scripts/host'))
 from policy import Reject, private_file, LOCAL, SHA, REPOSITORY
+import secure_terminal
 import preflight
 sys.path.insert(0, str(SOURCE / 'scripts/release'))
 from integration_manifest import migration_inventory
@@ -101,9 +103,9 @@ def authorization(args):
     if args.authorization_file:
         a = json.loads(private_file(args.authorization_file))
     else:
-        with open('/dev/tty', 'r+') as tty:
+        with secure_terminal.terminal() as (reader, writer):
             def ask(text):
-                tty.write(text + ': '); tty.flush(); return tty.readline().strip()
+                return secure_terminal.ask(reader, writer, text)
             a = {'purpose': 'controlled-test', 'commit': args.commit, 'tree': args.tree,
                  'reference': ask('Independent isolated-lab authorization reference'),
                  'ssh_host': ask('Approved private SSH/VPN hostname (no user or URL)'),
@@ -140,13 +142,28 @@ def dependencies():
         import yaml  # existing installer dependency
     except ImportError:
         raise Reject('Supported python3-yaml required') from None
+    try:
+        output([*DOCKER, 'buildx', 'version'])
+    except Reject:
+        raise Reject('Working Docker Buildx plugin required by the reviewed RUN --mount Dockerfiles; guided Ubuntu prerequisite preparation must complete before image builds') from None
 
 
 def run(argv, work, label, *, stdout=None):
     # No secrets in argv; scanner/build output remains in private work, never echoed.
+    started=time.monotonic();status='FAILED'
+    print(json.dumps({'lab_step':label,'status':'STARTED'}),flush=True)
     with (work / (label + '.log')).open('xb') as log:
         os.chmod(log.name, 0o600)
-        p = subprocess.run([str(x) for x in argv], cwd=SOURCE, stdout=stdout or log, stderr=log, timeout=1800, env=environment())
+        try:
+            p = subprocess.run([str(x) for x in argv], cwd=SOURCE, stdout=stdout or log, stderr=log, timeout=1800, env=environment())
+            status='PASS' if p.returncode==0 else 'FAILED'
+        except subprocess.TimeoutExpired:
+            status='TIMEOUT'
+            raise Reject('Lab step timed out: '+label+'; inspect protected '+str(work/(label+'.log'))) from None
+        finally:
+            result={'lab_step':label,'status':status,'elapsed_seconds':round(time.monotonic()-started,6),'log':label+'.log'}
+            write(work/(label+'.status.json'),result)
+            print(json.dumps(result),flush=True)
     if p.returncode:
         raise Reject('Lab step failed: ' + label + '; protected evidence retained; no cleanup performed')
 
@@ -262,9 +279,7 @@ def validate_evidence(work, commit, tree, *, inspect=True):
     return data
 
 
-def install(args, a):
-    existing_install(); dependencies()
-    report = preflight.collect()
+def require_install_preflight(report):
     required = {'os','architecture','cpu_abi','cpu_capacity','memory','disk_capacity','filesystem','docker','compose','systemd','network','time_sync','ports','existing_installation'}
     statuses = {r['check']:r['status'] for r in report['checks']}
     blocked = sorted(k for k in required if statuses.get(k) != 'PASS')
@@ -274,6 +289,11 @@ def install(args, a):
         raise Reject('Host preflight failed or required check unavailable: '+detail+'; run read-only preflight for details')
     if next((r['status'] for r in report['checks'] if r['check']=='firewall'),None) != 'WARNING':
         raise Reject('Active local UFW observation plus independent firewall review required')
+
+
+def install(args, a):
+    existing_install(); dependencies()
+    require_install_preflight(preflight.collect())
     work = protected_work(args.work)
     data = validate_evidence(work, args.commit, args.tree)
     # The reviewed source defines the expected migration; installer independently
@@ -306,12 +326,14 @@ def main(argv=None):
             print(json.dumps({'purpose':'controlled-test only','changes_authorized':False,'source':args.commit,'tree':args.tree,'preflight':preflight.collect(),'actions':['explicit isolated-lab authorization','four source-bound image builds','complete dependency audits/raw scans/SBOM','protected purpose-separated approval','lab TLS and independently held backup recipient','existing install.sh --controlled-test','existing verify.sh --controlled-test'],'production_signature_gate':'unchanged; no production authorization'}));return 0
         if os.geteuid()!=0:raise Reject('Explicit root operator execution required; no changes made')
         if args.action=='install' and not args.password_stdin:
-            with open('/dev/tty'):
-                pass  # refuse getpass fallback without a controlling secure terminal
+            secure_terminal.require_terminal()
         a=authorization(args)
         if args.action=='prepare':prepare(args,a)
         else:install(args,a)
         return 0
+    except (EOFError,KeyboardInterrupt):
+        print('Guided lab interrupted. Existing data and protected evidence retained; no implicit approval or automatic retry.',file=sys.stderr)
+        return 130
     except Reject as error:
         print('Guided lab rejected: '+str(error)+'. Evidence preserved; no cleanup or production authorization.',file=sys.stderr)
         return 1

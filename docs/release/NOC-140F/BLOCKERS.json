@@ -1,0 +1,433 @@
+{
+  "milestone": "NOC-140F",
+  "baseline_commit": "1e1316a1eefca9733d30ef091e7fc9c53b1de454",
+  "production_authorized": false,
+  "approved_rc2": false,
+  "current_source_ci": "Final exact-head conclusions must be read from PR155 ledger; baseline success is not candidate success.",
+  "rows": [
+    {
+      "id": "F001",
+      "severity": "HIGH",
+      "kind": "software",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "One1800s attach deadline included~1688s preparation, starving the six-round execution phase.",
+      "affected_components": [
+        "runner_runtime",
+        "pilot_benchmark"
+      ],
+      "required_correction": "Independent non-sliding1800s preparation and original1800s execution budgets; total bound3600s explicitly recorded,15s target unchanged.",
+      "regression_tests": [
+        "test_runner_reliability.py"
+      ],
+      "resolution_evidence": [
+        "Reported external phase timeline; source control flow; exact1688s deterministic regression; no new external pass claimed."
+      ]
+    },
+    {
+      "id": "F002",
+      "severity": "HIGH",
+      "kind": "software",
+      "status": "RETAINED_CORRECTION",
+      "root_cause": "Private umask077 fixture unreadable by default container UID.",
+      "affected_components": [
+        "fixture mounts"
+      ],
+      "required_correction": "Preserve checksum-identical0444private staged files and default-UID preflight.",
+      "regression_tests": [
+        "test_runner_reliability.py"
+      ],
+      "resolution_evidence": [
+        "Baseline push1079/PR1080 actual smoke PASS; latest operator smoke5.25s reported."
+      ]
+    },
+    {
+      "id": "F003",
+      "severity": "HIGH",
+      "kind": "software",
+      "status": "RETAINED_CORRECTION",
+      "root_cause": "Unix-socket readiness could accept temporary PostgreSQL initialization server.",
+      "affected_components": [
+        "storage_smoke"
+      ],
+      "required_correction": "Keep TCP permanent-server readiness and protected failure records.",
+      "regression_tests": [
+        "test_runner_reliability.py"
+      ],
+      "resolution_evidence": [
+        "1e1316a source fix; both baseline CI smokes PASS; historical SQL-stage failures retained."
+      ]
+    },
+    {
+      "id": "F004",
+      "severity": "HIGH",
+      "kind": "software",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "Bare installer bypassed guided preparation and required a pre-existing manifest; archive had no executable installation entry.",
+      "affected_components": [
+        "install.sh",
+        "guided_install",
+        "package_candidate"
+      ],
+      "required_correction": "Delegate one command to exact-source extraction, existing guided lab approvals, dependency checks, audits and installer; never select production automatically.",
+      "regression_tests": [
+        "test_guided_install_entry.py",
+        "test_release_candidate_package.py"
+      ],
+      "resolution_evidence": [
+        "Local orchestration/negative-path tests; package checksum/bundle reproduction tests; final current-source installation CI still required."
+      ]
+    },
+    {
+      "id": "F005",
+      "severity": "HIGH",
+      "kind": "software",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "Bootstrap always installed Ubuntu Docker packages over existing operator assets.",
+      "affected_components": [
+        "bootstrap-ubuntu.sh"
+      ],
+      "required_correction": "Preserve compatible existing Docker/Compose and service configuration; install engine packages only when absent.",
+      "regression_tests": [
+        "test_guided_install_entry.py",
+        "test_host_installer.py"
+      ],
+      "resolution_evidence": [
+        "Actual Bash bootstrap with isolated command shims verifies no existing-engine package replacement or service reconfiguration."
+      ]
+    },
+    {
+      "id": "F006",
+      "severity": "HIGH",
+      "kind": "software",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "Host preflight rejected Compose5.8.1 despite qualification accepting it.",
+      "affected_components": [
+        "host preflight",
+        "host manager",
+        "qualification preflight"
+      ],
+      "required_correction": "Share tested compatibility:Compose2>=2.24 or exact5.8.1, rejecting unknown versions.",
+      "regression_tests": [
+        "test_lab_preflight.py",
+        "test_host_installer.py",
+        "test_qualification_runner_preflight.py"
+      ],
+      "resolution_evidence": [
+        "Official docker/compose v5.8.1 README blob3481dfc76569bdd26730fc760f885cfa1b3836b3; binary SHA256 cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359; actual isolated config/up-wait/ps/exec/restart/persistent-row/stop/down PASS."
+      ]
+    },
+    {
+      "id": "F007",
+      "severity": "HIGH",
+      "kind": "software",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "Quiescing stopped core apps but omitted optional LibreQoS/fiber workers.",
+      "affected_components": [
+        "backup",
+        "upgrade",
+        "service-stop"
+      ],
+      "required_correction": "Stop active optional writers; resume only previously active workers; disabled integrations remain disabled.",
+      "regression_tests": [
+        "test_host_installer.py"
+      ],
+      "resolution_evidence": [
+        "Positive running-worker and negative disabled-worker tests; second-host recovery must pass on final source."
+      ]
+    },
+    {
+      "id": "F008",
+      "severity": "MEDIUM",
+      "kind": "software",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "Unexpected progress JSON or attach interruption could bypass final diagnostic summary.",
+      "affected_components": [
+        "runner_runtime"
+      ],
+      "required_correction": "Ignore nonobject JSON, stop owned container on interruption, retain private summary/stderr/resources.",
+      "regression_tests": [
+        "test_runner_reliability.py"
+      ],
+      "resolution_evidence": [
+        "Parser/interruption/default-UID/timeout/retention tests; no acceptance waiver."
+      ]
+    },
+    {
+      "id": "F009",
+      "severity": "MEDIUM",
+      "kind": "CI evidence",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "RF dependency gate failed, checkout was skipped, then always-run gallery packaging lacked its scripts.",
+      "affected_components": [
+        "CI release gate",
+        "GUI artifacts"
+      ],
+      "required_correction": "Always checkout for evidence collection; retain failed release gate and prevent package approval.",
+      "regression_tests": [
+        "test_release_failure_evidence.py"
+      ],
+      "resolution_evidence": [
+        "Actual1073/1074/1075/1076/1078 RF failure logs; missing scripts/gui/test_package.py."
+      ]
+    },
+    {
+      "id": "F010",
+      "severity": "MEDIUM",
+      "kind": "software",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "Failed health browser/startup logs were deleted and previous output could be overwritten.",
+      "affected_components": [
+        "customer health acceptance"
+      ],
+      "required_correction": "Retain failed hidden private logs, remove generated key, refuse reused output.",
+      "regression_tests": [
+        "test_health_acceptance_evidence.py"
+      ],
+      "resolution_evidence": [
+        "A real local browser assertion failure preserved .private/application.log and removed its key; corrected role-contract run passed."
+      ]
+    },
+    {
+      "id": "F011",
+      "severity": "MEDIUM",
+      "kind": "software",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "Compose failure stderr and lab-step elapsed/failure context were discarded or opaque.",
+      "affected_components": [
+        "host manager",
+        "guided preparation"
+      ],
+      "required_correction": "Retain exclusive0600stderr in existing0700host logs; emit sanitized step progress and private timing/status JSON.",
+      "regression_tests": [
+        "test_host_installer.py",
+        "test_guided_lab.py"
+      ],
+      "resolution_evidence": [
+        "Nonzero/timeout/symlink refusal and no-credential-in-public-error regressions."
+      ]
+    },
+    {
+      "id": "F012",
+      "severity": "MEDIUM",
+      "kind": "installation UX",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "No authenticated first-run browser guide existed.",
+      "affected_components": [
+        "Settings",
+        "installer summary"
+      ],
+      "required_correction": "Add admin-only stepwise guide linking existing configuration forms, browser-local review progress only; no duplicate settings model or approval bypass.",
+      "regression_tests": [
+        "frontend/tests/health01-acceptance.mjs"
+      ],
+      "resolution_evidence": [
+        "Actual browser guide completion/reload, operator denial and technician redirect; screenshots; no global company configuration store is claimed."
+      ]
+    },
+    {
+      "id": "F013",
+      "severity": "MEDIUM",
+      "kind": "documentation",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "Older handbook described37migrations although current source has43.",
+      "affected_components": [
+        "installation handbook"
+      ],
+      "required_correction": "Document0043_customer_health and dynamic migration inventory; preserve older reports as historical.",
+      "regression_tests": [
+        "test_guided_lab.py",
+        "test_release_candidate_package.py"
+      ],
+      "resolution_evidence": [
+        "Clean disposable database upgrade/current/check PASS through0043; no new schema drift."
+      ]
+    },
+    {
+      "id": "F014",
+      "severity": "HIGH",
+      "kind": "performance investigation",
+      "status": "BLOCKED_ON_RAW_EVIDENCE",
+      "root_cause": "Reported seeding/backfill each~14min; memory/WAL/storage causes and actual monitoring values cannot be reconstructed from elapsed summary.",
+      "affected_components": [
+        "historical seed",
+        "projection backfill",
+        "PG16",
+        "integrity"
+      ],
+      "required_correction": "Read surviving raw packet, correlate phase/round/PG/cgroup traces; preserve all raw history and assertions.",
+      "regression_tests": [
+        "test_monitoring_projection.py",
+        "PG16 storage tests"
+      ],
+      "resolution_evidence": [
+        "One million seed records/receipts and2001bounded backfill batches are required source-path work; sampled_at and device/time/id indexes exist; no speculative tuning adopted."
+      ]
+    },
+    {
+      "id": "F015",
+      "severity": "CRITICAL",
+      "kind": "qualification",
+      "status": "NO_GO",
+      "root_cause": "Historical combined358/360timing passes and unresolved qualified six-hour gate.",
+      "affected_components": [
+        "combined workload",
+        "long duration"
+      ],
+      "required_correction": "After reviewed baseline, require all360combined rounds and six real measured hours with exact images/limits/durability.",
+      "regression_tests": [
+        "Original18/60gates",
+        "combined validators",
+        "six-hour validator"
+      ],
+      "resolution_evidence": [
+        "Parent CI standard/sustained PASS is not external combined/six-hour acceptance; no shortened substitute."
+      ]
+    },
+    {
+      "id": "F016",
+      "severity": "HIGH",
+      "kind": "execution access",
+      "status": "BLOCKED",
+      "root_cause": "Attached Cloud has3CPUs,VFS,unenforced cgroups; declared external VM connection refused before authentication.",
+      "affected_components": [
+        "external executor"
+      ],
+      "required_correction": "Use existing authorized VM channel or return its existing packet; no rebuild, Docker reinstall or production network change.",
+      "regression_tests": [
+        "Qualified environment probes"
+      ],
+      "resolution_evidence": [
+        "Current Cloud Docker observation; single declared test-host port22 attempt returned Errno111; routing/service cause unverified."
+      ]
+    },
+    {
+      "id": "F017",
+      "severity": "MEDIUM",
+      "kind": "unsupported lifecycle",
+      "status": "UNSUPPORTED",
+      "root_cause": "No automated destructive uninstall/data-wipe contract exists.",
+      "affected_components": [
+        "decommissioning"
+      ],
+      "required_correction": "Use documented managed service-stop and retain data/backups; do not claim data removal tested or delete unrelated resources.",
+      "regression_tests": [
+        "test_host_installer.py"
+      ],
+      "resolution_evidence": [
+        "Managed shutdown includes optional workers; destructive uninstall remains explicitly unsupported."
+      ]
+    },
+    {
+      "id": "F018",
+      "severity": "HIGH",
+      "kind": "security/licensing/operations",
+      "status": "OPERATOR_REVIEW_REQUIRED",
+      "root_cause": "Vendor-native lower findings, licensing, production signing, registry, real VPN/MFA/TLS, definitions and physical off-site recovery remain outside offline approval.",
+      "affected_components": [
+        "security",
+        "SBOM",
+        "server acceptance"
+      ],
+      "required_correction": "Retain floors, zero-HIGH/CRITICAL scans, complete SPDX, separate legal/security/operator decisions and live acceptance.",
+      "regression_tests": [
+        "All original security/install/recovery gates"
+      ],
+      "resolution_evidence": [
+        "Baseline exact-image scans:backend110MEDIUM/5LOW,frontend6MEDIUM,PG/Redis0; no new clean-image claim until final scans."
+      ]
+    },
+    {
+      "id": "F019",
+      "severity": "MEDIUM",
+      "kind": "evidence availability",
+      "status": "PARTLY_UNRECOVERABLE",
+      "root_cause": "Previous operator VM was removed; older raw attempts may be lost. One1078backend job log is unavailable from GitHub BlobNotFound404.",
+      "affected_components": [
+        "historical evidence"
+      ],
+      "required_correction": "Retain all surviving records; record unavailable data and do not fabricate timings or infer a software cause for unavailable logs.",
+      "regression_tests": [
+        "Evidence inventory/checksums"
+      ],
+      "resolution_evidence": [
+        "All26baseline logs and available failed1073-1078logs retrieved;1078backend metadata shows failure with unfinished step detail, raw log404."
+      ]
+    },
+    {
+      "id": "F020",
+      "severity": "HIGH",
+      "kind": "software",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "Legacy restore allowed FORCE_RESTORE overwrite of nonempty database and recommended down -v.",
+      "affected_components": [
+        "scripts/restore.sh"
+      ],
+      "required_correction": "Reject source/live databases, force overrides, nonempty or unverified targets; remove destructive volume deletion instructions.",
+      "regression_tests": [
+        "test_legacy_restore_safety.py"
+      ],
+      "resolution_evidence": [
+        "Four actual Bash negative-path cases passed; no database or volume modified."
+      ]
+    },
+    {
+      "id": "F021",
+      "severity": "MEDIUM",
+      "kind": "static review inventory",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "1081/1082 strict static gate rejected newly changed subprocess statement fingerprints; exact gate was missed before first push.",
+      "affected_components": [
+        "docs/audits/NOC-113-installer-bandit-review.json",
+        "scripts/host/guided_install.py"
+      ],
+      "required_correction": "Review each new source result, remove stale fingerprints, retain exact gate and all historical failures; fixed /bin/bash bootstrap.",
+      "regression_tests": [
+        "Exact CI Bandit command/check_audit_findings.py",
+        "test_guided_install_entry.py"
+      ],
+      "resolution_evidence": [
+        "Exact installer gate passes45reviewed/0unreviewed/0HIGH locally;93focused tests passed;1082job151991286844 full failure log retained."
+      ]
+    },
+    {
+      "id": "F022",
+      "severity": "HIGH",
+      "kind": "qualification fixture identity",
+      "status": "AWAITING_CI_VERIFICATION",
+      "root_cause": "1083 independent VM acceptance stopped before guest boot: downloaded Canonical image did not match pinned digest. Manifest used mutable current URL with fixed20261017digest; actual old downloaded digest/size were not retained, so exact mismatch cause is unproven.",
+      "affected_components": [
+        "deploy/pilot-vm-image.json",
+        "tests/installer/pilot_vms.py"
+      ],
+      "required_correction": "Use dated20261017archive with unchanged reviewed checksum and no fallback; retain actual digest/bytes/duration even on failure. Verify archive availability and matching bytes in CI; fail closed if absent or different.",
+      "regression_tests": [
+        "test_pilot_image_identity.py",
+        "test_pilot_security.py",
+        "Independent Ubuntu VM reboot and second-host recovery"
+      ],
+      "resolution_evidence": [
+        "1083job151996227935 full failure log retained. Cloud Canonical access blocked Tunnel403; requested domain grant confirmation did not complete, no settings changed. No archive download or recovery pass claimed locally."
+      ]
+    },
+    {
+      "id": "F023",
+      "severity": "CRITICAL",
+      "kind": "installation package",
+      "status": "CORRECTED_LOCAL",
+      "root_cause": "HEAD-only source bundle omitted required non-ancestor PR86 original34e54e2; Host.approved runs integration_manifest and rejects that otherwise clean exact candidate before installation.",
+      "affected_components": [
+        "scripts/release/package_candidate.py",
+        "source.bundle",
+        "scripts/host/manager.py source audit"
+      ],
+      "required_correction": "Retain exact candidate plus the one explicitly required audit original in a self-contained bundle with stable named refs; use private temporary bare object references without editing source refs or importing alternative branch contents.",
+      "regression_tests": [
+        "test_release_candidate_package.py",
+        "Actual original/corrected bundle clone and integration_manifest differential"
+      ],
+      "resolution_evidence": [
+        "Actual HEAD-only clone fails required audit; corrected clone passes with identical candidate tree and no source refs changed.15package tests pass; exact installer static gate45reviewed/0unreviewed/0HIGH. Final exact-head CI still required."
+      ]
+    }
+  ]
+}

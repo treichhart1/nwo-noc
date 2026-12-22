@@ -117,6 +117,8 @@ def test_image_spdx_preserves_identity_and_refuses_incomplete_inventory(tmp_path
     (tmp_path / 'image-0.json').write_bytes(raw)
     def run(args, **kwargs):
         assert '--network' in args and 'none' in args and 'convert' in args
+        import os
+        assert args[args.index('--user') + 1] == f'{os.getuid()}:{os.getgid()}'
         return subprocess.CompletedProcess(args, 0, json.dumps({'spdxVersion': 'SPDX-2.3', 'packages': [{'name': 'synthetic'}]}).encode(), b'')
     monkeypatch.setattr(image_sbom.subprocess, 'run', run)
     index = image_sbom.export(tmp_path)

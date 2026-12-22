@@ -9,7 +9,6 @@ import base64
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
-import getpass
 import grp
 import importlib.util
 import io
@@ -33,6 +32,7 @@ import urllib.request
 from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import secure_terminal
 from policy import (
     Reject,
     approval,
@@ -51,8 +51,27 @@ from policy import (
 )
 
 SOURCE = Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(SOURCE/'scripts/release'))
+from runtime_versions import parse_version, supported_compose
 DOCKER = ["docker", "--host=unix:///var/run/docker.sock"]
 SERVICES = ["frontend", "planning-worker", "worker", "backend"]
+OPTIONAL_WORKERS = ("fiber-sync-worker", "libreqos-worker")
+
+
+def retain_command_stderr(directory, raw):
+    """Private diagnostic bytes only; never echo command arguments/env/stderr."""
+    if not directory or not raw:return None
+    root=Path(directory)
+    try:
+        st=root.lstat()
+        if root.is_symlink() or not stat.S_ISDIR(st.st_mode) or st.st_uid!=os.geteuid() or stat.S_IMODE(st.st_mode)!=0o700:
+            return None
+        path=root/('command-failure-'+uuid4().hex+'.stderr')
+        fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        with os.fdopen(fd,'wb') as stream:
+            stream.write(raw.encode() if isinstance(raw,str) else raw);stream.flush();os.fsync(stream.fileno())
+        return path
+    except OSError:return None
 
 
 def run(
@@ -64,24 +83,25 @@ def run(
     timeout=1800,
     label="Command",
     check=True,
+    failure_directory=None,
 ):
     environment = {
         k: v for k, v in os.environ.items() if not k.startswith(("DOCKER_", "COMPOSE_"))
     }
     if argv and argv[0] == "apt-get":
         environment.update(DEBIAN_FRONTEND="noninteractive", NEEDRESTART_MODE="l")
-    result = subprocess.run(
-        argv,
-        input=data,
-        stdin=input_file,
-        stdout=output or subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        timeout=timeout,
-        env=environment,
-    )
+    try:
+        result = subprocess.run(
+            argv,input=data,stdin=input_file,stdout=output or subprocess.PIPE,
+            stderr=subprocess.PIPE,timeout=timeout,env=environment,
+        )
+    except subprocess.TimeoutExpired as error:
+        evidence=retain_command_stderr(failure_directory,error.stderr)
+        raise Reject(f'{label} timed out; state retained; private stderr: {evidence or "unavailable"}') from None
     if check and result.returncode:
+        evidence=retain_command_stderr(failure_directory,result.stderr)
         raise Reject(
-            f"{label} failed (exit {result.returncode}); state preserved; inspect protected service logs"
+            f"{label} failed (exit {result.returncode}); state preserved; private stderr: {evidence or 'unavailable'}; inspect protected service logs"
         )
     return result
 
@@ -242,7 +262,7 @@ class Host:
         if not shutil.which("docker"):
             missing += ["docker.io", "docker-compose-v2"]
         if missing:
-            run(["apt-get", "-o", "APT::Update::Error-Mode=any", "update"], label="Ubuntu repository refresh")
+            run(["bash", str(SOURCE / "backend/ubuntu-apt.sh"), "update"], label="Ubuntu repository refresh")
             for package in missing:
                 candidate = run(["apt-cache", "policy", package]).stdout.decode()
                 ubuntu_candidate(candidate)
@@ -251,7 +271,7 @@ class Host:
                         "Supported Ubuntu package unavailable; enable the official24.04 repositories"
                     )
             run(
-                ["apt-get", "install", "-y", "--no-install-recommends", *missing],
+                ["bash", str(SOURCE / "backend/ubuntu-apt.sh"), "install", *missing],
                 label="Supported system dependency installation",
             )
         if run([*DOCKER, "info"], check=False).returncode and not self.args.rehearsal:
@@ -274,11 +294,10 @@ class Host:
             .strip()
             .lstrip("v")
         )
-        if int(version.split(".")[0]) < 24 or tuple(
-            int(v) for v in compose.split(".")[:2]
-        ) < (2, 24):
+        engine_version=parse_version(version)
+        if not engine_version or engine_version[0]<24 or not supported_compose(parse_version(compose)):
             raise Reject(
-                "Docker>=24 and Compose>=2.24 required; existing installation left unchanged"
+                "Docker>=24 and supported Compose2>=2.24 or5.8.1 required; existing installation left unchanged"
             )
 
     def image(self, ref):
@@ -796,6 +815,7 @@ class Host:
         atomic(release / "compose.json", json.dumps(base, indent=2) + "\n")
 
     def compose(self, release, state, *args, **kwargs):
+        from core_monitoring import composition
         return run(
             [
                 *DOCKER,
@@ -806,6 +826,7 @@ class Host:
                 state["project"],
                 "-f",
                 str(release / "compose.json"),
+                *composition(self),
                 *args,
             ],
             label="Private NOC Compose "
@@ -816,6 +837,7 @@ class Host:
                 for v in args
                 if v in ("backend", "worker", "frontend", "migrate", "db", "redis")
             ),
+            failure_directory=self.logs,
             **kwargs,
         )
 
@@ -977,6 +999,12 @@ class Host:
         os.replace(pending, self.opt / "current")
 
     def start(self, release, state):
+        from core_monitoring import boot_guard, active
+        if active(self):
+            self.compose(release, state, "stop", "planning-worker")
+            self.compose(release, state, "up", "--no-start", "--no-deps", "planning-worker")
+            self.compose(release, state, "up", "-d", "--wait", "--wait-timeout", "180", "db", "redis")
+        boot_guard(self, release, state)
         self.compose(release, state, "stop", "frontend")
         self.prepare_ingress()
         self.clear_stopped_frontend_socket()
@@ -996,11 +1024,21 @@ class Host:
             "backend",
             "worker",
             "frontend",
-            "planning-worker",
+            *([] if active(self) else ["planning-worker"]),
         )
+        # Resume only workers observed running before this process quiesced them.
+        # Never enable a disabled integration as a side effect of backup/upgrade.
+        optional = getattr(self, "_quiesced_optional", ())
+        if optional:
+            self.compose(release, state, "up", "-d", "--wait", "--wait-timeout", "180", *optional)
+            self._quiesced_optional = ()
 
     def stop_apps(self, release, state):
-        self.compose(release, state, "stop", *SERVICES)
+        active = self.compose(release, state, "ps", "--services", "--status", "running").stdout
+        if isinstance(active, bytes):
+            active = active.decode()
+        self._quiesced_optional = tuple(name for name in OPTIONAL_WORKERS if name in active.splitlines())
+        self.compose(release, state, "stop", *SERVICES, *self._quiesced_optional)
 
     def install(self):
         self.environment()
@@ -1061,9 +1099,9 @@ class Host:
             secret = password(sys.stdin.readline(1024).rstrip("\n"))
         elif sys.stdin.isatty():
             secret = password(
-                getpass.getpass("New administrator password (never logged): ")
+                secure_terminal.secret("New administrator password (never logged): ")
             )
-            if secret != getpass.getpass("Confirm administrator password: "):
+            if secret != secure_terminal.secret("Confirm administrator password: "):
                 raise Reject("Administrator passwords differ")
         else:
             raise Reject(
@@ -1328,6 +1366,9 @@ class Host:
                 "Current installation must pass verification before upgrade staging"
             )
         a = self.approved()
+        from core_monitoring import active, disable
+        if active(self):
+            disable(self, self.opt / "releases" / old["commit"], old)
         if a["commit"] == old["commit"]:
             self.event("upgrade_already_current", commit=a["commit"])
             return
@@ -1529,11 +1570,27 @@ class Host:
         def runtime():
             ids = self.compose(release, state, "ps", "-q").stdout.decode().split()
             infos = json.loads(run([*DOCKER, "inspect", *ids]).stdout)
-            if len(infos) != 6:
-                return False
             networks = set()
+            from core_monitoring import active, validate_active
+            core = active(self)
+            scope = validate_active(self, release, state) if core else None
+            if len(infos) != (5 if core else 6):
+                return False
+            approved_images = json.loads(private_file(release / "release.json"))["approval"]["images"]
+            expected_images = {kind: json.loads(run([*DOCKER, "image", "inspect", ref]).stdout)[0]["Id"]
+                               for kind, ref in approved_images.items()}
+            if core:
+                planner_id = self.compose(release, state, "ps", "--all", "-q", "planning-worker").stdout.decode().strip()
+                if not planner_id: return False
+                planner = json.loads(run([*DOCKER, "inspect", planner_id]).stdout)[0]
+                if (planner["State"]["Running"] or planner["HostConfig"]["RestartPolicy"]["Name"] != "no"
+                        or planner["Image"] != expected_images["backend"]):
+                    return False
             for item in infos:
                 name = item["Config"]["Labels"]["com.docker.compose.service"]
+                kind = "postgres" if name == "db" else name if name in {"redis", "frontend"} else "backend"
+                if item["Image"] != expected_images.get(kind):
+                    return False
                 if item["State"].get("Health", {}).get("Status") != "healthy":
                     return False
                 if (
@@ -1554,7 +1611,23 @@ class Host:
                     "Config": {"max-file": "3", "max-size": "10m"},
                 }:
                     return False
-                networks.update(item["NetworkSettings"]["Networks"])
+                item_networks = item["NetworkSettings"]["Networks"]
+                if core and name == "worker":
+                    if len(item_networks) != 2 or item["HostConfig"].get("CgroupParent") != "nwo-noc-core.slice":
+                        return False
+                    pid = item["State"]["Pid"]
+                    cgroup = Path(f"/proc/{pid}/cgroup").read_text()
+                    if "/nwo-noc-core.slice/" not in cgroup: return False
+                    group = Path("/sys/fs/cgroup") / cgroup.strip().removeprefix("0::").lstrip("/")
+                    maximum, period = (group / "cpu.max").read_text().split()
+                    if maximum == "max" or int(maximum) != 2 * int(period) or int((group / "memory.max").read_text()) != 768 * 1024**2:
+                        return False
+                elif len(item_networks) != 1:
+                    return False
+                networks.update(item_networks)
+            if core:
+                inspected = json.loads(run([*DOCKER, "network", "inspect", *networks]).stdout)
+                return len(inspected) == 2 and sum(bool(n["Internal"]) for n in inspected) == (2 if scope["environment"] == "controlled-fixture" else 1)
             return len(networks) == 1 and all(
                 n["Internal"]
                 for n in json.loads(
@@ -1692,7 +1765,7 @@ class Host:
             {
                 "check": "live_integrations_public_status_and_external_delivery",
                 "status": "NOT_CONFIGURED",
-                "action": "Intentionally disabled; separately approved integration procedures required",
+                "action": "Web application stays offline. Any active signed read-only worker scope is separately verified; public gateways and communications remain disabled.",
             }
         )
         print(json.dumps({"checks": checks}, indent=2))
@@ -1766,14 +1839,11 @@ def main():
         else:
             if args.rehearsal:
                 host.stop_ingress()
+            host.stop_apps(release, state)
             host.compose(
                 release,
                 state,
                 "stop",
-                "frontend",
-                "planning-worker",
-                "worker",
-                "backend",
                 "redis",
                 "db",
             )
@@ -1805,6 +1875,9 @@ def main():
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
+    except (EOFError, KeyboardInterrupt):
+        print('NOC packaging interrupted. Protected state and backups retained; inspect installation status before recovery or retry.', file=sys.stderr)
+        raise SystemExit(130)
     except Reject as error:
         print("NOC packaging: " + str(error), file=sys.stderr)
         raise SystemExit(1)

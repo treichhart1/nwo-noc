@@ -10,6 +10,7 @@ import tarfile
 import tempfile
 
 BASELINE = '415125e94cba15d9d720229d99d4405f17f02c18'
+SECURITY_INPUTS = ('Dockerfile', 'requirements.lock', 'ubuntu-apt.sh', '.dockerignore')
 OVERLAY = ('app/monitoring_benchmark.py', 'app/services/monitoring_profile.py',
            'app/services/monitoring_diagnostics.py')
 APPLICATION = ('app/services/monitoring_alerts.py', 'app/services/monitoring_scheduler.py',
@@ -46,11 +47,11 @@ def build(output, *, tag='noc138a-monitoring-control', candidate=None):
             shutil.copyfile(root/'backend'/name,backend/name)
         # Keep current security floors/locks. No old package/runtime is restored
         # to improve a performance comparison. Only application code is old.
-        for name in ('Dockerfile','requirements.lock'):
+        for name in SECURITY_INPUTS:
             shutil.copyfile(root/'backend'/name,backend/name)
         result={'baseline_commit':BASELINE,'purpose':'synthetic performance control; never installer/release approval',
             'overlay_sha256':{name:hashlib.sha256((backend/name).read_bytes()).hexdigest() for name in OVERLAY},
-            'security_inputs_sha256':{name:hashlib.sha256((backend/name).read_bytes()).hexdigest() for name in ('Dockerfile','requirements.lock')},
+            'security_inputs_sha256':{name:hashlib.sha256((backend/name).read_bytes()).hexdigest() for name in SECURITY_INPUTS},
             'baseline_application_sha256':{name:hashlib.sha256((backend/name).read_bytes()).hexdigest()
                 for name in APPLICATION}}
         subprocess.run(['docker','build','-t',tag,str(backend)],check=True,cwd=root)

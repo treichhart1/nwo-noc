@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 from image_security import SCANNER
@@ -18,7 +19,7 @@ def export(root):
         identity = report.get('Metadata', {}).get('ImageID')
         if identity not in expected:
             raise ValueError('SPDX source image identity not in retained scan summary')
-        result = subprocess.run(['docker', 'run', '--rm', '--read-only', '--network', 'none', '--cap-drop', 'ALL', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m', '-v', f'{root}:/evidence:ro', SCANNER, 'convert', '--format', 'spdx-json', '/evidence/' + path.name], capture_output=True, timeout=120, check=True)
+        result = subprocess.run(['docker', 'run', '--rm', '--user', f'{os.getuid()}:{os.getgid()}', '--read-only', '--network', 'none', '--cap-drop', 'ALL', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m', '-v', f'{root}:/evidence:ro', SCANNER, 'convert', '--format', 'spdx-json', '/evidence/' + path.name], capture_output=True, timeout=120, check=True)
         spdx = json.loads(result.stdout)
         if spdx.get('spdxVersion') != 'SPDX-2.3' or not spdx.get('packages'):
             raise ValueError('Complete image SPDX conversion unavailable')

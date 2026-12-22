@@ -58,13 +58,27 @@ def unit_properties(text):
     return result
 
 
+def core_policy_events(text):
+    result=[]
+    for line in text.splitlines():
+        try: row=json.loads(line)
+        except (ValueError,TypeError):continue
+        if not isinstance(row,dict) or row.get('event') not in {'core_readonly_scope_suspended','core_readonly_boot_policy_verified','core_readonly_private_bindings_refreshed'}:continue
+        safe={'event':row['event']}
+        if row.get('stage') in {'private_bindings','runtime_kernel_scope','kernel_probes'}:safe['stage']=row['stage']
+        if row.get('error_type') in {'Reject','ValueError','PermissionError','OSError','FileNotFoundError','TimeoutExpired'}:safe['error_type']=row['error_type']
+        if row.get('production_authorized') is False:safe['production_authorized']=False
+        result.append(safe)
+    return result[-8:]
+
+
 def unit_diagnostics(unit):
     if unit not in ('nwo-noc.service','nwo-noc-ingress.service'):raise ValueError('Only managed synthetic units permitted')
     properties = ['ActiveState','SubState','Result','ExecMainCode','ExecMainStatus','MainPID','MemoryCurrent','MemoryPeak','CPUUsageNSec','NRestarts','StartLimitBurst']
     show = command(['systemctl','show',unit,*['--property='+p for p in properties]])
     journal = command(['journalctl','-u',unit,'-n','80','--no-pager','-o','cat'])
     return {'available':show.returncode==0, 'properties':unit_properties(show.stdout),
-            'journal_signals':signals(journal.stdout)}
+            'journal_signals':signals(journal.stdout),'core_policy_events':core_policy_events(journal.stdout)}
 
 
 def ingress_diagnostics():

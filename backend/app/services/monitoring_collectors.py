@@ -400,14 +400,17 @@ def collect(db, job, now):
             payload=obs.model_dump(mode="json"),
         )
     if job.kind == "mikrotik":
-        if not settings.mikrotik_enabled or settings.mikrotik_device_id != d.id:
+        if not settings.mikrotik_enabled or (not settings.mikrotik_native_registry_file and settings.mikrotik_device_id != d.id):
             raise IntegrationFailure("disabled")
         from app.integrations.mikrotik import normalize, require_routeros7
 
-        if settings.mikrotik_native_config_file:
+        if settings.mikrotik_native_config_file or settings.mikrotik_native_registry_file:
             from app.integrations.mikrotik_native import NativeConfig, NativeCredentials, NativeClient
+            from app.integrations.mikrotik_registry import registry_config
             from app.radio_poll import private_json
-            cfg = NativeConfig.model_validate(private_json(settings.mikrotik_native_config_file))
+            cfg = (registry_config(settings.mikrotik_native_registry_file, d.id)
+                   if settings.mikrotik_native_registry_file else
+                   NativeConfig.model_validate(private_json(settings.mikrotik_native_config_file)))
             if (cfg.device_id != d.id or cfg.address != d.ip_address
                     or job.interval_seconds < cfg.min_interval_seconds
                     or (d.vendor or "").casefold() != "mikrotik"):
