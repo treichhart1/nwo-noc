@@ -107,3 +107,30 @@ test('tower inventory does not claim healthy availability for an empty inventory
     const unchanged=await page.request.get('/api/sites/'+site.id,{headers});expect((await unchanged.json()).device_count).toBe(0)
   }finally{expect((await page.request.delete('/api/sites/'+site.id,{headers})).status()).toBe(204)}
 })
+
+test('operator forms preserve rejected input, keyboard focus and a single pending submission',async({page})=>{
+ const env=Object.fromEntries(fs.readFileSync(path.join(process.env.NOC_ACCEPTANCE_STATE!,'acceptance.env'),'utf8').trim().split('\n').map(l=>{const i=l.indexOf('=');return[l.slice(0,i),l.slice(i+1)]}))
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.name))
+ await page.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:18090'?r.continue():r.abort())
+ await page.goto('/?workspace=sites');await page.getByLabel('Username',{exact:true}).fill('acceptance');await page.getByLabel('Password',{exact:true}).fill(env.ADMIN_PASSWORD);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.locator('h1')).toHaveText('Towers & POPs')
+ const token=await page.evaluate(()=>localStorage.getItem('nwo_token'));const headers={Authorization:`Bearer ${token}`}
+ const names=['Synthetic NOC142 duplicate modal','Synthetic NOC142 saved modal'];const ids:number[]=[]
+ const created=await page.request.post('/api/sites',{headers,data:{name:names[0]}});expect(created.status()).toBe(201);ids.push((await created.json()).id)
+ const add=page.getByRole('button',{name:'Add site',exact:true}),dialog=page.getByRole('dialog',{name:'Add WISP site',exact:true})
+ let release=()=>{};let submitted=0
+ try{
+  await add.click();await expect(dialog.getByLabel('Site name',{exact:true})).toBeFocused()
+  await dialog.getByLabel('Site name',{exact:true}).fill(names[0]);await dialog.getByRole('button',{name:'Save',exact:true}).click()
+  await expect(dialog.getByRole('alert')).toContainText('site with this name already exists');await expect(dialog.getByLabel('Site name',{exact:true})).toHaveValue(names[0])
+  await dialog.getByRole('button',{name:'Save',exact:true}).focus();await page.keyboard.press('Tab');await expect(dialog.getByRole('button',{name:'Close Add WISP site',exact:true})).toBeFocused()
+  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(add).toBeFocused()
+  await add.click();await dialog.getByLabel('Site name',{exact:true}).fill(names[1])
+  const gate=new Promise<void>(resolve=>{release=resolve})
+  await page.route('**/api/sites',async r=>{if(r.request().method()==='POST'&&r.request().postDataJSON()?.name===names[1]){submitted++;await gate}await r.continue()})
+  await dialog.getByRole('button',{name:'Save',exact:true}).click();await expect(dialog.getByRole('button',{name:'Saving…',exact:true})).toBeDisabled()
+  await expect(dialog.getByRole('button',{name:'Cancel',exact:true})).toBeDisabled();await expect(dialog.getByLabel('Site name',{exact:true})).toBeDisabled()
+  await page.keyboard.press('Escape');await expect(dialog).toBeVisible();await expect.poll(()=>submitted).toBe(1)
+  release();await expect(dialog).toHaveCount(0)
+  const list=await page.request.get('/api/sites',{headers});expect(list.ok()).toBe(true);const matches=(await list.json()).filter((s:any)=>s.name===names[1]);expect(matches).toHaveLength(1);ids.push(matches[0].id);expect(errors).toEqual([])
+ }finally{release();for(const id of ids)expect((await page.request.delete('/api/sites/'+id,{headers})).status()).toBe(204)}
+})

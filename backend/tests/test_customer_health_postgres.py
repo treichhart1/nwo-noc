@@ -290,3 +290,30 @@ def test_bulk_uisp_observations_do_not_require_a_native_job_or_claim_reachabilit
         assert row['device_status']=='unavailable'
         assert row['health']['state'] not in {'observed_up','healthy'}
         assert service.summary(db,at=at)['counts_reconciled']
+
+
+def test_profile_projects_legacy_nonfinite_without_rewriting_history(health):
+ from types import SimpleNamespace
+ from fastapi.testclient import TestClient
+ from app.main import app
+ from app.core.database import get_db
+ from app.api.deps import current_user
+ from app.models.entities import TelemetrySample
+ from app.customer_support.diagnostics import collect
+ factory,ids,_=health
+ with factory.begin() as db:
+  sample=db.scalar(select(TelemetrySample).where(TelemetrySample.device_id==ids['device']));sample.latency_ms=float('nan');db.flush()
+  app.dependency_overrides[get_db]=lambda:db;app.dependency_overrides[current_user]=lambda:SimpleNamespace(role='admin',is_active=True)
+  try:
+   safe,private=collect(db,ids['customer'],ids['service'])
+   with TestClient(app,raise_server_exceptions=False) as http:response=http.get('/api/customer-health/services/'+str(ids['service']))
+   print({'profile_http':response.status_code,'public_invalid_latency_unavailable':safe['measurements']['latency_ms'] is None})
+   assert response.status_code==200,response.text
+   assert safe['measurements']['latency_ms'] is None
+   assert private['history'][0]['latency_ms'] is None
+   assert private['capabilities']['latency_ms']=='unavailable'
+   db.refresh(sample)
+   import math
+   assert math.isnan(sample.latency_ms)
+  finally:
+   app.dependency_overrides.pop(get_db,None);app.dependency_overrides.pop(current_user,None)

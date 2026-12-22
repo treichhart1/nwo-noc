@@ -161,5 +161,36 @@
     "zip_sha256": "e37ae742c09e13fe47a49fc01ba3eb98996224ed31146ef93177dd70334757b4",
     "synthetic_only": true,
     "installed_archive_qualification": false
+  },
+  "additional_workflows": {
+    "modal_browser": {
+      "passed": 4,
+      "actual_postgresql": true
+    },
+    "raw_json_ingress": {
+      "passed": 8,
+      "actual_postgresql": true
+    },
+    "private_nonfinite_profile": {
+      "passed": 1,
+      "before_http": 500,
+      "after_http": 200,
+      "stored_history_unchanged": true
+    },
+    "customer_health_browser": {
+      "checks": 9,
+      "pngs": 34,
+      "zip_sha256": "7f4c39d87a6789e099cb39f9686aa6349a7ed969a92f5640988ef732406268ae",
+      "source_revision": "8020e26e7a935b8616a105f88e7b9b362a1144af",
+      "source_worktree_dirty": true,
+      "installed_archive_qualification": false
+    }
+  },
+  "latest_backend_regression": {
+    "passed": 2375,
+    "skipped": 1476,
+    "warnings": 3,
+    "elapsed_seconds": 64.24,
+    "database_mode": "SQLite default; PostgreSQL integration tests separately executed, not included as passes here"
   }
 }

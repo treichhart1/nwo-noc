@@ -75,3 +75,10 @@ Baseline: `ef49e82661110977f2ea27b99d1d8d98895c5a1f`. Production: **NO-GO**.
 Full dependencies, acceptance criteria and evidence provenance: COMPLETION.json. Static inventory:574API declarations and1,228controls across69TS/TSX sources (550buttons/60forms/51anchors). This is source inspection, not every-button/runtime/authorization certification.
 
 Source does not prove native vendor compatibility. Live access, licensing and owner authorization remain separate. Baseline final13/13CI each and actual installed pilot do not certify full production. Four retained NOC141B diagnostic rounds above15seconds remain unresolved.
+
+## Additional actual workflow corrections
+
+- **D029 — Modal keyboard and pending-save controls**: Focus entry/return and Tab containment; rejected input retained; Escape/backdrop/cancel cannot interrupt in-flight save; duplicate save prevented. Evidence: {'kind': 'actual_browser_postgresql', 'passed': 4, 'scope': 'production-controls including actual delayed POST, no fabricated response'}.
+- **D030 — Profile navigation and assessment freshness**: Profile receives focus/scroll; close restores trigger; explicit snapshot timestamp and manual refresh also refresh selected profile/history. Evidence: {'kind': 'actual_browser_postgresql', 'checks': 9, 'pngs': 34, 'scope': 'dirty functional checkpoint after 8020e26; no final archive qualification'}.
+- **D031 — Nonstandard raw JSON rejected atomically**: Raw NaN/infinite/surrogate data previously caused database HTTP500; now HTTP422 before sample/device mutation. Valid large numbers, symbolic strings and zero preserved. Typed scalar startup failure hypothesis was NOT reproduced. Evidence: {'kind': 'real_postgresql_http', 'passed': 8, 'scope': 'invalid raw JSON and valid compatibility; native collector/history paths unchanged'}.
+- **D032 — Legacy nonfinite private profile response**: Stored nonfinite latency caused private profile HTTP500. Response-only history projection now null/unavailable; raw observation remains unchanged. Evidence: {'kind': 'real_postgresql_http', 'passed': 1, 'scope': 'before500 reproduced, after200, canonical NaN remains stored'}.

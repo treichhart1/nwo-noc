@@ -1,5 +1,6 @@
 from app.core.config import settings
 from collections import defaultdict
+import json
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.security import OAuth2PasswordRequestForm
@@ -436,6 +437,13 @@ def ingest_telemetry(device_id:int,payload:TelemetryCreate,db:Session=Depends(ge
     device=db.get(Device,device_id)
     if not device: raise HTTPException(status_code=404,detail="Device not found")
     data=payload.model_dump(); data["sampled_at"]=data.get("sampled_at") or datetime.now(timezone.utc)
+    try:
+        # Validate before changing device state or adding a sample. Python's
+        # decoder accepts NaN tokens and lone surrogates that PostgreSQL JSON
+        # cannot persist. Keep valid large integers and symbolic strings intact.
+        json.dumps(data['raw_data'],allow_nan=False,ensure_ascii=False).encode('utf-8')
+    except (ValueError,TypeError,RecursionError):
+        raise HTTPException(422,'raw_data must contain finite, UTF-8 JSON values; no sample or device state was changed') from None
     item=TelemetrySample(device_id=device_id,**data); db.add(item)
     for src,dst in [("cpu_percent","cpu"),("ram_percent","ram"),("signal_dbm","signal")]:
         value=getattr(item,src)

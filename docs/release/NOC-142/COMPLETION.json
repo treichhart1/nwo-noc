@@ -2263,7 +2263,7 @@
       "missing_functionality": "Distinguish authorized local records from fresh/stale/missing measurements; private metadata remains separate from public responses.",
       "external_dependencies": [],
       "required_corrections": [
-        "Do not claim blanket customer field encryption or weaken existing privacy controls"
+        "Preserve private/public evidence separation and label unavailable telemetry explicitly"
       ],
       "acceptance_criteria": [
         "Source inspection and actual authorized workflows; preserve data, query behavior, recovery and independent key custody"
@@ -2308,6 +2308,119 @@
         {
           "kind": "source_inspection",
           "scope": "No real customer information accessed"
+        }
+      ]
+    },
+    {
+      "id": "D029",
+      "module": "Reusable forms",
+      "feature": "Modal keyboard and pending-save controls",
+      "implementation_status": "CORRECTED_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Focus entry/return and Tab containment; rejected input retained; Escape/backdrop/cancel cannot interrupt in-flight save; duplicate save prevented.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI and installed-archive acceptance remain required"
+      ],
+      "acceptance_criteria": [
+        "Actual permission-preserving workflow and negative cases; no fabricated operational evidence"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/main.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_browser_postgresql",
+          "passed": 4,
+          "scope": "production-controls including actual delayed POST, no fabricated response"
+        }
+      ]
+    },
+    {
+      "id": "D030",
+      "module": "Customer Health",
+      "feature": "Profile navigation and assessment freshness",
+      "implementation_status": "CORRECTED_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Profile receives focus/scroll; close restores trigger; explicit snapshot timestamp and manual refresh also refresh selected profile/history.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI and installed-archive acceptance remain required"
+      ],
+      "acceptance_criteria": [
+        "Actual permission-preserving workflow and negative cases; no fabricated operational evidence"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/CustomerHealth.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_browser_postgresql",
+          "checks": 9,
+          "pngs": 34,
+          "scope": "dirty functional checkpoint after 8020e26; no final archive qualification"
+        }
+      ]
+    },
+    {
+      "id": "D031",
+      "module": "Telemetry ingress",
+      "feature": "Nonstandard raw JSON rejected atomically",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Raw NaN/infinite/surrogate data previously caused database HTTP500; now HTTP422 before sample/device mutation. Valid large numbers, symbolic strings and zero preserved. Typed scalar startup failure hypothesis was NOT reproduced.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI and installed-archive acceptance remain required"
+      ],
+      "acceptance_criteria": [
+        "Actual permission-preserving workflow and negative cases; no fabricated operational evidence"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/api/routes.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql_http",
+          "passed": 8,
+          "scope": "invalid raw JSON and valid compatibility; native collector/history paths unchanged"
+        }
+      ]
+    },
+    {
+      "id": "D032",
+      "module": "Customer support diagnostics",
+      "feature": "Legacy nonfinite private profile response",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Stored nonfinite latency caused private profile HTTP500. Response-only history projection now null/unavailable; raw observation remains unchanged.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI and installed-archive acceptance remain required"
+      ],
+      "acceptance_criteria": [
+        "Actual permission-preserving workflow and negative cases; no fabricated operational evidence"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customer_support/diagnostics.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql_http",
+          "passed": 1,
+          "scope": "before500 reproduced, after200, canonical NaN remains stored"
         }
       ]
     }
