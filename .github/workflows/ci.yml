@@ -374,6 +374,7 @@ jobs:
             tests/test_dashboard_postgres_scale.py \
             tests/test_operations_postgres.py \
             tests/test_monitoring_postgres.py \
+            tests/test_telemetry_ingress.py \
             tests/test_operational_readiness_postgres.py \
             tests/test_read_only_integrations_postgres.py \
             tests/test_vendor_rf_postgres.py \

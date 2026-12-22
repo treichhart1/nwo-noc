@@ -192,5 +192,20 @@
     "warnings": 3,
     "elapsed_seconds": 64.24,
     "database_mode": "SQLite default; PostgreSQL integration tests separately executed, not included as passes here"
-  }
+  },
+  "latest_real_postgresql_regression": {
+    "passed": 82,
+    "warnings": 2,
+    "elapsed_seconds": 44.98,
+    "scope": "customer_health_postgres, telemetry_ingress, support_conversations"
+  },
+  "clean_customer_health_browser": {
+    "source_revision": "611c18b7cd57814e025a920a3de9916ddea17e3a",
+    "source_worktree_dirty": false,
+    "checks": 9,
+    "original_pngs": 34,
+    "zip_sha256": "ee8487042cccb65edc42381c07e72813178daa97067712349f5552f9707c714c",
+    "installed_archive_qualification": false
+  },
+  "source_hashes_scope": "Historical initial correction checkpoint; later verification is separately identified by source revision. Not final-head hashes."
 }
