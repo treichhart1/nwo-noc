@@ -118,7 +118,17 @@ def main():
                     for k,v in response.getheaders():
                         if k.lower() not in {'content-length','connection','transfer-encoding'}:
                             self.send_header(k,v)
-                    self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);conn.close();return
+                    self.send_header('Content-Length',str(len(data)))
+                    try:
+                        self.end_headers();self.wfile.write(data)
+                    except (BrokenPipeError,ConnectionResetError):
+                        # Browser navigation may cancel an in-flight response.
+                        # Release the real backend connection; do not fabricate
+                        # a response or hide application/HTTP failures.
+                        pass
+                    finally:
+                        conn.close()
+                    return
                 if self.command!='GET':
                     self.send_error(405);return
                 super().do_GET()

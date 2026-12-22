@@ -23,7 +23,7 @@ function History({series}:{series:any[]}){
 }
 
 function NetworkHistory({samples}:{samples?:{at:string;signal_dbm:number|null;latency_ms:number|null;packet_loss_percent:number|null}[]}){
- const metrics=[['signal_dbm','Radio signal',' dBm'],['latency_ms','Round-trip latency',' ms'],['packet_loss_percent','Recorded packet loss','%']] as const
+ const metrics=[['signal_dbm','Radio signal',' dBm'],['latency_ms','Round-trip latency',' ms'],['packet_loss_percent','Packet loss','%']] as const
  return <section aria-label="Customer network measurement history"><h3>Recorded network history</h3><p>Up to ten authorized retained measurements. Timestamps and missing values are preserved; historical points do not establish current service health or a speed test.</p>{metrics.map(([key,label,unit])=>{
   const points=[...(samples||[])].filter(r=>typeof r[key]==='number'&&Number.isFinite(r[key])&&Number.isFinite(Date.parse(r.at))).reverse()
   const values=points.map(r=>r[key] as number),low=values.length?Math.min(...values):0,high=values.length?Math.max(...values):0,start=points.length?Date.parse(points[0].at):0,end=points.length?Date.parse(points[points.length-1].at):0
