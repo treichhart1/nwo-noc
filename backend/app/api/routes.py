@@ -475,8 +475,10 @@ def run_monitor_check(device_id: int, db: Session = Depends(get_db), _=Depends(r
     if not device: raise HTTPException(status_code=404, detail="Device not found")
     from app.integrations.read_only import IntegrationFailure
     try:return check_device(db, device, force=True)
-    except IntegrationFailure:
-        db.rollback();raise HTTPException(409,"Monitoring collection is disabled by operator") from None
+    except IntegrationFailure as exc:
+        db.rollback()
+        detail = "Monitoring target is not configured; no network observation was recorded" if exc.code == 'configuration_invalid' else "Monitoring collection is disabled by operator or offline policy; no network observation was recorded"
+        raise HTTPException(409, detail) from None
 
 @router.get("/devices/{device_id}/monitor/checks", response_model=list[MonitorCheckOut])
 def monitor_history(device_id: int, hours: int = Query(24, ge=1, le=720), limit: int = Query(500, ge=1, le=5000), db: Session = Depends(get_db), _=Depends(current_user)):

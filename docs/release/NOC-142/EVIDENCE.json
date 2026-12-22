@@ -1,0 +1,42 @@
+{
+  "baseline": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+  "decision": "NO-GO",
+  "scope": "Initial source audit and actual local functional correction; no final installation/production claim",
+  "backend_postgresql_monitoring": {
+    "passed": 45,
+    "warnings": 1
+  },
+  "frontend_build": "PASS",
+  "browser": {
+    "status": "PASS",
+    "actual_built_application": true,
+    "actual_postgresql_api": true,
+    "synthetic_only": true,
+    "installed_archive_qualification": false,
+    "empty_alerts_not_healthy": true,
+    "zero_readings_preserved": true,
+    "rejected_check_no_false_outage": true,
+    "validation_error_actionable": true,
+    "uncaught_errors": 0
+  },
+  "source_hashes": {
+    "backend/app/services/monitoring.py": "8c7297a4b233ea886dbb709718d6f3a34afefc483c5c3a2eaf54d97ea8a63679",
+    "backend/app/api/routes.py": "e2863ba3dcbe1c88ac357e8dfa19e5c3a7d38d0d8d51fcfa5869f010a2e7dd75",
+    "frontend/src/main.tsx": "b6440dbd9c389bac523afaabd35d3a1ecd4e53302875e5d92c4ef40f9b99b6e3",
+    "frontend/src/lib/api.ts": "e61cdbbec06c4cffe7962137080688cd4b0f6b9039394251178e7197371ed08b",
+    "frontend/tests/production-controls.spec.ts": "a5513f2fa409d82e05647062481125764d9538f0ee956a231d767c35465af20e"
+  },
+  "unexecuted": [
+    "Final exact-source13-job push/PR",
+    "Final archive Ubuntu installation/reboot/recovery",
+    "Complete all1228GUI control workflows",
+    "Combined360 and qualified six-hour production acceptance"
+  ],
+  "backend_full": {
+    "passed": 2363,
+    "skipped": 1439,
+    "warnings": 3,
+    "seconds": 52.66,
+    "scope": "Local SQLite-capable/full collection; dedicated PostgreSQL45PASS run separately"
+  }
+}

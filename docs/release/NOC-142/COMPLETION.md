@@ -1,0 +1,67 @@
+# NOC-142 completion matrix
+
+Initial complete module inventory plus confirmed granular gaps; GUI action inventory and vendor contracts require continuing review. No feature is removed. Source presence is not functional evidence.
+
+Baseline: `ef49e82661110977f2ea27b99d1d8d98895c5a1f`. Production: **NO-GO**.
+
+| ID | Module / feature | Implementation | Production status | Missing functionality / acceptance dependency |
+|---|---|---|---|---|
+| M001 | AI NOC dashboard / AI NOC dashboard | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Live statistics require verified collectors; unknown/stale preserved |
+| M002 | Network topology / Network topology | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Approved topology only; no automatic network changes |
+| M003 | Tower monitoring / Tower monitoring | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Hardware accuracy and sensor availability unverified |
+| M004 | Device management / Device management | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Inventory is not verified live availability |
+| M005 | MikroTik monitoring / MikroTik monitoring | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | No BGP collector, SwOS or safe native LTE monitor; model sensors optional |
+| M006 | Ubiquiti monitoring / Ubiquiti monitoring | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Wave/AF5XHD model contracts and secure protocol/MIB acceptance blocked |
+| M007 | Cambium monitoring / Cambium monitoring | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Exact MIB/build required; Force4600C subscriber role; no AFC state/config writes |
+| M008 | Microwave monitoring / Microwave monitoring | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | RACOM secure transport and exact Aviat option/build blocked; no AF11 native profile |
+| M009 | UISP integration / UISP integration | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Installed NMS schema and read-only account acceptance required |
+| M010 | Down Detector / Down Detector | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Correlation is evidence-based, not confirmed cause; publication separate |
+| M011 | AI IPAM / AI IPAM | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Discovery observations require approval; no address writes |
+| M012 | Equipment inventory / Equipment inventory | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Actual assets and transactions need operator review |
+| M013 | Technician dashboard / Technician dashboard | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Role restrictions preserved; synthetic work orders only |
+| M014 | Maintenance and documentation / Maintenance and documentation | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Live scanner/current definitions and retention acceptance required |
+| M015 | Fiber infrastructure / Fiber infrastructure | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Approved as-built import only; no separate repository changes |
+| M016 | Wireless coverage / Wireless coverage | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Advisory modeling, not guaranteed coverage or certified FCC availability |
+| M017 | LiDAR and terrain / LiDAR and terrain | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Licensed regional data and engineering/source validation required |
+| M018 | Cellular mapping / Cellular mapping | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Open-data estimates not confirmed towers; licenses/coverage uncertain |
+| M019 | Customer management / Customer management | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Canonical synthetic/export synchronization; not live billing certification |
+| M020 | Powercode integration / Powercode integration | IMPLEMENTED | BLOCKED | Native endpoints/auth/write semantics unverified; native connectivity BLOCKED |
+| M021 | Customer signup and installation / Customer signup and installation | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Turnstile, sender/domain/site activation and live operational review required |
+| M022 | Cancellation and retention / Cancellation and retention | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Requests require identity review; no automatic cancellation/billing writes |
+| M023 | Competitor intelligence / Competitor intelligence | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Reported offers and advisory risk are not verified competitor coverage or prediction |
+| M024 | Profitability and ROI / Profitability and ROI | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Contracted/estimated versus billed revenue; no invented historical denominators |
+| M025 | Unified communications / Unified communications | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Independent approvals/suppression; no native live delivery authorized |
+| M026 | SMS Slack and email / SMS Slack and email | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Native Twilio/Telnyx/Slack/SendGrid/SMTP mock/local fixtures only; ambiguous acceptance quarantined |
+| M027 | WordPress integrations / WordPress integrations | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Three installable plugins; no company website changes; public/private boundaries retained |
+| M028 | FCC BDC Filing Center / FCC BDC Filing Center | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Internal validation only; Fabric license/current period engineering/certification and manual FCC acceptance required |
+| M029 | System administration / System administration | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Actual VPN/MFA, TLS custody, server permissions and signing remain operator gates |
+| M030 | Hardware and integration readiness / Hardware and integration readiness | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Documentary catalog/config presence; never synthetic-to-live certification |
+| M031 | Global company/time-zone first-run wizard / Global company/time-zone first-run wizard | NOT IMPLEMENTED | BLOCKED | No global organization/profile wizard is introduced. Existing channel/plugin branding, notification time zone, interactive administrator setup and host network/backup configuration are used in order; no duplicate settings store. |
+| M032 | Customer support and canonical tickets / Customer support and canonical tickets | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Per-workflow audit and current acceptance required; source presence alone does not establish completeness. |
+| M033 | Customer Health Center / Customer Health Center | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Per-workflow audit and current acceptance required; source presence alone does not establish completeness. |
+| M034 | LibreQoS read-only evidence / LibreQoS read-only evidence | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Per-workflow audit and current acceptance required; source presence alone does not establish completeness. |
+| D001 | Network monitoring / MikroTik native fleet | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | 2 simultaneous ROS6/7 TLS fixtures, not all owner hardware/firmware certification |
+| D002 | Network monitoring / Multiple independent UISP servers | PARTIAL | INCOMPLETE | Singleton credentials/state/import source and RF lookup collide across servers |
+| D003 | Network monitoring / SNMPv3 authPriv mixed vendor | IMPLEMENTED | LIVE_ACCEPTANCE_REQUIRED | Native GET transport exists; secure model/firmware mappings require evidence |
+| D004 | Network monitoring / Router queue utilization | MISSING_NATIVE_METRICS | INCOMPLETE | No verified queue snapshot in native fixed-read/typed model |
+| D005 | Network monitoring / End-to-end latency jitter packet loss | PARTIAL | INCOMPLETE | TCP check latency is not ICMP/one-way jitter or end-to-end packet loss |
+| D006 | Network monitoring / Ubiquiti Wave and AF models | FOUNDATION_ONLY | VENDOR_BLOCKED | No blanket Wave/AF5XHD/AF11 native compatibility |
+| D007 | Network monitoring / Cambium Force4600C and licensed microwave | PARTIAL | VENDOR_BLOCKED | Exact subscriber/AP firmware, secure RACOM/Aviat profiles and options unverified |
+| D008 | Powercode / Native accounts services mappings packages statuses history revenue | FOUNDATION_ONLY | VENDOR_BLOCKED | No native connector; local snapshot fallback is not native implementation |
+| D009 | Powercode / Provisioning and activation | SYNTHETIC_ONLY | VENDOR_BLOCKED | Provider-independent state/approval/idempotency exists; no native writes |
+| D010 | Operations / Permanent production enrollment and revocation | PARTIAL | QUALIFICATION_BLOCKED | Current signed read-only pilot expires; cannot be permanent operating model |
+| D011 | Performance / Mature history15-second timing | INTEGRITY_PASS_TIMING_FAIL | FAIL | Depth100 round1=17.115s; keep all30 measured rounds |
+| D012 | Performance / Extended120-round timing | INTEGRITY_PASS_TIMING_FAIL | FAIL | Rounds14/96/118=17.092/15.447/15.035s,120000 samples/receipts retained |
+| D013 | Performance / Combined360 rounds and qualified six hours | RUNNER_IMPLEMENTED | QUALIFICATION_BLOCKED | Historical combined failures and no qualified six-hour pass |
+| D014 | GUI / Empty alert list health statement | CORRECTED_FUNCTIONAL_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Empty list incorrectly says network is clear |
+| D015 | GUI / Zero-valued device telemetry | EXISTING_ZERO_PRESERVATION | EXISTING_BEHAVIOR_BROWSER_VERIFIED | Initial suspected truthiness defect NOT REPRODUCED: CPU/RAM/signal are formatted into nonempty strings before fallback; retain current implementation and verify actual browser. |
+| D016 | GUI / All routes controls forms and errors | PARTIAL_VERIFICATION | NOT_TESTED_EXHAUSTIVELY | 42-view screenshots are not every-button workflow certification |
+| D017 | Security / Image and dependency findings | SCANNED | OPERATOR_ACTION_REQUIRED | 0HIGH/CRITICAL does not resolve lower findings or all licensing |
+| D018 | Recovery / Independent physical off-site disaster recovery | VM_TESTED | OPERATOR_ACTION_REQUIRED | Disposable source-off VM restore is not physical off-site proof |
+| D019 | Monitoring and GUI correctness / Offline rejection creates false reachability failure | CORRECTED_FUNCTIONAL_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Corrected: manual collection now rejects policy/configuration before history writes; default worker suppresses unmeasured targets. |
+| D020 | Monitoring and GUI correctness / Device and incident action exception handling | CORRECTED_FUNCTIONAL_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Corrected: catch failed actions, preserve form/status and clear pending state; device browser negative paths passed. |
+| D021 | Monitoring and GUI correctness / Structured API validation errors | CORRECTED_FUNCTIONAL_TESTED | FINAL_SOURCE_QUALIFICATION_REQUIRED | Corrected: bounded field-only validation descriptions; do not display rejected inputs or[object Object]. |
+
+Full dependencies, acceptance criteria and evidence provenance: COMPLETION.json. Static inventory:574API declarations and1,228controls across69TS/TSX sources (550buttons/60forms/51anchors). This is source inspection, not every-button/runtime/authorization certification.
+
+Source does not prove native vendor compatibility. Live access, licensing and owner authorization remain separate. Baseline final13/13CI each and actual installed pilot do not certify full production. Four retained NOC141B diagnostic rounds above15seconds remain unresolved.
