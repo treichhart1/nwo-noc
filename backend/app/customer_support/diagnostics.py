@@ -210,4 +210,9 @@ def collect(db, customer_id, service_id, *, at=None):
     from app.customer_health.service import safe_projection, evidence as health_evidence
     private["libreqos"] = health_evidence(db, service.id, at=at)
     safe["customer_performance"] = safe_projection(private["libreqos"])
+    # Canonical authorization and measurement freshness are different facts.
+    # The operator view previously always fell back to "unavailable" because
+    # only the rejected paths populated source_status.
+    private['source_status'] = 'authorized_local_records'
+    private['telemetry_freshness'] = safe['evidence_status']
     return safe, private

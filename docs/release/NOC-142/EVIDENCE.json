@@ -25,7 +25,7 @@
     "frontend/src/main.tsx": "820ca7ad1fd1df16c3d002f291927d1eafb2a2c0bc8a3fa8b0985d53787f1006",
     "frontend/src/lib/api.ts": "e61cdbbec06c4cffe7962137080688cd4b0f6b9039394251178e7197371ed08b",
     "frontend/tests/production-controls.spec.ts": "64411a0357c8770d007266da6097fdae95b87aa7ee39468fe94bb408d68ae67c",
-    "backend/app/integrations/uisp_servers.py": "d387a8f4c9f34741caa342d3a7f20bf95cfe80731010183282eab20501033176",
+    "backend/app/integrations/uisp_servers.py": "11457889700e55f3fb9be5a280418bf04f61045d7ecf7a20f9fa1301c340dcaa",
     "backend/alembic/versions/0044_uisp_servers.py": "f60d0f64fc5aab17977e0fded7ef4dcc38cb6fe2018059c88b72373b88ae4e4d",
     "frontend/src/UISPServers.tsx": "c93422286278ef67777ffd4d24d367635e8d84ad3ec4543e31801c8c0527844b"
   },
@@ -119,5 +119,47 @@
     "files_unchanged": 6,
     "baseline": "861cdde143bc77dbce66c5ec79e7e3b6a7600a69",
     "status": "PASS"
+  },
+  "backend_full_observation_checkpoint": {
+    "commit": "91b2af0c859520bb3b951b0ce80164b8b4b369e9",
+    "passed": 2375,
+    "skipped": 1467,
+    "warnings": 3,
+    "seconds": 60.5,
+    "scope": "Full local collection; environment skips not passed integration gates"
+  },
+  "uisp_health_freshness_regression": {
+    "passed": 77,
+    "warnings": 2,
+    "seconds": 40.05,
+    "scope": "Actual PostgreSQL/isolated HTTP transport, not live hardware"
+  },
+  "uisp_customer_degradation_recovery": {
+    "passed": 1,
+    "seconds": 6.96,
+    "preserved_samples": 7,
+    "description": "Actual existing UISP collector, canonical customer mapping, three weak/three clear observations, then source failure unknown"
+  },
+  "customer_health_browser": {
+    "commit": "ed7c7af593c4c328d8df9d14fc0636b0be61a144",
+    "tree": "21572daf02be60f60938b3282ad269cdfc9c25b8",
+    "clean_worktree": true,
+    "checks": 9,
+    "original_pngs": 34,
+    "services": 64,
+    "sites": 4,
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "desktop": true,
+    "qhd": true,
+    "tablet": true,
+    "mobile": true,
+    "uncaught_browser_exceptions": 0,
+    "unintended_document_overflow": false,
+    "zip_sha256": "e37ae742c09e13fe47a49fc01ba3eb98996224ed31146ef93177dd70334757b4",
+    "synthetic_only": true,
+    "installed_archive_qualification": false
   }
 }

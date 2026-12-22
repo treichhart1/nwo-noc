@@ -2233,9 +2233,9 @@
       "id": "D026",
       "module": "Customer Health GUI",
       "feature": "Retained radio and latency history absent from profiles",
-      "implementation_status": "IMPLEMENTED_VALIDATION_IN_PROGRESS",
+      "implementation_status": "CORRECTED_ACTUAL_BROWSER_TESTED",
       "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
-      "missing_functionality": "Existing authorized ten-point network history is now rendered with units and unavailable states; actual browser acceptance pending.",
+      "missing_functionality": "Existing authorized ten-point radio/latency/packet-loss history now renders units, zeroes and unavailable states; final package qualification still pending.",
       "external_dependencies": [],
       "required_corrections": [
         "Complete final exact-source acceptance without bypassing retained production blockers"
@@ -2243,7 +2243,73 @@
       "acceptance_criteria": [
         "Actual canonical data, stale/error/authorization paths, no fabricated values or duplicated engines"
       ],
-      "verification_evidence": []
+      "verification_evidence": [
+        {
+          "kind": "actual_built_app_postgresql_browser",
+          "commit": "ed7c7af593c4c328d8df9d14fc0636b0be61a144",
+          "checks": 9,
+          "pngs": 34,
+          "synthetic_only": true,
+          "installed_archive_qualification": false
+        }
+      ]
+    },
+    {
+      "id": "D027",
+      "module": "Customer support diagnostics",
+      "feature": "Valid source label omitted",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Distinguish authorized local records from fresh/stale/missing measurements; private metadata remains separate from public responses.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Do not claim blanket customer field encryption or weaken existing privacy controls"
+      ],
+      "acceptance_criteria": [
+        "Source inspection and actual authorized workflows; preserve data, query behavior, recovery and independent key custody"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customer_support/diagnostics.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "passed": 2,
+          "scope": "Stale and missing diagnostic records; private-only source/freshness metadata"
+        }
+      ]
+    },
+    {
+      "id": "D028",
+      "module": "Customer privacy",
+      "feature": "Canonical contact at-rest encryption scope",
+      "implementation_status": "AT_REST_ENCRYPTION_NOT_VERIFIED",
+      "production_status": "SECURITY_REVIEW_REQUIRED",
+      "missing_functionality": "CustomerAccount name/phone/email and CustomerService address use ordinary SQL text. Applicant/support encryption and encrypted backups do not prove field-level or full-volume encryption for these canonical records.",
+      "external_dependencies": [
+        "Reviewed at-rest threat model and key custody; verified storage encryption or compatible reviewed field-encryption migration before real contact imports"
+      ],
+      "required_corrections": [
+        "Do not claim blanket customer field encryption or weaken existing privacy controls"
+      ],
+      "acceptance_criteria": [
+        "Source inspection and actual authorized workflows; preserve data, query behavior, recovery and independent key custody"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customers/models.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_inspection",
+          "scope": "No real customer information accessed"
+        }
+      ]
     }
   ]
 }
