@@ -116,3 +116,20 @@ def test_registration_suspension_revokes_staff_inbox_scope(configured,monkeypatc
         assert error.value.status_code==404
         assert ident not in [r['id'] for r in conversations(Response(),0,db,user)['items']]
         assert scoped(db,ident,SimpleNamespace(id=ids['user'],role='admin')).id==ident
+
+
+@pytest.mark.parametrize('provider',['twilio','sendgrid'])
+def test_revoked_manual_reply_actor_rechecked_for_every_channel(configured,provider):
+    from uuid import uuid4
+    from app.models.entities import User
+    from app.notifications.email_models import EmailProvider
+    from app.customer_support.channel_models import SupportEnvelope
+    from app.customer_support import delivery
+    f,ids=configured
+    with f.begin() as db:
+        staff=User(username='manual-reply-'+uuid4().hex,email=uuid4().hex+'@example.invalid',role='operator',password_hash='synthetic',is_active=True);db.add(staff);db.flush()
+        if provider=='sendgrid':db.add(EmailProvider(name=provider,config={},revision=1));db.flush()
+        c=db.get(Conversation,ids['conversation']);c.takeover=True
+        did=channels.enqueue(db,c,source_key='synthetic-manual-'+str(uuid4()),purpose='human',requested_by=staff.id,provider=provider,destination='+14195550100' if provider=='twilio' else 'synthetic@example.invalid',number=NUMBER if provider=='twilio' else None,body='Please contact support for assistance.',simulated=True)
+        staff.is_active=False;db.flush()
+        with pytest.raises(ValueError,match='Staff number authorization changed'):delivery.check(db,db.get(SupportEnvelope,did),fixture=True)

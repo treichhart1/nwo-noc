@@ -101,12 +101,12 @@ def check(db, e, *, fixture=False, reserved=False):
     p = db.get(sms.Provider if sms_channel else EmailProvider, e.provider)
     if not p or p.revision != e.provider_revision:
         raise ValueError("Provider configuration changed")
+    from .numbers import route as number_route, scope as number_scope
+    requested = db.get(User,data["requested_by"]) if data.get("requested_by") else None
+    if e.purpose == "human" and (data.get("requested_by") or cfg.phone_routes):
+        if not requested or not requested.is_active or requested.role not in {"admin","operator","technician"} or (requested.role == "technician" and c.assigned_to != requested.id) or not db.scalar(select(Conversation.id).where(Conversation.id==c.id,*number_scope(db,requested,Conversation))):
+            raise ValueError("Staff number authorization changed")
     if sms_channel:
-        from .numbers import route as number_route, scope as number_scope
-        requested = db.get(User,data["requested_by"]) if data.get("requested_by") else None
-        if e.purpose == "human" and (data.get("requested_by") or cfg.phone_routes):
-            if not requested or not requested.is_active or requested.role not in {"admin","operator","technician"} or (requested.role == "technician" and c.assigned_to != requested.id) or not db.scalar(select(Conversation.id).where(Conversation.id==c.id,*number_scope(db,requested,Conversation))):
-                raise ValueError("Staff number authorization changed")
         if not cfg.sms_replies and e.purpose != "verification":
             raise ValueError("SMS replies disabled")
         if (

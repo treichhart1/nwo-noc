@@ -52,3 +52,13 @@ def test_registration_future_and_invalid_staff_rejected(policy_api):
  assert http.put('/api/customer-support/settings',json=cfg).status_code==422
  cfg=http.get('/api/customer-support/settings').json()['config'];cfg['on_call_shifts']=[{'id':str(uuid4()),'staff_id':9999999,'starts_at':now().isoformat(),'ends_at':(now()+timedelta(hours=2)).isoformat(),'level':1}]
  assert http.put('/api/customer-support/settings',json=cfg).status_code==422
+
+
+def test_erased_ticket_not_offered_as_actionable_on_call_work(policy_api):
+ from app.customer_support.models import Ticket
+ http,f,ids,user=policy_api;reference='NWO-'+uuid4().hex[:16].upper()
+ with f.begin() as db:
+  db.add(Ticket(submission_key=str(uuid4()),digest='0'*64,reference=reference,wrapped_key='',pii_ciphertext='',customer_id=ids['customer'],service_id=ids['service'],status='open',priority='normal',revision=1))
+ response=http.get('/api/customer-support/operations');assert response.status_code==200
+ assert reference not in [r['reference'] for r in response.json()['tickets']]
+ assert http.post('/api/customer-support/operations/tickets/'+reference+'/acknowledge',json={'request_key':str(uuid4())}).status_code==404

@@ -1117,7 +1117,7 @@ def communications_operations(response:Response,offset:int=Query(0,ge=0,le=10000
     from .numbers import ticket_scope as number_ticket_scope
     from .operations import status
     cfg=channels.policy(db)[1]
-    q=select(Ticket).where(Ticket.closed_at.is_(None),Ticket.status.notin_(['closed','resolved']),*number_ticket_scope(db,user,Ticket))
+    q=select(Ticket).where(Ticket.closed_at.is_(None),Ticket.wrapped_key!='',Ticket.status.notin_(['closed','resolved']),*number_ticket_scope(db,user,Ticket))
     if user.role=='technician':q=q.where(Ticket.assigned_to==user.id)
     rows=list(db.scalars(q.order_by(Ticket.created_at,Ticket.reference).offset(offset).limit(51)))
     try:channels.policy(db,authorized=True);authorized=True
