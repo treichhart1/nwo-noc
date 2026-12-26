@@ -9,6 +9,7 @@ from app.core.database import get_db
 from app.api.deps import current_user
 from app.customer_support.models import now
 from test_support_conversations import context,pg_database
+from test_support_channels import configured
 
 @pytest.fixture
 def policy_api(context,monkeypatch):
@@ -62,3 +63,25 @@ def test_erased_ticket_not_offered_as_actionable_on_call_work(policy_api):
  response=http.get('/api/customer-support/operations');assert response.status_code==200
  assert reference not in [r['reference'] for r in response.json()['tickets']]
  assert http.post('/api/customer-support/operations/tickets/'+reference+'/acknowledge',json={'request_key':str(uuid4())}).status_code==404
+
+
+def test_removing_legacy_number_restriction_cannot_restore_broader_staff_access(configured,monkeypatch):
+ from app.customer_support.channel_models import SupportBinding
+ from app.customer_support.channels import protected
+ from app.notifications.sms_identity import contact_hash
+ f,ids=configured;number='+14195550103';user=SimpleNamespace(id=ids['user'],role='admin')
+ def session():
+  with f() as db:yield db
+ monkeypatch.setitem(app.dependency_overrides,get_db,session);monkeypatch.setitem(app.dependency_overrides,current_user,lambda:user)
+ with TestClient(app) as http:
+  cfg=http.get('/api/customer-support/settings').json()['config'];cfg['phone_routes']=[{'provider':'twilio','number':number,'purpose':'support','enabled':False,'staff_ids':[]}]
+  assert http.put('/api/customer-support/settings',json=cfg).status_code==200
+  with f.begin() as db:db.add(SupportBinding(provider='twilio',number=number,contact_hash=contact_hash('+14195550100'),conversation_id=ids['conversation'],ciphertext=protected({'peer':'+14195550100'})))
+  user.role='operator';assert http.get('/api/customer-support/conversations/'+ids['conversation']).status_code==404
+  user.role='admin';saved=http.get('/api/customer-support/settings').json();cfg=saved['config'];cfg['phone_routes']=[]
+  response=http.put('/api/customer-support/settings',json=cfg,headers={'If-Match':str(saved['revision'])})
+  user.role='operator';read=http.get('/api/customer-support/conversations/'+ids['conversation'])
+  assert (response.status_code,read.status_code)==(409,404),{'save_status':response.status_code,'staff_read_status':read.status_code}
+  user.role='admin';saved=http.get('/api/customer-support/settings').json();cfg=saved['config'];cfg['enabled']=False;cfg['numbers']={};cfg['phone_routes']=[]
+  assert http.put('/api/customer-support/settings',json=cfg,headers={'If-Match':str(saved['revision'])}).status_code==200
+  user.role='operator';assert http.get('/api/customer-support/conversations/'+ids['conversation']).status_code==404

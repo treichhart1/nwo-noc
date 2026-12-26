@@ -731,7 +731,11 @@ def save_support_settings(
     prior = db.get(SupportPolicy,1)
     if if_match is not None and if_match != str(prior.revision if prior else 0):
         raise HTTPException(409,"Support policy changed; reload before saving. No configuration was overwritten")
-    previous = SupportConfig.model_validate(prior.config if prior else {}).registration_records
+    previous_config = SupportConfig.model_validate(prior.config if prior else {})
+    explicit_routes = {(r.provider,r.number) for r in body.phone_routes}
+    if any(body.numbers.get(r.provider)==r.number and (r.provider,r.number) not in explicit_routes for r in previous_config.phone_routes):
+        raise HTTPException(409,"Keep a disabled restriction when revoking a dedicated number; remove its dedicated assignment before deleting the restriction")
+    previous = previous_config.registration_records
     if body.registration_records[:len(previous)] != previous:
         raise HTTPException(409,'Registration history is append-only; append a new status observation')
     if any(r.observed_at>now() for r in body.registration_records[len(previous):]):
