@@ -68,3 +68,16 @@ def test_overlapping_or_naive_shifts_rejected():
  at=now();s=OnCallShift(id=uuid4(),staff_id=1,starts_at=at,ends_at=at+timedelta(hours=1))
  with pytest.raises(ValueError):SupportConfig(on_call_shifts=[s,s.model_copy(update={'id':uuid4()})])
  with pytest.raises(ValueError):OnCallShift(id=uuid4(),staff_id=1,starts_at=at.replace(tzinfo=None),ends_at=at+timedelta(hours=1))
+
+
+def test_inactive_acknowledging_staff_cannot_stop_escalation(rota):
+ f,ids,ref,at=rota
+ with f.begin() as db:
+  assert operations.dispatch(db,at=at)['dispatched']==1
+  operations.acknowledge(db,ref,db.get(User,ids['primary']),uuid4())
+ with f.begin() as db:
+  db.get(User,ids['primary']).is_active=False;db.flush()
+  row=db.scalar(select(Ticket).where(Ticket.reference==ref));cfg=SupportConfig.model_validate(db.get(SupportPolicy,1).config)
+  assert not operations.status(db,row,cfg,at)['acknowledged']
+  assert operations.dispatch(db,at=at+timedelta(minutes=15))['dispatched']==1
+  assert row.assigned_to==ids['secondary'] and row.priority=='normal'

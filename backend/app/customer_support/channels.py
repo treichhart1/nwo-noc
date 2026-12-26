@@ -11,7 +11,7 @@ import secrets
 from datetime import timedelta
 from types import SimpleNamespace
 from uuid import uuid4
-from sqlalchemy import select, func, text
+from sqlalchemy import select, func, text, or_
 from app.core.config import settings
 from app.customers.models import CustomerAccount, CustomerService
 from app.models.entities import User
@@ -515,6 +515,7 @@ def process_inbound(db):
             )
             db.add(binding)
     if active_route.purpose != "support":
+        if not c.takeover:c.control_revision+=1
         c.takeover = True
         c.state = "human_requested"
     # STOP is enforced by the original gateway before this worker; never send a second STOP confirmation.
@@ -570,6 +571,7 @@ def process_inbound(db):
         if (
             target
             and target.verified_at
+            and not db.scalar(select(SupportBinding.id).where(SupportBinding.conversation_id==target.id,SupportBinding.ciphertext!='',or_(SupportBinding.provider!=event.provider,SupportBinding.number!=data['number'])).limit(1))
             and utc(target.expires_at) > now()
             and target.state != "closed"
             and account
@@ -684,6 +686,8 @@ def process_inbound(db):
             c.message_count += 1
             c.pending = True
         outcome = "message_retained"
+    if active_route.purpose != "support" and not c.takeover:
+        c.takeover=True;c.state="human_requested";c.control_revision+=1
     if response and active_route.purpose == "emergency":
         response = cfg.emergency_instructions + " " + response
     if response:

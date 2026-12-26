@@ -78,7 +78,8 @@ with SessionLocal() as db:
  oncall=db.get(OnCallState,ticket.reference);assert oncall and oncall.cycle==2 and oncall.acknowledged_by==inbox.user_id and oncall.acknowledged_at
  assert operator_data(conv)['internal_notes'][0]['text']=='Synthetic encrypted internal recovery note'
  assert 'Synthetic encrypted internal recovery note' not in conv.operator_ciphertext
- assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_class p CROSS JOIN LATERAL aclexplode(COALESCE(p.relacl,acldefault('r',p.relowner))) a WHERE p.oid='public.support_inbox_state'::regclass AND a.grantee=0)"))
+ for private_table in ['support_inbox_state','support_oncall_state']:
+  assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_class p CROSS JOIN LATERAL aclexplode(COALESCE(p.relacl,acldefault('r',p.relowner))) a WHERE p.oid=to_regclass(:table) AND a.grantee=0)"),{'table':'public.'+private_table})
  from app.customer_support.channel_models import SupportBinding,SupportEnvelope,SupportPolicy,SupportKnowledge
  from app.customer_support.channels import unlock
  from app.notifications.models import NotificationDelivery

@@ -1110,7 +1110,7 @@ class OnCallAcknowledgement(BaseModel):
 
 
 @router.get('/operations')
-def communications_operations(response:Response,db=Depends(get_db),user=Depends(current_user)):
+def communications_operations(response:Response,offset:int=Query(0,ge=0,le=100000),db=Depends(get_db),user=Depends(current_user)):
     if user.role not in {'admin','operator','technician'}:raise HTTPException(403,'Support staff access required')
     response.headers['Cache-Control']='no-store'
     from .models import Ticket
@@ -1119,10 +1119,10 @@ def communications_operations(response:Response,db=Depends(get_db),user=Depends(
     cfg=channels.policy(db)[1]
     q=select(Ticket).where(Ticket.closed_at.is_(None),Ticket.status.notin_(['closed','resolved']),*number_ticket_scope(db,user,Ticket))
     if user.role=='technician':q=q.where(Ticket.assigned_to==user.id)
-    rows=list(db.scalars(q.order_by(Ticket.created_at,Ticket.reference).limit(50)))
+    rows=list(db.scalars(q.order_by(Ticket.created_at,Ticket.reference).offset(offset).limit(51)))
     try:channels.policy(db,authorized=True);authorized=True
     except ValueError:authorized=False
-    return {'on_call_enabled':cfg.on_call_enabled and authorized,'on_call_configured':cfg.on_call_enabled,'tickets':[{'reference':t.reference,'assigned_to':t.assigned_to,'state':t.status,**status(db,t,cfg,now())} for t in rows], 'registration_scope':'Operator-recorded provider evidence; not carrier/legal approval or live delivery verification','activation_scope':'Provider, host and recipient authorizations remain independent; this workspace does not activate them'}
+    return {'on_call_enabled':cfg.on_call_enabled and authorized,'on_call_configured':cfg.on_call_enabled,'tickets':[{'reference':t.reference,'assigned_to':t.assigned_to,'state':t.status,**status(db,t,cfg,now())} for t in rows[:50]],'next_offset':offset+50 if len(rows)>50 else None, 'registration_scope':'Operator-recorded provider evidence; not carrier/legal approval or live delivery verification','activation_scope':'Provider, host and recipient authorizations remain independent; this workspace does not activate them'}
 
 
 @router.post('/operations/tickets/{reference}/acknowledge')

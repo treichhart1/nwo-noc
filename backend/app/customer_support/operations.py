@@ -1,7 +1,7 @@
 """Bounded on-call dispatch through canonical tickets, audit history and Slack outbox."""
 from datetime import datetime,timedelta
 from uuid import uuid5,NAMESPACE_URL
-from sqlalchemy import select,func,text,or_,exists
+from sqlalchemy import select,func,text
 from fastapi import HTTPException
 from app.models.entities import User
 from app.customers.models import CustomerAccount
@@ -70,7 +70,7 @@ def dispatch(db,*,at=None):
     tick=at.replace(second=0,microsecond=0)
     claimed=db.scalar(insert(PublicBudget).values(key=crypto.digest('oncall_tick',str(row.revision)),window=tick,count=1).on_conflict_do_nothing().returning(PublicBudget.count))
     if claimed is None:return {'reviewed':0,'dispatched':0,'enabled':True}
-    tickets=list(db.scalars(select(Ticket).outerjoin(OnCallState,OnCallState.reference==Ticket.reference).where(Ticket.closed_at.is_(None),Ticket.status.notin_(['closed','resolved']),Ticket.wrapped_key!='',True).order_by(func.coalesce(OnCallState.reviewed_at,Ticket.created_at),Ticket.reference).limit(50).with_for_update(of=Ticket,skip_locked=True)))
+    tickets=list(db.scalars(select(Ticket).outerjoin(OnCallState,OnCallState.reference==Ticket.reference).where(Ticket.closed_at.is_(None),Ticket.status.notin_(['closed','resolved']),Ticket.wrapped_key!='').order_by(func.coalesce(OnCallState.reviewed_at,Ticket.created_at),Ticket.reference).limit(50).with_for_update(of=Ticket,skip_locked=True)))
     dispatched=0
     for ticket in tickets:
         state=db.get(OnCallState,ticket.reference)

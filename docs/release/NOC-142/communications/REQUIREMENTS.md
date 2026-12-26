@@ -28,3 +28,6 @@ Baseline `c5f368b346f3b69493e74999b17a145d2a6c2148`. Source/test-definition audi
 ## Implemented inbox increment
 
 See [INBOX.md](INBOX.md). Five PostgreSQL/HTTP tests passed. Actual browser support workflow passed 11 checks and captured 60 original desktop/mobile PNGs against the functional working checkpoint. The first full default regression found 14 stale migration-head assertions/manifest failures; these are retained and corrected to validate additive migration0045. Focused release tests:132passed,66environment skips. Expanded regression and final-source CI remain required. Baseline c5f368b push1146/PR1147 both independently confirmed13/13; those results precede this increment.
+
+
+Current implementation is tracked separately in `REQUIREMENTS.json` (`current_classification`, `current_implementation`, `current_evidence`) and [WORKSPACE.md](WORKSPACE.md). The table above preserves the initial audit rather than rewriting historical gaps. Final-source execution and all unresolved gates must be read separately; neither implemented code nor synthetic fixtures establish production or regulatory approval.

@@ -1,7 +1,6 @@
 """Bounded, private descriptive correlation; never a causal or churn prediction claim."""
 from datetime import timedelta
 from sqlalchemy import select,func,case
-from app.customer_health.service import fleet
 from app.customers.models import CustomerService,CustomerAccount
 from app.customers.powercode_models import PowercodeServiceHistory
 from app.retention.models import Case

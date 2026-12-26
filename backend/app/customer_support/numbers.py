@@ -44,9 +44,9 @@ def scope(db,user,conversation_model):
     cfg=policy(db)[1];routes,explicit=configured(cfg)
     allowed=[]
     for r in routes.values():
-        if user.id in r.staff_ids:allowed.append((r.provider,r.number))
+        if user.id in r.staff_ids and route(cfg,r.provider,r.number):allowed.append((r.provider,r.number))
     for provider,number in cfg.numbers.items():
-        if (provider,number) not in explicit:allowed.append((provider,number))
+        if (provider,number) not in explicit and route(cfg,provider,number):allowed.append((provider,number))
     recognized=or_(*(and_(SupportBinding.provider==p,SupportBinding.number==n) for p,n in allowed)) if allowed else False
     # A revoked or unknown number fails closed; an additional allowed binding cannot bypass it.
     return [~exists(select(SupportBinding.id).where(SupportBinding.conversation_id==conversation_model.id,SupportBinding.ciphertext!='',~recognized if recognized is not False else True))]

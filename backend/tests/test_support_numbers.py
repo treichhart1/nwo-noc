@@ -63,3 +63,56 @@ def test_disabled_route_not_legacy_fallback(configured):
         cfg=SupportConfig.model_validate(db.get(SupportPolicy,1).config).model_copy(update={'phone_routes':[PhoneRoute(provider='twilio',number=NUMBER,enabled=False)]})
         assert route(cfg,'twilio',NUMBER) is None
         with pytest.raises(ValueError):destination(db,db.get(Conversation,ids['conversation']),cfg)
+
+
+def test_handoff_cannot_merge_different_business_number_permissions(configured,monkeypatch):
+    """Even a verified customer cannot merge histories across staff ACL boundaries."""
+    from sqlalchemy import select,text
+    from uuid import uuid4
+    from app.customer_support.models import Event,now
+    from app.signup import crypto
+    import test_support_channels
+    f,ids=configured
+    def challenge(db,code):
+        c=db.get(Conversation,ids['conversation']);c.verified_at=now();c.customer_id=ids['customer'];c.service_id=ids['service'];db.flush()
+        assert db.scalar(text('SELECT public.noc_support_handoff(:key,:request,:hash)'),{'key':c.token_hash,'request':str(uuid4()),'hash':crypto.digest('support_handoff',code)})
+    with f.begin() as db:
+        configure(db,ids)
+    inbound(f,'I need support')
+    with f.begin() as db:assert channels.process_inbound(db)
+    with f.begin() as db:
+        # Existing verified binding from an earlier session; do not bypass the public handoff resend cooldown.
+        binding=db.scalar(select(SupportBinding).where(SupportBinding.number==NUMBER));binding.conversation_id=ids['conversation'];db.flush()
+        challenge(db,'AB12CD34EF56AB79')
+    monkeypatch.setattr(test_support_channels,'NUMBER',OTHER)
+    inbound(f,'LINK AB12CD34EF56AB79')
+    with f.begin() as db:
+        assert channels.process_inbound(db)
+        other=db.scalar(select(SupportBinding).where(SupportBinding.number==OTHER))
+        assert other.conversation_id!=ids['conversation']
+        assert db.get(Conversation,other.conversation_id).customer_id is None
+        assert db.scalar(select(SupportInbound).where(SupportInbound.outcome=='handoff_rejected'))
+        assert db.scalar(select(Event).where(Event.digest==crypto.digest('support_handoff','AB12CD34EF56AB79'))).processed_at is None
+
+
+def test_registration_suspension_revokes_staff_inbox_scope(configured,monkeypatch):
+    from sqlalchemy import select
+    from uuid import uuid4
+    from app.customer_support.models import now
+    import test_support_channels
+    f,ids=configured
+    with f.begin() as db:configure(db,ids,[ids['user']])
+    monkeypatch.setattr(test_support_channels,'NUMBER',OTHER)
+    inbound(f,'I need staff assistance')
+    with f.begin() as db:
+        assert channels.process_inbound(db)
+        ident=db.scalar(select(SupportBinding.conversation_id).where(SupportBinding.number==OTHER))
+        user=SimpleNamespace(id=ids['user'],role='operator')
+        assert scoped(db,ident,user).id==ident
+        cfg=SupportConfig.model_validate(db.get(SupportPolicy,1).config)
+        cfg.registration_records.append(RegistrationRecord(id=uuid4(),provider='twilio',number=OTHER,scheme='a2p_10dlc',status='suspended',evidence_reference='Synthetic provider suspension',observed_at=now()))
+        db.get(SupportPolicy,1).config=cfg.model_dump(mode='json');db.flush()
+        with pytest.raises(HTTPException) as error:scoped(db,ident,user)
+        assert error.value.status_code==404
+        assert ident not in [r['id'] for r in conversations(Response(),0,db,user)['items']]
+        assert scoped(db,ident,SimpleNamespace(id=ids['user'],role='admin')).id==ident

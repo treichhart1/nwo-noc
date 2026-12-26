@@ -1,6 +1,6 @@
 {
   "baseline": "c5f368b346f3b69493e74999b17a145d2a6c2148",
-  "scope": "Source/test-definition audit, not current execution or live acceptance. No requirement removed.",
+  "scope": "Initial source/test audit is preserved verbatim in initial fields. Current implementation fields do not imply final CI, native compatibility, regulatory or live acceptance.",
   "requirements": [
     {
       "id": 1,
@@ -11,7 +11,13 @@
       "existing_test": "backend/tests/test_support_channels.py::test_signed_inbound_dedup_and_sms_verification",
       "missing_or_limited": "Encrypted history and assignment exist; unread/star state, dedicated notes and inbox filters missing.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_OFFLINE_TESTED",
+      "current_implementation": "Existing canonical inbox with encrypted notes, per-staff stars/read cursors and bounded filters; current-source full qualification remains separate.",
+      "current_evidence": [
+        "backend/app/customer_support/routes.py",
+        "backend/tests/test_support_inbox.py"
+      ]
     },
     {
       "id": 2,
@@ -22,7 +28,8 @@
       "existing_test": "backend/tests/test_support_conversations.py::test_stale_monitoring_never_reports_current_measurements",
       "missing_or_limited": "Existing restricted planner, deterministic guidance and optional approved-text rewrite; provider acceptance and complete knowledge coverage remain unverified.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "PARTIALLY_IMPLEMENTED"
     },
     {
       "id": 3,
@@ -33,7 +40,8 @@
       "existing_test": "backend/tests/test_support_conversations.py::test_diagnostics_include_both_link_endpoints_and_stale_ap",
       "missing_or_limited": "Canonical local customer/service/device/site associations and UISP evidence exist. Installed-version Powercode API and actual equipment mappings require authoritative operator evidence.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "EXTERNALLY_BLOCKED"
     },
     {
       "id": 4,
@@ -44,7 +52,13 @@
       "existing_test": "backend/tests/test_notifications.py::test_confirmed_network_events_prepare_targeted_sms",
       "missing_or_limited": "Confirmed incident targeting/correlation exists; no reviewed manual outage-mode policy across all requested scopes.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_PENDING_FINAL_ACCEPTANCE",
+      "current_implementation": "Manual reviewed modes reuse current canonical incident/maintenance approval and scope; expired/conflicting/withdrawn sources fail closed.",
+      "current_evidence": [
+        "backend/app/customer_support/operations.py",
+        "frontend/tests/support04-acceptance.mjs"
+      ]
     },
     {
       "id": 5,
@@ -55,7 +69,8 @@
       "existing_test": "backend/tests/test_notifications.py::test_verified_restoration_only_notifies_previous_outage_recipients",
       "missing_or_limited": "Known-outage replies and separately approved verified restoration notifications exist. Automatic delivery requires explicit reviewed policy and provider acceptance.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "PARTIALLY_IMPLEMENTED"
     },
     {
       "id": 6,
@@ -66,7 +81,8 @@
       "existing_test": "backend/tests/test_support_workspace.py::test_business_holidays_weekends",
       "missing_or_limited": "Timezone-aware weekly hours, holidays, after-hours guidance and no promised SLA; current-source regression still required.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED"
     },
     {
       "id": 7,
@@ -77,7 +93,13 @@
       "existing_test": "backend/tests/test_support_workspace.py::test_full_lifecycle_idempotency_and_immutable_history",
       "missing_or_limited": "Ticket assignment/history and separate internal Slack drafts exist; no complete on-call rota, acknowledgement and timed escalation.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_PENDING_FINAL_ACCEPTANCE",
+      "current_implementation": "Reviewed bounded rota, timed level escalation, assignment-scoped acknowledgement and encrypted immutable history; no staff recipient or live delivery inferred.",
+      "current_evidence": [
+        "backend/app/customer_support/operations.py",
+        "backend/tests/test_support_operations.py"
+      ]
     },
     {
       "id": 8,
@@ -88,7 +110,13 @@
       "existing_test": "backend/tests/test_notifications.py::test_duplicate_incident_and_approval_do_not_duplicate_delivery",
       "missing_or_limited": "Individual support replies and incident-targeted bulk plans exist; arbitrary reviewed customer audience campaign workflow incomplete.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_PENDING_FINAL_ACCEPTANCE",
+      "current_implementation": "Encrypted exact-message canonical customer audiences and independent native delivery authorization, existing outbox only.",
+      "current_evidence": [
+        "backend/app/customer_support/campaigns.py",
+        "backend/tests/test_campaign_native.py"
+      ]
     },
     {
       "id": 9,
@@ -99,7 +127,13 @@
       "existing_test": "backend/tests/test_notifications.py::test_maintenance_change_invalidates_scheduled_notices",
       "missing_or_limited": "Canonical scheduled maintenance notifications exist; generic scheduled customer support messages incomplete.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_PENDING_FINAL_ACCEPTANCE",
+      "current_implementation": "Generic scheduled SMS uses canonical due_at, cancellation and existing maintenance workflow; no automatic restoration.",
+      "current_evidence": [
+        "backend/app/customer_support/campaigns.py",
+        "backend/tests/test_support_campaigns.py"
+      ]
     },
     {
       "id": 10,
@@ -110,7 +144,13 @@
       "existing_test": "backend/tests/test_support_channels.py::test_telnyx_support_outbound_uses_dedicated_number",
       "missing_or_limited": "One dedicated support number per provider separate from notification sender; multiple per-purpose numbers/routing absent.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_PENDING_FINAL_ACCEPTANCE",
+      "current_implementation": "Up to20 independent reviewed business routes; support/sales/emergency routing, with human-only sales/emergency handling.",
+      "current_evidence": [
+        "backend/app/customer_support/numbers.py",
+        "backend/tests/test_support_numbers.py"
+      ]
     },
     {
       "id": 11,
@@ -121,7 +161,13 @@
       "existing_test": "backend/tests/test_support_conversations.py::test_operator_and_technician_assignment_scope",
       "missing_or_limited": "Role and technician assignment scope enforced; per-number access grants absent.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_PENDING_FINAL_ACCEPTANCE",
+      "current_implementation": "Staff grants supplement role/assignment scope; revoked sender access fails closed; cross-number handoff merge rejected.",
+      "current_evidence": [
+        "backend/app/customer_support/numbers.py",
+        "backend/tests/test_support_numbers.py"
+      ]
     },
     {
       "id": 12,
@@ -132,7 +178,12 @@
       "existing_test": null,
       "missing_or_limited": "No native Pushover transport/receipt/cancel/reconciliation contract. Official contract review and explicit provider enablement required.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "EXTERNALLY_BLOCKED",
+      "current_implementation": "Official public API documentation remains inaccessible through Cloud Tunnel403; narrow access confirmation did not complete. Transport, receipts and emergency cancellation are not implemented or certified.",
+      "current_evidence": [
+        "docs/release/NOC-142/communications/WORKSPACE.md"
+      ]
     },
     {
       "id": 13,
@@ -143,7 +194,13 @@
       "existing_test": null,
       "missing_or_limited": "No canonical reviewed VIP entitlement/escalation policy. Business account type alone cannot authorize billing or automatic priority inflation.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_PENDING_FINAL_ACCEPTANCE",
+      "current_implementation": "Expiring administrator-reviewed entitlement changes internal acknowledgement timing only; no billing or automatic ticket severity changes.",
+      "current_evidence": [
+        "backend/app/customer_support/operations.py",
+        "backend/tests/test_support_operations.py"
+      ]
     },
     {
       "id": 14,
@@ -154,7 +211,8 @@
       "existing_test": "backend/tests/test_support_channels.py::test_ambiguous_acceptance_no_retry",
       "missing_or_limited": "Canonical durable intent, delivery evidence, cross-provider suppression and ambiguous acceptance quarantine. Offline coverage is not live delivery acceptance.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED"
     },
     {
       "id": 15,
@@ -165,7 +223,13 @@
       "existing_test": "backend/tests/test_support_channels.py::test_provider_optout_updates_canonical_customer",
       "missing_or_limited": "Signature validation, STOP/HELP, suppression, consent and registration guidance exist. Actual A2P/toll-free/provider/legal approval is external, never claimed.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_PENDING_FINAL_ACCEPTANCE",
+      "current_implementation": "Append-only operator registration observations and existing STOP/HELP/shared suppression; carrier/legal/provider registration approval remains external.",
+      "current_evidence": [
+        "backend/app/customer_support/channel_contracts.py",
+        "backend/tests/test_support_policy.py"
+      ]
     },
     {
       "id": 16,
@@ -176,7 +240,8 @@
       "existing_test": "backend/tests/test_support_conversations.py::test_verified_chat_ticket_dedup_and_restart",
       "missing_or_limited": "Canonical ticket preparation/creation after customer confirmation and failed guidance; no silent customer-unconfirmed automatic escalation.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "PARTIALLY_IMPLEMENTED"
     },
     {
       "id": 17,
@@ -187,7 +252,8 @@
       "existing_test": "backend/tests/test_support_channels.py::test_provider_and_takeover_concurrency_guard",
       "missing_or_limited": "Assigned staff takeover pauses AI; exact reviewed manual replies; independent delivery authorization remains required.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED"
     },
     {
       "id": 18,
@@ -198,7 +264,8 @@
       "existing_test": "backend/tests/test_support_channels.py::test_unsafe_language",
       "missing_or_limited": "Current read-only deployment explicitly prohibits writes. No verified model/firmware reboot adapter or separately approved write execution boundary. AI cannot execute commands; not implemented by relaxing collector allowlists.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "EXTERNALLY_BLOCKED"
     },
     {
       "id": 19,
@@ -209,7 +276,13 @@
       "existing_test": "backend/tests/test_notifications.py::test_uncertain_brief_or_ineligible_never_queue_customer_sms",
       "missing_or_limited": "Verified RF/health findings, ticket preview and incident notification drafts exist; reviewed proactive customer degradation eligibility/template/cooldown workflow incomplete.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_PENDING_FINAL_ACCEPTANCE",
+      "current_implementation": "Reviewed safe degradation draft requires fresh canonical observation and active alert; source changes invalidate approval; cooldown/dedup retained.",
+      "current_evidence": [
+        "backend/app/customer_support/campaigns.py",
+        "backend/tests/test_support_campaigns.py"
+      ]
     },
     {
       "id": 20,
@@ -220,7 +293,13 @@
       "existing_test": "backend/tests/test_retention.py",
       "missing_or_limited": "Retention/revenue/risk and support analytics exist separately; complete joined longitudinal report and denominator validation incomplete.",
       "acceptance": "Actual authorized GUI/API positive, negative, provider failure, concurrency and recovery tests; preserve privacy/consent/approval/durability. No live acceptance inferred from fixtures.",
-      "current_run_status": "NOT_YET_EXECUTED"
+      "current_run_status": "NOT_YET_EXECUTED",
+      "current_classification": "IMPLEMENTED_PENDING_FINAL_ACCEPTANCE",
+      "current_implementation": "Bounded financial-administrator correlation uses canonical records, explicit repeated account counts and unavailable historical denominator; descriptive only.",
+      "current_evidence": [
+        "backend/app/customer_support/correlation.py",
+        "backend/tests/test_support_policy.py"
+      ]
     }
   ],
   "implementation_checkpoint": {
@@ -279,6 +358,23 @@
       "postgresql_passed": 49,
       "warnings": 2,
       "elapsed_seconds": 45.08
+    },
+    "communications_policy": {
+      "checkpoint_commit": "8898a8042fceba9db701cd4b340839d1d5de995b",
+      "migration": "0046_support_oncall; original0001\u20130045 unchanged",
+      "default_backend_at_checkpoint": {
+        "passed": 2380,
+        "skipped": 1497,
+        "elapsed_seconds": 81.07
+      },
+      "native_encrypted_campaign_tests": {
+        "passed": 6,
+        "elapsed_seconds": 32.61,
+        "scope": "Mocked Twilio/Telnyx actual native queue, business sender and signed receipts, consent withdrawal and ambiguous acceptance; no live messages"
+      },
+      "final_source_status": "IN_PROGRESS: permission hardening, browser, full PostgreSQL and final CI remain subject to actual execution",
+      "push1150": "FAIL, strict monitoring gate unresolved; see PUSH1150.md",
+      "production": "NO-GO; six-hour qualification and existing vendor/operator gates remain"
     }
   }
 }

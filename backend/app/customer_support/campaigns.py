@@ -60,7 +60,7 @@ def snapshot(db,plan,at):
     body(plan)
     if plan.kind!='customer_broadcast' or plan.incident_id or plan.maintenance_id:raise ValueError('Independent customer-message source required')
     provider=db.get(SMSProviderConfig,marker['provider'])
-    if not provider or provider.revision!=marker['provider_revision'] or marker['number'] not in provider.config.get('approved_senders',[]):raise ValueError('Approved sender configuration changed')
+    if not provider or provider.revision!=marker['provider_revision'] or marker['number'] not in provider.config.get('approved_senders',[]) or marker['number'] not in [provider.config.get('sender'),*provider.config.get('support_senders',[])]:raise ValueError('Approved sender configuration changed')
     from .numbers import registration_status
     from .channels import policy
     if registration_status(policy(db)[1],marker['provider'],marker['number']) in {'rejected','suspended','withdrawn'}:raise ValueError('Sender registration requires review')
