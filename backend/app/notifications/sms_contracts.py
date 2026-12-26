@@ -17,13 +17,14 @@ CATEGORIES = {
     "signup_application",
     "installation_scheduling",
     "customer_cancellation",
+    "customer_broadcast",
 }
 
 
 class ProviderInput(SafeModel):
     sender: str = Field(max_length=20)
     approved_senders: list[str] = Field(min_length=1, max_length=20)
-    support_senders: list[str] = Field(default_factory=list, max_length=1)
+    support_senders: list[str] = Field(default_factory=list, max_length=20)
     support_help_response: Literal["provider_managed", "noc_reviewed"] = (
         "provider_managed"
     )
@@ -36,8 +37,8 @@ class ProviderInput(SafeModel):
     )
     recipient_allowlist: list[str] = Field(default_factory=list, max_length=1000)
     categories: list[str] = Field(
-        default_factory=lambda: sorted(CATEGORIES - {"customer_cancellation"}),
-        max_length=10,
+        default_factory=lambda: sorted(CATEGORIES - {"customer_cancellation","customer_broadcast"}),
+        max_length=11,
     )
     currency: Literal["USD"] = "USD"
     price_per_segment_microunits: int | None = Field(None, ge=1, le=100000000)
@@ -58,6 +59,7 @@ class ProviderInput(SafeModel):
             )
         ):
             raise ValueError("Validated sender and recipient numbers required")
+        if len(set(self.support_senders))!=len(self.support_senders):raise ValueError("Duplicate support business numbers")
         if any(
             x not in self.approved_senders or x == self.sender
             for x in self.support_senders

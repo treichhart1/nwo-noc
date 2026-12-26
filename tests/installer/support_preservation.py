@@ -22,9 +22,10 @@ with SessionLocal() as db:
  from app.notifications.sms_models import SMSProviderConfig
  from app.models.entities import User
  actor=db.scalar(select(User).where(User.role=='admin'));assert actor
- from app.customer_support.models import InboxState
+ from app.customer_support.models import InboxState,OnCallState
  from app.customer_support.engine import save_operator
  db.flush();db.add(InboxState(conversation_id=conv.id,user_id=actor.id,read_through=event.id,starred=True))
+ db.add(OnCallState(reference=ticket.reference,cycle=2,cycle_at=now(),acknowledged_by=actor.id,acknowledged_at=now()))
  save_operator(conv,{'internal_notes':[{'text':'Synthetic encrypted internal recovery note','actor':actor.id,'at':now().isoformat()}]})
  if not db.get(SMSProviderConfig,'twilio'):
   from app.notifications.sms_contracts import ProviderInput
@@ -71,9 +72,10 @@ with SessionLocal() as db:
  assert db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='support_activity_immutable' AND tgenabled='O')"))
  assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=to_regprocedure('public.noc_support_public_options()') AND a.grantee=0 AND a.privilege_type='EXECUTE')"))
  event=db.scalar(select(Event).where(Event.conversation_id==conv.id));assert event.processed_at and crypto.unseal(conv,event.ciphertext)['text']=='Synthetic preserved transcript'
- from app.customer_support.models import InboxState
+ from app.customer_support.models import InboxState,OnCallState
  from app.customer_support.engine import operator_data
  inbox=db.scalar(select(InboxState).where(InboxState.conversation_id==conv.id));assert inbox and inbox.starred and inbox.read_through==event.id
+ oncall=db.get(OnCallState,ticket.reference);assert oncall and oncall.cycle==2 and oncall.acknowledged_by==inbox.user_id and oncall.acknowledged_at
  assert operator_data(conv)['internal_notes'][0]['text']=='Synthetic encrypted internal recovery note'
  assert 'Synthetic encrypted internal recovery note' not in conv.operator_ciphertext
  assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_class p CROSS JOIN LATERAL aclexplode(COALESCE(p.relacl,acldefault('r',p.relowner))) a WHERE p.oid='public.support_inbox_state'::regclass AND a.grantee=0)"))

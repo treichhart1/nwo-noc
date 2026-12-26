@@ -759,6 +759,9 @@ def create_plan(db, request, user_id, now=None):
 
 
 def current_snapshot(db, plan, now):
+    if plan.snapshot.get("communications"):
+        from app.customer_support.campaigns import snapshot as campaign_snapshot
+        return campaign_snapshot(db,plan,now),None
     if plan.snapshot.get("support_revision") is not None:
         raise ValueError("Support deliveries require their scoped conversation, purpose and encrypted-content authorization")
     if plan.snapshot.get("email"):
@@ -844,7 +847,7 @@ def approve(db, ident, user_id, now=None, *, expected_fingerprint=None):
                 ),
             )
         )
-    if not plan.snapshot.get("prospect") and not plan.snapshot.get("retention") and (SEVERITY[plan.severity] >= SEVERITY[p.slack_min_severity] or plan.maintenance_id):
+    if not plan.snapshot.get("communications") and not plan.snapshot.get("prospect") and not plan.snapshot.get("retention") and (SEVERITY[plan.severity] >= SEVERITY[p.slack_min_severity] or plan.maintenance_id):
         db.add(
             NotificationDelivery(
                 plan_id=ident,

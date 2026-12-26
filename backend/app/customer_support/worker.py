@@ -107,6 +107,8 @@ def main():
                 if row and cfg.enabled and not cfg.emergency_disabled:
                     process_verification(db)
                     process_inbound(db)
+                    from .operations import dispatch
+                    dispatch(db)
                 language = None
                 if settings.customer_support_delivery_fixture:
                     from .fixture_transport import language_provider

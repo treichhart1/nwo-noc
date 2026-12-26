@@ -166,6 +166,10 @@ def provider_ready(db, name):
         or not row.authorization_reference
     ):
         raise ValueError("Provider lacks independent live authorization")
+    from app.customer_support.numbers import registration_status
+    from app.customer_support.channels import policy as support_policy
+    if registration_status(support_policy(db)[1],name,row.config.get('sender')) in {'rejected','suspended','withdrawn'}:
+        raise ValueError('Recorded sender registration no longer approved')
     c = row.config
     if (
         not c.get("registration_reference")
@@ -263,6 +267,8 @@ def validate_delivery(db, d, name, now):
     current, _ = current_snapshot(db, p, now)
     if digest(current) != p.fingerprint:
         raise ValueError("Source, maintenance, targeting or consent changed")
+    if p.snapshot.get("communications") and p.snapshot["communications"]["provider"] != name:
+        raise ValueError("Reviewed campaign provider does not match submission provider")
     recipient = db.get(Recipient, d.recipient_id)
     if recipient and recipient.application_id is not None:
         from app.signup.communications import contact
@@ -475,7 +481,8 @@ def reserve(db, now):
             )
             if recent and plan.kind in {"outage", "update", "extended"}:
                 raise ValueError("Incident cooldown active")
-            parts = segments(plan.message)
+            from app.customer_support.campaigns import body as message_body
+            parts = segments(message_body(plan))
             amount = parts * row.config["price_per_segment_microunits"]
             enforce_budget(db, row, amount, now)
             d.attempts += 1
@@ -492,7 +499,7 @@ def reserve(db, now):
                 estimated_cost_microunits=amount,
                 currency=row.config["currency"],
                 destination_hash=native_contact_hash(account.phone),
-                content_hash=digest(plan.message),
+                content_hash=digest(message_body(plan)),
                 config_revision=row.revision,
                 created_at=now,
                 updated_at=now,
@@ -677,14 +684,14 @@ def run_native_batch(session_factory, *, transports=None, now=None, limit=20):
                     )
                 provider = NativeSMS(
                     row.name,
-                    dict(row.config),
+                    __import__("app.customer_support.campaigns",fromlist=["sender_config"]).sender_config(plan,row.config),
                     credentials(db, row.name),
                     transport=transports.get(row.name)
                     if transports is not None
                     else None,
                     authorized=True,
                 )
-                destination, body, key = account.phone, plan.message, a.claim_token
+                destination, body, key = account.phone, __import__("app.customer_support.campaigns",fromlist=["body"]).body(plan), a.claim_token
             try:
                 result = provider.submit(destination=destination, body=body, key=key)
             except SMSFailure as error:
@@ -738,7 +745,7 @@ def manual_failover(db, identifier, actor, reference):
     enforce_budget(
         db,
         row,
-        segments(p.message) * row.config["price_per_segment_microunits"],
+        segments(__import__("app.customer_support.campaigns",fromlist=["body"]).body(p)) * row.config["price_per_segment_microunits"],
         clock(),
     )
     d.sms_provider, d.state, d.next_attempt_at = target, "retry", clock()

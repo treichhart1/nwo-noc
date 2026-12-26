@@ -110,7 +110,8 @@ class Review(BaseModel):
 def scope(db, reference, user, *, lock=False):
     if user.role not in {"admin", "operator", "technician"}:
         raise HTTPException(403, "Support staff access required")
-    q = select(Ticket).where(Ticket.reference == reference)
+    from .numbers import ticket_scope as number_ticket_scope
+    q = select(Ticket).where(Ticket.reference == reference,*number_ticket_scope(db,user,Ticket))
     if user.role == "technician":
         q = q.where(Ticket.assigned_to == user.id)
     if lock:
@@ -221,6 +222,9 @@ def review(db, row, body, user):
         "assigned_to": row.assigned_to,
         "priority": row.priority,
     }
+    if (body.status=="reopened" and row.status!="reopened") or body.assigned_to!=row.assigned_to:
+        from .operations import reset
+        reset(db,row)
     row.status = body.status
     row.priority = body.priority
     row.assigned_to = body.assigned_to
@@ -388,6 +392,9 @@ def customer_feedback(db, c, body):
             if duplicate:
                 c.ticket_reference = duplicate.reference
                 return "Your service already has an open ticket. Staff will review the continued problem."
+        if row.status != "reopened":
+            from .operations import reset
+            reset(db,row)
         row.status = "reopened"
         row.closed_at = None
         row.resolved_at = None

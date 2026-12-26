@@ -229,7 +229,7 @@ def run_batch(db, *, sms=None, slack=None, now=None, limit=20):
                 continue
             destination = account.phone
             payload = {
-                "body": plan.message,
+                "body": __import__("app.customer_support.campaigns",fromlist=["body"]).body(plan),
                 "category": "operational_service_notice",
                 "simulation_only": True,
             }

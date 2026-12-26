@@ -220,4 +220,7 @@ def collect(db, customer_id, service_id, *, at=None):
     private['source_status'] = 'authorized_local_records'
     private['telemetry_freshness'] = safe['evidence_status']
     private['assessed_at'] = at.isoformat()
+    from .operations import outage_announcement
+    approved_notice=outage_announcement(db,service.id,at)
+    if approved_notice:safe['approved_announcement']=approved_notice
     return safe, private

@@ -1,6 +1,6 @@
 """Independent public approval over canonical incidents and the NOC-96 outbox."""
 
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from collections import Counter
 from sqlalchemy import select, func, text
 from app.models.entities import (
@@ -753,6 +753,11 @@ def decide_message(db, u, m, b):
 
 
 def linked_approval(db, plan, user_id):
+    if plan.snapshot.get('communications'):
+        from app.customer_support.campaigns import snapshot as campaign_snapshot
+        admin(get(db,User,user_id))
+        campaign_snapshot(db,plan,datetime.now(timezone.utc))
+        return
     if plan.snapshot.get("retention"):
         from app.retention.communications import snapshot as cancellation_snapshot
         admin(get(db, User, user_id))
