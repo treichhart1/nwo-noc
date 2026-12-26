@@ -27,6 +27,11 @@ def test_encrypted_scheduled_plan_approval_and_idempotency(audience):
   p=campaigns.create(db,draft,ids['user'],at=at)
   assert campaigns.body(p)==draft.body and p.message=='[Encrypted customer message]' and draft.body not in str(p.snapshot)
   assert p.incident_id is None and p.maintenance_id is None
+  from app.customer_support.routes import campaign_view
+  preview=campaign_view(db,p);assert preview['selected_service_ids']==[ids['service']] and preview['eligible_customer_ids']==[ids['customer']]
+  from app.notifications.routes import view
+  generic=view(p);assert generic['simulation_only'] is None and generic['body_redacted'] and generic['managed_by']=='sms_communications'
+  assert generic['message']=='[Encrypted customer message]'
   assert campaigns.create(db,draft,ids['user'],at=at).id==p.id
   ns.approve(db,p.id,ids['user'],now=at,expected_fingerprint=p.fingerprint);db.flush()
   assert not db.scalar(select(NotificationDelivery.id).where(NotificationDelivery.plan_id==p.id,NotificationDelivery.channel=='slack'))

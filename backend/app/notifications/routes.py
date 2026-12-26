@@ -87,9 +87,9 @@ def view(p):
         "approved_by": p.approved_by,
         "approved_at": p.approved_at,
         "estimated_cost_microunits": p.estimated_cost_microunits,
-        "simulation_only": None if p.snapshot.get("support_revision") is not None else True,
-        "managed_by": "customer_support" if p.snapshot.get("support_revision") is not None else "notification_approval",
-        "body_redacted": p.snapshot.get("support_revision") is not None,
+        "simulation_only": None if p.snapshot.get("support_revision") is not None or p.snapshot.get("communications") else True,
+        "managed_by": "customer_support" if p.snapshot.get("support_revision") is not None else "sms_communications" if p.snapshot.get("communications") else "notification_approval",
+        "body_redacted": p.snapshot.get("support_revision") is not None or bool(p.snapshot.get("communications")),
         "external_delivery_enabled": False,
     }
 

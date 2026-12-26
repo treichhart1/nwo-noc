@@ -1139,7 +1139,7 @@ def campaign_view(db,plan):
     from app.notifications.models import NotificationRecipient
     from collections import Counter
     recipients=list(db.scalars(select(NotificationRecipient).where(NotificationRecipient.plan_id==plan.id).order_by(NotificationRecipient.id).limit(2501)))
-    return {'id':plan.id,'state':plan.status,'fingerprint':plan.fingerprint,'due_at':plan.due_at,'body':body(plan),'purpose':plan.snapshot['communications']['purpose'],'provider':plan.snapshot['communications']['provider'],'number':plan.snapshot['communications']['number'],'recipient_counts':dict(Counter(r.reason for r in recipients)),'estimated_cost_microunits':plan.estimated_cost_microunits,'submission_scope':'Draft/queue state; not verified carrier delivery'}
+    return {'id':plan.id,'state':plan.status,'fingerprint':plan.fingerprint,'due_at':plan.due_at,'body':body(plan),'purpose':plan.snapshot['communications']['purpose'],'provider':plan.snapshot['communications']['provider'],'number':plan.snapshot['communications']['number'],'selected_service_ids':plan.target.get('service_ids',[]),'eligible_customer_ids':[r.customer_id for r in recipients if r.state=='eligible'],'recipient_counts':dict(Counter(r.reason for r in recipients)),'estimated_cost_microunits':plan.estimated_cost_microunits,'submission_scope':'Draft/queue state; not verified carrier delivery'}
 
 
 @router.post('/operations/messages')
