@@ -245,7 +245,7 @@ jobs:
       - name: Validate customer support verification, isolated public role and canonical tickets
         env:
           SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
-        run: python -m pytest -q tests/test_support_conversations.py tests/test_support_channels.py tests/test_support_workspace.py tests/test_customer_support.py
+        run: python -m pytest -q tests/test_support_conversations.py tests/test_support_channels.py tests/test_support_workspace.py tests/test_customer_support.py tests/test_support_inbox.py
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
