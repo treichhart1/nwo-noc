@@ -36,6 +36,7 @@ DISABLED = (
     "SLACK_INTERACTION_GATEWAY_ENABLED",
     "SLACK_EGRESS_APPROVED",
     "UISP_ENABLED",
+    "UISP_SERVERS_ENABLED",
     "MIKROTIK_ENABLED",
     "INTEGRATIONS_ADMIN_APPROVED",
     "RF_COLLECTION_ENABLED",
@@ -154,7 +155,7 @@ def validate_env(values):
         raise Reject(
             "Packaged core requires production application mode with external access disabled"
         )
-    if any(values.get(k, "false" if k.startswith("EMAIL_") else None) != "false" for k in DISABLED if k not in LOCAL_OPTIONS):
+    if any(values.get(k, "false" if k.startswith("EMAIL_") or k == "UISP_SERVERS_ENABLED" else None) != "false" for k in DISABLED if k not in LOCAL_OPTIONS):
         raise Reject(
             "Optional integrations/jobs must be explicitly disabled for this package"
         )

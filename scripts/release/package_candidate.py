@@ -12,6 +12,7 @@ import tempfile
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"host"))
 from lab import audit_json
+from integration_manifest import migration_inventory
 
 VERSION = 'noc-140f-unqualified'
 BASELINE = 'b01514ff4a119005a1967dc710d8dc83e3c9a96c'
@@ -109,6 +110,8 @@ def assemble(root, evidence, output, *, qualification=None):
     if output.resolve().is_relative_to(root):raise ValueError('Output must be outside clean source')
     if git(root,'status','--porcelain','--untracked-files=all').strip():raise ValueError('Clean reviewed source required')
     commit=git(root,'rev-parse','HEAD').decode().strip();tree=git(root,'rev-parse','HEAD^{tree}').decode().strip()
+    migrations={name:git(root,'show',commit+':'+name).decode() for name in git(root,'ls-tree','-r','--name-only',commit,'--','backend/alembic/versions').decode().splitlines() if name.endswith('.py')}
+    head=migration_inventory(sources=migrations)[-1]['revision']
     tracked=set(git(root,'ls-files').decode().splitlines())
     if not set(REQUIRED)<=tracked:raise ValueError('Incomplete installer source')
     version=VERSION
@@ -123,7 +126,7 @@ def assemble(root, evidence, output, *, qualification=None):
     if proof is not None:
         files['qualification.json']=(json.dumps(proof,indent=2,sort_keys=True)+'\n').encode()
     manifest={'format':1,'version':version,'archive':f'nwo-noc-{version}-{commit[:12]}.tar.gz','purpose':'controlled-test candidate','production_authorized':False,
-              'repository':'treichhart1/nwo-noc','commit':commit,'tree':tree,'migration_head':'0043_customer_health',
+              'repository':'treichhart1/nwo-noc','commit':commit,'tree':tree,'migration_head':head,
               'build_material_image_references':json.loads((root/'deploy/image-lock.json').read_text()),
               'tested_runtime_image_identities':[{'image_id':r['image_id'],'high':r['high'],'critical':r['critical'],'total':r['total']} for r in summaries],
               'sboms':sboms,'images_included':False,

@@ -461,6 +461,8 @@ def test_generated_unit_port_and_local_keys_do_not_require_demo_data(
     with pytest.raises(ValueError):host_policy.validate_env({**env,"EMAIL_NATIVE_TRANSPORT_ENABLED":"true"})
     legacy={k:v for k,v in env.items() if not k.startswith("EMAIL_")}
     host_policy.validate_env(legacy)  # Supported NOC131 core upgrade: missing new flags stay disabled.
+    host_policy.validate_env({k:v for k,v in env.items() if k != "UISP_SERVERS_ENABLED"})
+    with pytest.raises(ValueError):host_policy.validate_env({**env,"UISP_SERVERS_ENABLED":"true"})
     assert all(env[k] == "false" for k in ("SMS_NATIVE_TRANSPORT_ENABLED", "SMS_NATIVE_WORKER_ENABLED", "SMS_CALLBACK_GATEWAY_ENABLED", "SMS_EGRESS_APPROVED"))
 
 

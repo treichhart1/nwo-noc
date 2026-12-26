@@ -1,0 +1,22 @@
+{
+  "scope": "Public documented vendor sources only; no billing server or customer records contacted",
+  "installed_version": "NOT_SUPPLIED",
+  "native_compatibility": "BLOCKED",
+  "attempts": [
+    {
+      "url": "https://api.powercode.com/",
+      "error_type": "URLError",
+      "error": "<urlopen error Tunnel connection failed: 403 Forbidden>"
+    },
+    {
+      "url": "https://kb.powercode.com/?ht_kb=powercode-api",
+      "error_type": "URLError",
+      "error": "<urlopen error Tunnel connection failed: 403 Forbidden>"
+    },
+    {
+      "url": "https://restapi.powercode.com/",
+      "error_type": "URLError",
+      "error": "<urlopen error Tunnel connection failed: 403 Forbidden>"
+    }
+  ]
+}

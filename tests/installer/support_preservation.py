@@ -22,6 +22,10 @@ with SessionLocal() as db:
  from app.notifications.sms_models import SMSProviderConfig
  from app.models.entities import User
  actor=db.scalar(select(User).where(User.role=='admin'));assert actor
+ from app.customer_support.models import InboxState
+ from app.customer_support.engine import save_operator
+ db.flush();db.add(InboxState(conversation_id=conv.id,user_id=actor.id,read_through=event.id,starred=True))
+ save_operator(conv,{'internal_notes':[{'text':'Synthetic encrypted internal recovery note','actor':actor.id,'at':now().isoformat()}]})
  if not db.get(SMSProviderConfig,'twilio'):
   from app.notifications.sms_contracts import ProviderInput
   cfg=ProviderInput(sender='+14195550101',approved_senders=['+14195550101'],account_sid='AC'+'1'*32,service_id='MG'+'2'*32,callback_url='https://callbacks.example.invalid/callbacks/sms/twilio',registration_reference='SYNTHETIC RECOVERY ONLY').model_dump(exclude={'enabled','recipient_allowlist'})
@@ -42,6 +46,10 @@ with SessionLocal() as db:
  db.add(HealthBinding(server_id=health.id,circuit_id='synthetic-recovery-circuit',service_id=service.id,approved_by=actor.id,inventory_digest='a'*64))
  db.add(HealthSample(server_id=health.id,circuit_id='synthetic-recovery-circuit',inventory_digest='a'*64,metrics={'throughput_mbps':{'down':12.5,'up':2.5}},evidence_kind='fixture'))
  db.add(HealthServerSample(server_id=health.id,metrics={'drops':{'down':3,'up':0},'ecn_marks':{'down':9,'up':0}},evidence_kind='fixture'))
+ from app.models.entities import UISPServer
+ from app.notifications.models import NotificationCredential
+ db.add(UISPServer(id='recovery-source',name='Synthetic UISP recovery',origin='https://uisp-recovery.example.invalid',enabled=False,interval_seconds=300,max_items=1000,site_mappings={},revision=1,updated_by=actor.id))
+ db.add(NotificationCredential(provider='uisp.server.recovery-source',ciphertext=seal(settings.notifications_vault_key_file,'synthetic-uisp-recovery-token')))
  db.commit()
 '''
 PROBE = '''
@@ -63,6 +71,12 @@ with SessionLocal() as db:
  assert db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='support_activity_immutable' AND tgenabled='O')"))
  assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=to_regprocedure('public.noc_support_public_options()') AND a.grantee=0 AND a.privilege_type='EXECUTE')"))
  event=db.scalar(select(Event).where(Event.conversation_id==conv.id));assert event.processed_at and crypto.unseal(conv,event.ciphertext)['text']=='Synthetic preserved transcript'
+ from app.customer_support.models import InboxState
+ from app.customer_support.engine import operator_data
+ inbox=db.scalar(select(InboxState).where(InboxState.conversation_id==conv.id));assert inbox and inbox.starred and inbox.read_through==event.id
+ assert operator_data(conv)['internal_notes'][0]['text']=='Synthetic encrypted internal recovery note'
+ assert 'Synthetic encrypted internal recovery note' not in conv.operator_ciphertext
+ assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_class p CROSS JOIN LATERAL aclexplode(COALESCE(p.relacl,acldefault('r',p.relowner))) a WHERE p.oid='public.support_inbox_state'::regclass AND a.grantee=0)"))
  from app.customer_support.channel_models import SupportBinding,SupportEnvelope,SupportPolicy,SupportKnowledge
  from app.customer_support.channels import unlock
  from app.notifications.models import NotificationDelivery
@@ -89,4 +103,12 @@ with SessionLocal() as db:
  server_sample=db.scalar(select(HealthServerSample).where(HealthServerSample.server_id==health.id));assert server_sample and server_sample.metrics['drops']['down']==3 and server_sample.evidence_kind=='fixture'
  assert db.get(CustomerService,binding.service_id).external_id=='SYN-SUPPORT-SERVICE-RECOVERY'
 print('Customer health bindings, synthetic history and encrypted shaper credential preserved disabled')
+from app.models.entities import UISPServer
+from app.notifications.models import NotificationCredential
+with SessionLocal() as db:
+ source=db.get(UISPServer,'recovery-source');assert source and source.origin=='https://uisp-recovery.example.invalid' and source.revision==1
+ assert not source.enabled and not source.approved_fingerprint and not settings.uisp_servers_enabled
+ credential=db.scalar(select(NotificationCredential).where(NotificationCredential.provider=='uisp.server.recovery-source'));assert credential
+ assert unseal(settings.notifications_vault_key_file,credential.ciphertext)=='synthetic-uisp-recovery-token'
+print('Independent UISP source and encrypted credential preserved disabled')
 '''

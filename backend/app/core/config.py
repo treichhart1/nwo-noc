@@ -154,6 +154,7 @@ class Settings(BaseSettings):
     uisp_token_file: str = Field(default="",repr=False,exclude=True)
     mikrotik_password_file: str = Field(default="",repr=False,exclude=True)
     uisp_enabled: bool = False
+    uisp_servers_enabled: bool = False
     uisp_allowed_origins: str = ""
     integrations_admin_approved: bool = False
     mikrotik_enabled: bool = False
@@ -233,8 +234,16 @@ class Settings(BaseSettings):
         if self.synthetic_monitoring_enabled and (not self.offline_mode or self.app_env != "staging"):
             raise ValueError("Synthetic monitoring requires offline staging")
         if self.offline_mode:
-            if self.uisp_base_url or self.uisp_token.get_secret_value() or self.uisp_enabled or self.mikrotik_enabled or self.mikrotik_native_config_file or self.mikrotik_native_registry_file or self.mikrotik_base_url or self.mikrotik_password.get_secret_value() or self.rf_collection_enabled or self.rf_history_pruning_enabled:
+            if self.uisp_base_url or self.uisp_token.get_secret_value() or self.uisp_enabled or self.uisp_servers_enabled or self.mikrotik_enabled or self.mikrotik_native_config_file or self.mikrotik_native_registry_file or self.mikrotik_base_url or self.mikrotik_password.get_secret_value() or self.rf_collection_enabled or self.rf_history_pruning_enabled:
                 raise ValueError("OFFLINE_MODE requires empty UISP settings and RF collection/pruning disabled")
+        if self.uisp_servers_enabled and (not self.integrations_admin_approved or not self.uisp_verify_tls or not self.notifications_vault_key_file):
+            raise ValueError('UISP servers require host read-only approval, TLS verification and the private existing credential vault')
+        if self.uisp_servers_enabled:
+            from app.integrations.read_only import origin, IntegrationFailure
+            try:origins=[origin(v) for v in self.uisp_allowed_origins.split(',') if v]
+            except IntegrationFailure:raise ValueError('Invalid host-approved UISP origin') from None
+            if not origins or len(origins)>9 or len(origins)!=len(set(origins)):
+                raise ValueError('Explicit unique host-approved UISP origins required')
         if self.uisp_enabled or self.mikrotik_enabled:
             from app.integrations.read_only import ReadPolicy, UISP_PATHS, MIKROTIK_PATHS
             if not self.integrations_admin_approved:

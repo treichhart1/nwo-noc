@@ -1,5 +1,6 @@
 """Bounded private reads; never polls equipment or returns private topology to visitors."""
 
+import math
 from datetime import timedelta
 from sqlalchemy import select, func, or_
 from app.core.config import settings
@@ -9,6 +10,11 @@ from app.models.entities import Device, TelemetrySample, MaintenanceWindow, Netw
 from app.down_detector.models import OutageEpisode
 from app.services.rf_analytics_queries import utc
 from .models import now
+
+
+def finite_measurement(value):
+    """Response projection only; retain canonical stored observations unchanged."""
+    return value if isinstance(value, (int, float)) and math.isfinite(value) else None
 
 
 def collect(db, customer_id, service_id, *, at=None):
@@ -132,21 +138,19 @@ def collect(db, customer_id, service_id, *, at=None):
                 {
                     "id": r.id,
                     "at": r.sampled_at.isoformat(),
-                    "latency_ms": r.latency_ms,
-                    "packet_loss_percent": r.packet_loss_percent,
-                    "signal_dbm": r.signal_dbm,
+                    "latency_ms": finite_measurement(r.latency_ms),
+                    "packet_loss_percent": finite_measurement(r.packet_loss_percent),
+                    "signal_dbm": finite_measurement(r.signal_dbm),
                 }
                 for r in samples
             ]
             private["capabilities"] = {
                 k: ("fresh" if fresh else "stale")
-                if getattr(sample, k) is not None
+                if finite_measurement(getattr(sample, k)) is not None
                 else "unavailable"
                 for k in ["signal_dbm", "latency_ms", "packet_loss_percent"]
             }
             # Only this verified service's bounded numeric measurements, never names/IPs/raw payloads.
-            import math
-
             safe["measurements"] = {
                 k: getattr(sample, k)
                 if fresh
@@ -210,4 +214,10 @@ def collect(db, customer_id, service_id, *, at=None):
     from app.customer_health.service import safe_projection, evidence as health_evidence
     private["libreqos"] = health_evidence(db, service.id, at=at)
     safe["customer_performance"] = safe_projection(private["libreqos"])
+    # Canonical authorization and measurement freshness are different facts.
+    # The operator view previously always fell back to "unavailable" because
+    # only the rejected paths populated source_status.
+    private['source_status'] = 'authorized_local_records'
+    private['telemetry_freshness'] = safe['evidence_status']
+    private['assessed_at'] = at.isoformat()
     return safe, private

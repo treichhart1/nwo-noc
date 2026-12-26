@@ -6,9 +6,9 @@ Per-device model/firmware approval remains an operator-controlled evidence proce
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from sqlalchemy import select
+from sqlalchemy import select, func, or_
 from app.core.config import settings
-from app.models.entities import Integration
+from app.models.entities import Integration, UISPServer
 from app.notifications.models import NotificationCredential
 from app.notifications.sms_models import SMSProviderConfig
 from app.notifications.slack_models import SlackIntegration
@@ -60,7 +60,8 @@ def readiness(db):
     # Explicit projections avoid loading credentials, sender addresses, tokens,
     # private endpoint URLs, message bodies or arbitrary provider configuration.
     credentials = set(db.scalars(select(NotificationCredential.provider).where(NotificationCredential.provider.in_(['sms.native.twilio','sms.native.telnyx','native_slack','email.native.sendgrid','email.native.smtp','powercode']))))
-    activity = {r.name: r.last_success_at for r in db.execute(select(Integration.name, Integration.last_success_at).where(Integration.name.in_(['mikrotik','uisp'])))}
+    activity = {r.name: r.last_success_at for r in db.execute(select(Integration.name, Integration.last_success_at).where(or_(Integration.name.in_(['mikrotik','uisp']),Integration.name.like('uisp:%'))))}
+    uisp_source_count = int(db.scalar(select(func.count()).select_from(UISPServer).where(UISPServer.id != '')) or 0)
     sms = {r.name: r for r in db.execute(select(SMSProviderConfig.name, SMSProviderConfig.enabled,
         SMSProviderConfig.live_authorized, SMSProviderConfig.last_submission_at, SMSProviderConfig.last_callback_at).where(SMSProviderConfig.name.in_(['twilio','telnyx'])))}
     email = {r.name: r for r in db.execute(select(EmailProvider.name, EmailProvider.live_authorized,
@@ -71,14 +72,16 @@ def readiness(db):
     for item in data['integrations']:
         name = item['id']; declared = False; observed = None; callback = None
         if name == 'mikrotik-native':
-            declared = bool(settings.mikrotik_native_config_file)
+            declared = bool(settings.mikrotik_native_config_file or settings.mikrotik_native_registry_file)
             observed = activity.get('mikrotik')
         elif name == 'mikrotik-rest':
             declared = bool(settings.mikrotik_base_url)
             observed = activity.get('mikrotik')
         elif name == 'uisp':
-            declared = bool(settings.uisp_base_url)
-            observed = activity.get('uisp')
+            declared = bool(settings.uisp_base_url or uisp_source_count)
+            observations=[at for key,at in activity.items() if (key=='uisp' or key.startswith('uisp:')) and at is not None]
+            observed = max(observations,default=None)
+            item['configured_source_count'] = uisp_source_count + int(bool(settings.uisp_base_url))
         elif name == 'powercode':
             declared = bool(powercode)
         elif name in {'twilio', 'telnyx'}:

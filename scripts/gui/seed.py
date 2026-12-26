@@ -42,7 +42,7 @@ with SessionLocal() as db:
     db.add(Observation(competitor_id=competitor.id,offer={'provider':'Starlink','technology':'satellite','package':'Synthetic customer-reported example; price unavailable','currency':None,'monthly':None},source_kind='customer_reported',source_reference='synthetic-gui-no-verified-price',observed_on=date.today(),verified=False))
     now=datetime.now(timezone.utc)
     site=db.scalar(select(Site).where(Site.latitude.is_not(None)).order_by(Site.id))
-    device=Device(source='synthetic',external_id='noc135-gui-cellular',name='Synthetic RB5009 / LTE evidence',enabled=True,wisp_site_id=site.id)
+    device=Device(source='synthetic',external_id='noc135-gui-cellular',name='Synthetic RB5009 / LTE evidence',enabled=True,wisp_site_id=site.id,cpu=0,ram=0)
     db.add(device);db.flush()
     dataset=Dataset(digest=hashlib.sha256(b'noc135-gui-cells').hexdigest(),source='synthetic',version='gui-preview-only',attribution='Synthetic fictional regional observations; no vendor dataset redistributed',license='synthetic-only',approval_reference='synthetic-gui-preview',observed_at=now,actor_id=actor.id,row_count=4)
     db.add(dataset);db.flush()

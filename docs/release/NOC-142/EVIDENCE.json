@@ -1,0 +1,211 @@
+{
+  "baseline": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+  "decision": "NO-GO",
+  "scope": "Initial source audit and actual local functional correction; no final installation/production claim",
+  "backend_postgresql_monitoring": {
+    "passed": 45,
+    "warnings": 1
+  },
+  "frontend_build": "PASS",
+  "browser": {
+    "status": "PASS",
+    "actual_built_application": true,
+    "actual_postgresql_api": true,
+    "synthetic_only": true,
+    "installed_archive_qualification": false,
+    "empty_alerts_not_healthy": true,
+    "zero_readings_preserved": true,
+    "rejected_check_no_false_outage": true,
+    "validation_error_actionable": true,
+    "uncaught_errors": 0
+  },
+  "source_hashes": {
+    "backend/app/services/monitoring.py": "8c7297a4b233ea886dbb709718d6f3a34afefc483c5c3a2eaf54d97ea8a63679",
+    "backend/app/api/routes.py": "7bd3948bae1633598998bd24dbb83a50a9be1c7923bc5b26442bf4994146a951",
+    "frontend/src/main.tsx": "820ca7ad1fd1df16c3d002f291927d1eafb2a2c0bc8a3fa8b0985d53787f1006",
+    "frontend/src/lib/api.ts": "e61cdbbec06c4cffe7962137080688cd4b0f6b9039394251178e7197371ed08b",
+    "frontend/tests/production-controls.spec.ts": "64411a0357c8770d007266da6097fdae95b87aa7ee39468fe94bb408d68ae67c",
+    "backend/app/integrations/uisp_servers.py": "11457889700e55f3fb9be5a280418bf04f61045d7ecf7a20f9fa1301c340dcaa",
+    "backend/alembic/versions/0044_uisp_servers.py": "f60d0f64fc5aab17977e0fded7ef4dcc38cb6fe2018059c88b72373b88ae4e4d",
+    "frontend/src/UISPServers.tsx": "c93422286278ef67777ffd4d24d367635e8d84ad3ec4543e31801c8c0527844b"
+  },
+  "unexecuted": [
+    "Final exact-source13-job push/PR",
+    "Final archive Ubuntu installation/reboot/recovery",
+    "Complete all1228GUI control workflows",
+    "Combined360 and qualified six-hour production acceptance"
+  ],
+  "backend_full": {
+    "passed": 2363,
+    "skipped": 1439,
+    "warnings": 3,
+    "seconds": 52.66,
+    "scope": "Local SQLite-capable/full collection; dedicated PostgreSQL45PASS run separately"
+  },
+  "multi_uisp": {
+    "postgresql_existing_and_new_group": {
+      "passed": 39,
+      "warnings": 1
+    },
+    "api_and_package_group": {
+      "passed": 34,
+      "warnings": 2
+    },
+    "actual_browser": {
+      "passed": 2,
+      "seconds": 11.8,
+      "dark_light": true,
+      "widths": [
+        1920,
+        390
+      ],
+      "unintended_document_horizontal_overflow": false,
+      "uncaught_errors": 0,
+      "synthetic_only": true,
+      "actual_postgresql_schema": "0044_uisp_servers",
+      "installed_archive_qualification": false
+    },
+    "frontend_production_build": "PASS",
+    "historical_failures_preserved": [
+      "Isolated concurrency fixture initially omitted RFCollectionRun table; corrected fixture39PASS",
+      "Browser exact select label timeout; explicit accessible select labels corrected,2PASS",
+      "Precommit manifest check read HEAD43 rather than dirty worktree44; recheck after commit",
+      "Wrong-root pytest invocation failed import app; corrected backend invocation34PASS"
+    ]
+  },
+  "backend_full_current": {
+    "commit": "9d5655df1f0a9b38d784573f868643818ceb9e0d",
+    "passed": 2365,
+    "skipped": 1456,
+    "warnings": 3,
+    "seconds": 52.71,
+    "scope": "Local full collection; skips are NOT passed PostgreSQL/VM/browser gates"
+  },
+  "postgresql_cross_module": {
+    "passed": 60,
+    "warnings": 2,
+    "seconds": 35.11
+  },
+  "customer_health_real_postgresql": {
+    "passed": 17,
+    "warnings": 2,
+    "seconds": 31.34,
+    "scope": "Separately created/migrated disposable PostgreSQL database; no owner customer records"
+  },
+  "route_browser": {
+    "passed": 4,
+    "seconds": 42.8,
+    "canonical_routes": 32,
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "keyboard_navigation": true,
+    "document_horizontal_overflow": false,
+    "scope": "Actual built app, real PostgreSQL; route/landmarks/theme acceptance, not all forms or final archive"
+  },
+  "site_and_uisp_browser": {
+    "passed": 3,
+    "seconds": 15.4,
+    "actual_app": true,
+    "real_postgresql": true,
+    "synthetic_only": true,
+    "history": [
+      "Initial site test read token before asynchronous sign-in completed,401; corrected to await authenticated page,3PASS"
+    ],
+    "installed_archive_qualification": false
+  },
+  "approved_dashboard_baseline": {
+    "files_unchanged": 6,
+    "baseline": "861cdde143bc77dbce66c5ec79e7e3b6a7600a69",
+    "status": "PASS"
+  },
+  "backend_full_observation_checkpoint": {
+    "commit": "91b2af0c859520bb3b951b0ce80164b8b4b369e9",
+    "passed": 2375,
+    "skipped": 1467,
+    "warnings": 3,
+    "seconds": 60.5,
+    "scope": "Full local collection; environment skips not passed integration gates"
+  },
+  "uisp_health_freshness_regression": {
+    "passed": 77,
+    "warnings": 2,
+    "seconds": 40.05,
+    "scope": "Actual PostgreSQL/isolated HTTP transport, not live hardware"
+  },
+  "uisp_customer_degradation_recovery": {
+    "passed": 1,
+    "seconds": 6.96,
+    "preserved_samples": 7,
+    "description": "Actual existing UISP collector, canonical customer mapping, three weak/three clear observations, then source failure unknown"
+  },
+  "customer_health_browser": {
+    "commit": "ed7c7af593c4c328d8df9d14fc0636b0be61a144",
+    "tree": "21572daf02be60f60938b3282ad269cdfc9c25b8",
+    "clean_worktree": true,
+    "checks": 9,
+    "original_pngs": 34,
+    "services": 64,
+    "sites": 4,
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "desktop": true,
+    "qhd": true,
+    "tablet": true,
+    "mobile": true,
+    "uncaught_browser_exceptions": 0,
+    "unintended_document_overflow": false,
+    "zip_sha256": "e37ae742c09e13fe47a49fc01ba3eb98996224ed31146ef93177dd70334757b4",
+    "synthetic_only": true,
+    "installed_archive_qualification": false
+  },
+  "additional_workflows": {
+    "modal_browser": {
+      "passed": 4,
+      "actual_postgresql": true
+    },
+    "raw_json_ingress": {
+      "passed": 8,
+      "actual_postgresql": true
+    },
+    "private_nonfinite_profile": {
+      "passed": 1,
+      "before_http": 500,
+      "after_http": 200,
+      "stored_history_unchanged": true
+    },
+    "customer_health_browser": {
+      "checks": 9,
+      "pngs": 34,
+      "zip_sha256": "7f4c39d87a6789e099cb39f9686aa6349a7ed969a92f5640988ef732406268ae",
+      "source_revision": "8020e26e7a935b8616a105f88e7b9b362a1144af",
+      "source_worktree_dirty": true,
+      "installed_archive_qualification": false
+    }
+  },
+  "latest_backend_regression": {
+    "passed": 2375,
+    "skipped": 1476,
+    "warnings": 3,
+    "elapsed_seconds": 64.24,
+    "database_mode": "SQLite default; PostgreSQL integration tests separately executed, not included as passes here"
+  },
+  "latest_real_postgresql_regression": {
+    "passed": 82,
+    "warnings": 2,
+    "elapsed_seconds": 44.98,
+    "scope": "customer_health_postgres, telemetry_ingress, support_conversations"
+  },
+  "clean_customer_health_browser": {
+    "source_revision": "611c18b7cd57814e025a920a3de9916ddea17e3a",
+    "source_worktree_dirty": false,
+    "checks": 9,
+    "original_pngs": 34,
+    "zip_sha256": "ee8487042cccb65edc42381c07e72813178daa97067712349f5552f9707c714c",
+    "installed_archive_qualification": false
+  },
+  "source_hashes_scope": "Historical initial correction checkpoint; later verification is separately identified by source revision. Not final-head hashes."
+}

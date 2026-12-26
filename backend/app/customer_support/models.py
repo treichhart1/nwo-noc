@@ -147,3 +147,12 @@ class Event(Base):
     processed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+
+class InboxState(Base):
+    """Per-staff presentation state, never a separate conversation or queue."""
+    __tablename__ = 'support_inbox_state'
+    conversation_id: Mapped[str] = mapped_column(ForeignKey('support_conversations.id'), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), primary_key=True)
+    read_through: Mapped[int] = mapped_column(default=0, server_default='0')
+    starred: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')

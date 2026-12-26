@@ -59,9 +59,9 @@ def configuration_inventory(candidate=None):
     ]
 
 
-def migration_inventory(candidate=None):
+def migration_inventory(candidate=None, *, sources=None):
     rows = {}
-    files = (
+    files = list(sources) if sources is not None else (
         git(
             "ls-tree", "-r", "--name-only", candidate, "--", "backend/alembic/versions"
         ).splitlines()
@@ -73,7 +73,7 @@ def migration_inventory(candidate=None):
     )
     for file in sorted(p for p in files if p.endswith(".py")):
         values = {}
-        for n in ast.parse(source_text(file, candidate)).body:
+        for n in ast.parse(sources[file] if sources is not None else source_text(file, candidate)).body:
             if isinstance(n, ast.Assign):
                 for target in n.targets:
                     if isinstance(target, ast.Name) and target.id in (
@@ -106,7 +106,7 @@ def migration_inventory(candidate=None):
         if current in [r["revision"] for r in ordered]:
             raise ValueError("Migration cycle")
         ordered.append(rows[current])
-    if len(ordered) != len(rows) or current not in {"0028_customer_status", "0029_multi_provider_sms", "0030_native_slack", "0031_wordpress_status", "0032_signup_acquisition", "0033_powercode_integration", "0034_customer_retention", "0035_unified_communications", "0036_mikrotik_cellular", "0037_fcc_bdc", "0038_monitoring_projection", "0039_customer_support", "0040_support_conversations", "0041_support_channels", "0042_support_workspace", "0043_customer_health"}:
+    if len(ordered) != len(rows) or current not in {"0028_customer_status", "0029_multi_provider_sms", "0030_native_slack", "0031_wordpress_status", "0032_signup_acquisition", "0033_powercode_integration", "0034_customer_retention", "0035_unified_communications", "0036_mikrotik_cellular", "0037_fcc_bdc", "0038_monitoring_projection", "0039_customer_support", "0040_support_conversations", "0041_support_channels", "0042_support_workspace", "0043_customer_health", "0044_uisp_servers", "0045_support_inbox"}:
         raise ValueError("Unexpected or disconnected migration history")
     return ordered
 

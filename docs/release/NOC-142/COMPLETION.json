@@ -1,0 +1,2428 @@
+{
+  "milestone": "NOC-142",
+  "baseline": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+  "production_authorized": false,
+  "decision": "NO-GO",
+  "scope": "Initial complete module inventory plus confirmed granular gaps; GUI action inventory and vendor contracts require continuing review. No feature is removed. Source presence is not functional evidence.",
+  "features": [
+    {
+      "id": "M001",
+      "module": "AI NOC dashboard",
+      "feature": "AI NOC dashboard",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Live statistics require verified collectors; unknown/stale preserved",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/api/routes.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/ui/Overview.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_dashboard_api_contract.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M002",
+      "module": "Network topology",
+      "feature": "Network topology",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Approved topology only; no automatic network changes",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/unified/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/UnifiedNetwork.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_unified.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M003",
+      "module": "Tower monitoring",
+      "feature": "Tower monitoring",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Hardware accuracy and sensor availability unverified",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/tower_health/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/TowerHealth.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_tower_health.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M004",
+      "module": "Device management",
+      "feature": "Device management",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Inventory is not verified live availability",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/api/routes.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/ui/DeviceInventory.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_dashboard_api_contract.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M005",
+      "module": "MikroTik monitoring",
+      "feature": "MikroTik monitoring",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "No BGP collector, SwOS or safe native LTE monitor; model sensors optional",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/mikrotik_native.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/AdvancedMikroTik.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_mikrotik_native.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M006",
+      "module": "Ubiquiti monitoring",
+      "feature": "Ubiquiti monitoring",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Wave/AF5XHD model contracts and secure protocol/MIB acceptance blocked",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/radio_snmp.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/RadioTelemetry.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_radio_postgres.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M007",
+      "module": "Cambium monitoring",
+      "feature": "Cambium monitoring",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Exact MIB/build required; Force4600C subscriber role; no AFC state/config writes",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/radio_snmp.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/RadioTelemetry.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_radio_postgres.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M008",
+      "module": "Microwave monitoring",
+      "feature": "Microwave monitoring",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "RACOM secure transport and exact Aviat option/build blocked; no AF11 native profile",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/microwave_snmp.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/MicrowaveTelemetry.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_microwave_postgres.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M009",
+      "module": "UISP integration",
+      "feature": "UISP integration",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Installed NMS schema and read-only account acceptance required",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/uisp.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/IntegrationStatus.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_read_only_transport.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M010",
+      "module": "Down Detector",
+      "feature": "Down Detector",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Correlation is evidence-based, not confirmed cause; publication separate",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/down_detector/engine.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/DownDetector.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_down_detector.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M011",
+      "module": "AI IPAM",
+      "feature": "AI IPAM",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Discovery observations require approval; no address writes",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/ipam/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/IPAM.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_ipam.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M012",
+      "module": "Equipment inventory",
+      "feature": "Equipment inventory",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Actual assets and transactions need operator review",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/equipment/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/EquipmentInventory.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_equipment.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M013",
+      "module": "Technician dashboard",
+      "feature": "Technician dashboard",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Role restrictions preserved; synthetic work orders only",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/field/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/FieldManagement.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_field.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M014",
+      "module": "Maintenance and documentation",
+      "feature": "Maintenance and documentation",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Live scanner/current definitions and retention acceptance required",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/maintenance_ops/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/MaintenanceOps.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_maintenance_documents.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M015",
+      "module": "Fiber infrastructure",
+      "feature": "Fiber infrastructure",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Approved as-built import only; no separate repository changes",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/fiber_sync/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/FiberDesignerIntegration.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_fiber_sync.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M016",
+      "module": "Wireless coverage",
+      "feature": "Wireless coverage",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Advisory modeling, not guaranteed coverage or certified FCC availability",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/planning/compute.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/RFPlanning.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_planning.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M017",
+      "module": "LiDAR and terrain",
+      "feature": "LiDAR and terrain",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Licensed regional data and engineering/source validation required",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/planning/terrain.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/RFPlanning.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_planning.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M018",
+      "module": "Cellular mapping",
+      "feature": "Cellular mapping",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Open-data estimates not confirmed towers; licenses/coverage uncertain",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/cellular/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/CellularMap.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_cellular_postgres.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M019",
+      "module": "Customer management",
+      "feature": "Customer management",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Canonical synthetic/export synchronization; not live billing certification",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customers/sync.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/CustomerImpact.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_powercode_customers.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M020",
+      "module": "Powercode integration",
+      "feature": "Powercode integration",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "BLOCKED",
+      "missing_functionality": "Native endpoints/auth/write semantics unverified; native connectivity BLOCKED",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customers/powercode_service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/PowercodeIntegration.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_powercode_integration.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M021",
+      "module": "Customer signup and installation",
+      "feature": "Customer signup and installation",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Turnstile, sender/domain/site activation and live operational review required",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/signup/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/Applications.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_signup_acquisition.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M022",
+      "module": "Cancellation and retention",
+      "feature": "Cancellation and retention",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Requests require identity review; no automatic cancellation/billing writes",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/retention/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/RetentionManagement.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_retention.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M023",
+      "module": "Competitor intelligence",
+      "feature": "Competitor intelligence",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Reported offers and advisory risk are not verified competitor coverage or prediction",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/retention/analytics.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/RetentionManagement.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_retention.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M024",
+      "module": "Profitability and ROI",
+      "feature": "Profitability and ROI",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Contracted/estimated versus billed revenue; no invented historical denominators",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/finance/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/NetworkFinance.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_finance.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M025",
+      "module": "Unified communications",
+      "feature": "Unified communications",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Independent approvals/suppression; no native live delivery authorized",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/notifications/email_service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/UnifiedCommunications.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_email_postgres.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M026",
+      "module": "SMS Slack and email",
+      "feature": "SMS Slack and email",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Native Twilio/Telnyx/Slack/SendGrid/SMTP mock/local fixtures only; ambiguous acceptance quarantined",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/notifications/sms_transport.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/NotificationCenter.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_sms_postgres.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M027",
+      "module": "WordPress integrations",
+      "feature": "WordPress integrations",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Three installable plugins; no company website changes; public/private boundaries retained",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customer_status/public_app.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/PublicSignup.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_wordpress_status.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M028",
+      "module": "FCC BDC Filing Center",
+      "feature": "FCC BDC Filing Center",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Internal validation only; Fabric license/current period engineering/certification and manual FCC acceptance required",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/bdc/service.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/FCCBDC.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_bdc_postgres.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M029",
+      "module": "System administration",
+      "feature": "System administration",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Actual VPN/MFA, TLS custody, server permissions and signing remain operator gates",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/core/security.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/main.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_comprehensive_audit.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M030",
+      "module": "Hardware and integration readiness",
+      "feature": "Hardware and integration readiness",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Documentary catalog/config presence; never synthetic-to-live certification",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/services/integration_readiness.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/IntegrationReadiness.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_integration_readiness.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M031",
+      "module": "Global company/time-zone first-run wizard",
+      "feature": "Global company/time-zone first-run wizard",
+      "implementation_status": "NOT IMPLEMENTED",
+      "production_status": "BLOCKED",
+      "missing_functionality": "No global organization/profile wizard is introduced. Existing channel/plugin branding, notification time zone, interactive administrator setup and host network/backup configuration are used in order; no duplicate settings store.",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M032",
+      "module": "Customer support and canonical tickets",
+      "feature": "Customer support and canonical tickets",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Per-workflow audit and current acceptance required; source presence alone does not establish completeness.",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customer_support",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/SupportWorkspace.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M033",
+      "module": "Customer Health Center",
+      "feature": "Customer Health Center",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Per-workflow audit and current acceptance required; source presence alone does not establish completeness.",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customer_health",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/CustomerHealth.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "M034",
+      "module": "LibreQoS read-only evidence",
+      "feature": "LibreQoS read-only evidence",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Per-workflow audit and current acceptance required; source presence alone does not establish completeness.",
+      "external_dependencies": [
+        "Version-specific vendor/licensing/operator evidence where applicable"
+      ],
+      "required_corrections": [
+        "Resolve specific gaps below without removing existing implementation"
+      ],
+      "acceptance_criteria": [
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customer_health/libreqos.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/CustomerHealth.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "inherited_offline",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "runs": [
+            50945587210,
+            50945595068
+          ],
+          "conclusion": "13/13 jobs PASS each; does not certify this entire feature live"
+        }
+      ]
+    },
+    {
+      "id": "D001",
+      "module": "Network monitoring",
+      "feature": "MikroTik native fleet",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "2 simultaneous ROS6/7 TLS fixtures, not all owner hardware/firmware certification",
+      "external_dependencies": [
+        "Exact firmware, trusted CA and read-only enrollment"
+      ],
+      "required_corrections": [
+        "2 simultaneous ROS6/7 TLS fixtures, not all owner hardware/firmware certification"
+      ],
+      "acceptance_criteria": [
+        "Accept named CCR1036/CCR2116/tower routers with concurrent reads, stale/reset guards and zero writes"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/mikrotik_registry.py",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_core_readonly.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D002",
+      "module": "Network monitoring",
+      "feature": "Multiple independent UISP servers",
+      "implementation_status": "IMPLEMENTED_OFFLINE_VALIDATED",
+      "production_status": "FULL_HOST_ACTIVATION_AND_FINAL_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Exact owner UISP builds/live acceptance and final production host activation; no unsupported metric claims",
+      "external_dependencies": [
+        "Installed NMS schemas; fixture contracts already exist"
+      ],
+      "required_corrections": [
+        "Complete independently qualified full production activation; do not bypass offline host guard"
+      ],
+      "acceptance_criteria": [
+        "Independent credentials/origins/health/cadence, namespaced stable IDs, legacy identity preservation, isolated failure and no cross-server RF"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/uisp_servers.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/integrations/uisp_routes.py",
+          "exists": true
+        },
+        {
+          "path": "backend/alembic/versions/0044_uisp_servers.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/UISPServers.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_uisp_servers.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "local_postgresql_mock_transport",
+          "passed": 39,
+          "scope": "Existing and independent UISP fixtures; no live provider calls"
+        },
+        {
+          "kind": "local_postgresql_api_and_package",
+          "passed": 34,
+          "scope": "Added role/validation and invalid migration chain coverage; package uses synthetic evidence, not release approval"
+        }
+      ]
+    },
+    {
+      "id": "D003",
+      "module": "Network monitoring",
+      "feature": "SNMPv3 authPriv mixed vendor",
+      "implementation_status": "IMPLEMENTED",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Native GET transport exists; secure model/firmware mappings require evidence",
+      "external_dependencies": [
+        "Exact authenticated vendor MIB archives, imported modules, firmware/OID/unit/index support"
+      ],
+      "required_corrections": [
+        "Native GET transport exists; secure model/firmware mappings require evidence"
+      ],
+      "acceptance_criteria": [
+        "No community fallback, certified mappings, unsupported metric remains unavailable"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/radio_snmp.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/integrations/microwave_snmp.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D004",
+      "module": "Network monitoring",
+      "feature": "Router queue utilization",
+      "implementation_status": "MISSING_NATIVE_METRICS",
+      "production_status": "INCOMPLETE",
+      "missing_functionality": "No verified queue snapshot in native fixed-read/typed model",
+      "external_dependencies": [
+        "Authoritative RouterOS6/7 queue read and unit contracts"
+      ],
+      "required_corrections": [
+        "No verified queue snapshot in native fixed-read/typed model"
+      ],
+      "acceptance_criteria": [
+        "Bounded GET/print, gauges vs counters, rate/reset/freshness and permission rejection"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/mikrotik_native.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/integrations/mikrotik_advanced.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D005",
+      "module": "Network monitoring",
+      "feature": "End-to-end latency jitter packet loss",
+      "implementation_status": "PARTIAL",
+      "production_status": "INCOMPLETE",
+      "missing_functionality": "TCP check latency is not ICMP/one-way jitter or end-to-end packet loss",
+      "external_dependencies": [
+        "Approved bounded probe protocol and destinations; no raw-capability/security relaxation"
+      ],
+      "required_corrections": [
+        "TCP check latency is not ICMP/one-way jitter or end-to-end packet loss"
+      ],
+      "acceptance_criteria": [
+        "Defined RTT-jitter formula, count sent/received/loss, no arbitrary scan, stored history and missing evidence unknown"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/services/monitoring.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/services/monitoring_collectors.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D006",
+      "module": "Network monitoring",
+      "feature": "Ubiquiti Wave and AF models",
+      "implementation_status": "FOUNDATION_ONLY",
+      "production_status": "VENDOR_BLOCKED",
+      "missing_functionality": "No blanket Wave/AF5XHD/AF11 native compatibility",
+      "external_dependencies": [
+        "Official version-specific MIB/API archives with checksums, authPriv/TLS and sanitized replies"
+      ],
+      "required_corrections": [
+        "No blanket Wave/AF5XHD/AF11 native compatibility"
+      ],
+      "acceptance_criteria": [
+        "Model-specific fields/OIDs/units/indexes; real equipment acceptance"
+      ],
+      "source_references": [
+        {
+          "path": "docs/release/NOC-139/HARDWARE-COMPATIBILITY.md",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-133",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D007",
+      "module": "Network monitoring",
+      "feature": "Cambium Force4600C and licensed microwave",
+      "implementation_status": "PARTIAL",
+      "production_status": "VENDOR_BLOCKED",
+      "missing_functionality": "Exact subscriber/AP firmware, secure RACOM/Aviat profiles and options unverified",
+      "external_dependencies": [
+        "Vendor MIBs, hardware/build/options, secure documented protocol"
+      ],
+      "required_corrections": [
+        "Exact subscriber/AP firmware, secure RACOM/Aviat profiles and options unverified"
+      ],
+      "acceptance_criteria": [
+        "No AFC/configuration writes; supported metrics only"
+      ],
+      "source_references": [
+        {
+          "path": "docs/release/NOC-139/SUPPORTED-METRICS.json",
+          "exists": true
+        },
+        {
+          "path": "backend/app/integrations/microwave_snmp.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D008",
+      "module": "Powercode",
+      "feature": "Native accounts services mappings packages statuses history revenue",
+      "implementation_status": "FOUNDATION_ONLY",
+      "production_status": "VENDOR_BLOCKED",
+      "missing_functionality": "No native connector; local snapshot fallback is not native implementation",
+      "external_dependencies": [
+        "Owner installed edition/build/API generation and matched official schema/auth/pagination/status/ID/read scopes"
+      ],
+      "required_corrections": [
+        "No native connector; local snapshot fallback is not native implementation"
+      ],
+      "acceptance_criteria": [
+        "Synthetic version-specific HTTP contracts then separately authorized read-only acceptance; no PII development"
+      ],
+      "source_references": [
+        {
+          "path": "docs/release/NOC-130/API-CAPABILITIES.md",
+          "exists": true
+        },
+        {
+          "path": "backend/app/customers/powercode_service.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D009",
+      "module": "Powercode",
+      "feature": "Provisioning and activation",
+      "implementation_status": "SYNTHETIC_ONLY",
+      "production_status": "VENDOR_BLOCKED",
+      "missing_functionality": "Provider-independent state/approval/idempotency exists; no native writes",
+      "external_dependencies": [
+        "Official write/idempotency/billing-side-effect/reconciliation contracts and individual owner approval"
+      ],
+      "required_corrections": [
+        "Provider-independent state/approval/idempotency exists; no native writes"
+      ],
+      "acceptance_criteria": [
+        "Independent account/service/activation approvals; ambiguity quarantine; no automatic billing or retry"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customers/powercode_service.py",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-130/OPERATOR-REQUIREMENTS.json",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D010",
+      "module": "Operations",
+      "feature": "Permanent production enrollment and revocation",
+      "implementation_status": "PARTIAL",
+      "production_status": "QUALIFICATION_BLOCKED",
+      "missing_functionality": "Current signed read-only pilot expires; cannot be permanent operating model",
+      "external_dependencies": [
+        "Qualified signed production release, registry/license/operator trust and exact source acceptance"
+      ],
+      "required_corrections": [
+        "Current signed read-only pilot expires; cannot be permanent operating model"
+      ],
+      "acceptance_criteria": [
+        "Persistent independently authorized integration grants, encrypted secrets, revocation/reboot/recovery; no implicit writes"
+      ],
+      "source_references": [
+        {
+          "path": "scripts/host/core_monitoring.py",
+          "exists": true
+        },
+        {
+          "path": "scripts/host/manager.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D011",
+      "module": "Performance",
+      "feature": "Mature history15-second timing",
+      "implementation_status": "INTEGRITY_PASS_TIMING_FAIL",
+      "production_status": "FAIL",
+      "missing_functionality": "Depth100 round1=17.115s; keep all30 measured rounds",
+      "external_dependencies": [
+        "Controlled evidence distinguishing I/O origin from associated latency"
+      ],
+      "required_corrections": [
+        "Depth100 round1=17.115s; keep all30 measured rounds"
+      ],
+      "acceptance_criteria": [
+        "All designated rounds <=15s without reducing history/quotas/fsync; differential correctness"
+      ],
+      "source_references": [
+        {
+          "path": "docs/release/NOC-141B/READONLY-DEPLOYMENT.md",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D012",
+      "module": "Performance",
+      "feature": "Extended120-round timing",
+      "implementation_status": "INTEGRITY_PASS_TIMING_FAIL",
+      "production_status": "FAIL",
+      "missing_functionality": "Rounds14/96/118=17.092/15.447/15.035s,120000 samples/receipts retained",
+      "external_dependencies": [
+        "Measured I/O/CPU diagnosis, not unchanged favorable rerun"
+      ],
+      "required_corrections": [
+        "Rounds14/96/118=17.092/15.447/15.035s,120000 samples/receipts retained"
+      ],
+      "acceptance_criteria": [
+        "All measured rounds <=15s; retain every failure"
+      ],
+      "source_references": [
+        {
+          "path": "scripts/release/pilot_benchmark.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/monitoring_extended.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D013",
+      "module": "Performance",
+      "feature": "Combined360 rounds and qualified six hours",
+      "implementation_status": "RUNNER_IMPLEMENTED",
+      "production_status": "QUALIFICATION_BLOCKED",
+      "missing_functionality": "Historical combined failures and no qualified six-hour pass",
+      "external_dependencies": [
+        "Isolated Ubuntu ext4 executor >=4CPUs, enforced cgroupv2, exact scanned images, >=8h lease/20h protocol"
+      ],
+      "required_corrections": [
+        "Historical combined failures and no qualified six-hour pass"
+      ],
+      "acceptance_criteria": [
+        "Original18/60 plus2x3x60 combined and six actual hours, every round <=15s/full integrity"
+      ],
+      "source_references": [
+        {
+          "path": "scripts/release/qualified_environment.py",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-140C/RUNNER-SETUP.md",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D014",
+      "module": "GUI",
+      "feature": "Empty alert list health statement",
+      "implementation_status": "CORRECTED_FUNCTIONAL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Empty list incorrectly says network is clear",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Retain corrected empty-state copy; final browser/install regression"
+      ],
+      "acceptance_criteria": [
+        "Empty alerts must not assert healthy network, actual browser check"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/main.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        },
+        {
+          "kind": "actual_browser",
+          "result": "PASS",
+          "scope": "Actual built application and fresh PostgreSQL, no response substitution; no healthy assertion from empty alerts."
+        }
+      ]
+    },
+    {
+      "id": "D015",
+      "module": "GUI",
+      "feature": "Zero-valued device telemetry",
+      "implementation_status": "EXISTING_ZERO_PRESERVATION",
+      "production_status": "EXISTING_BEHAVIOR_BROWSER_VERIFIED",
+      "missing_functionality": "Initial suspected truthiness defect NOT REPRODUCED: CPU/RAM/signal are formatted into nonempty strings before fallback; retain current implementation and verify actual browser.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "No behavior change justified; regression-test zero readings."
+      ],
+      "acceptance_criteria": [
+        "Render0CPU/RAM/signal while null stays unavailable, actual browser check"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/main.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        },
+        {
+          "kind": "source_trace",
+          "path": "frontend/src/main.tsx",
+          "finding": "Initial defect classification retracted after tracing formatted values."
+        },
+        {
+          "kind": "actual_browser",
+          "result": "PASS",
+          "scope": "CPU0 and RAM0 rendered as0%; no source behavior correction required."
+        }
+      ]
+    },
+    {
+      "id": "D016",
+      "module": "GUI",
+      "feature": "All routes controls forms and errors",
+      "implementation_status": "PARTIAL_VERIFICATION",
+      "production_status": "NOT_TESTED_EXHAUSTIVELY",
+      "missing_functionality": "42-view screenshots are not every-button workflow certification",
+      "external_dependencies": [
+        "Synthetic database/fixtures and role-specific runtime acceptance"
+      ],
+      "required_corrections": [
+        "42-view screenshots are not every-button workflow certification"
+      ],
+      "acceptance_criteria": [
+        "Inventory every control/route; test mutations/filter/error/keyboard states; report unexecuted cases"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/tests/enterprise-dashboard.spec.ts",
+          "exists": true
+        },
+        {
+          "path": "frontend/tests/audit.spec.ts",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D017",
+      "module": "Security",
+      "feature": "Image and dependency findings",
+      "implementation_status": "SCANNED",
+      "production_status": "OPERATOR_ACTION_REQUIRED",
+      "missing_functionality": "0HIGH/CRITICAL does not resolve lower findings or all licensing",
+      "external_dependencies": [
+        "Supported vendor fixes, Redis/GIS/Fabric/license and signing decisions"
+      ],
+      "required_corrections": [
+        "0HIGH/CRITICAL does not resolve lower findings or all licensing"
+      ],
+      "acceptance_criteria": [
+        "Fresh exact-image populated SBOM/scan; no suppression/downgrade; legal/operator evidence"
+      ],
+      "source_references": [
+        {
+          "path": "docs/release/NOC-138",
+          "exists": true
+        },
+        {
+          "path": "scripts/release/image_security.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D018",
+      "module": "Recovery",
+      "feature": "Independent physical off-site disaster recovery",
+      "implementation_status": "VM_TESTED",
+      "production_status": "OPERATOR_ACTION_REQUIRED",
+      "missing_functionality": "Disposable source-off VM restore is not physical off-site proof",
+      "external_dependencies": [
+        "Independent key custody, approved destination/retention and physical recovery exercise"
+      ],
+      "required_corrections": [
+        "Disposable source-off VM restore is not physical off-site proof"
+      ],
+      "acceptance_criteria": [
+        "Restore encrypted full platform/FCC/support/health data with source unavailable; no credential autoactivation"
+      ],
+      "source_references": [
+        {
+          "path": "scripts/host/manager.py",
+          "exists": true
+        },
+        {
+          "path": "tests/installer/pilot_recovery.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_review_or_retained_evidence",
+          "commit": "ef49e82661110977f2ea27b99d1d8d98895c5a1f",
+          "scope": "Not newly executed live or production acceptance"
+        }
+      ]
+    },
+    {
+      "id": "D019",
+      "module": "Monitoring and GUI correctness",
+      "feature": "Offline rejection creates false reachability failure",
+      "implementation_status": "CORRECTED_FUNCTIONAL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Corrected: manual collection now rejects policy/configuration before history writes; default worker suppresses unmeasured targets.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Retain regression and qualify final archive/source"
+      ],
+      "acceptance_criteria": [
+        "No false outage from policy rejection; no unhandled UI error or lost input; original synthetic/Redis boundary unchanged"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/services/monitoring.py",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_monitoring_policy_state.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "executed_local",
+          "tests": "45PostgreSQL/monitoring regressions PASS; actual built-app Playwright1PASS4.7s, fresh43-migration PostgreSQL, empty-alert actual browser PASS; final archive not tested"
+        }
+      ]
+    },
+    {
+      "id": "D020",
+      "module": "Monitoring and GUI correctness",
+      "feature": "Device and incident action exception handling",
+      "implementation_status": "CORRECTED_FUNCTIONAL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Corrected: catch failed actions, preserve form/status and clear pending state; device browser negative paths passed.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Retain regression and qualify final archive/source"
+      ],
+      "acceptance_criteria": [
+        "No false outage from policy rejection; no unhandled UI error or lost input; original synthetic/Redis boundary unchanged"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/main.tsx",
+          "exists": true
+        },
+        {
+          "path": "frontend/tests/production-controls.spec.ts",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "executed_local",
+          "tests": "45PostgreSQL/monitoring regressions PASS; actual built-app Playwright1PASS4.7s, fresh43-migration PostgreSQL, empty-alert actual browser PASS; final archive not tested"
+        }
+      ]
+    },
+    {
+      "id": "D021",
+      "module": "Monitoring and GUI correctness",
+      "feature": "Structured API validation errors",
+      "implementation_status": "CORRECTED_FUNCTIONAL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Corrected: bounded field-only validation descriptions; do not display rejected inputs or[object Object].",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Retain regression and qualify final archive/source"
+      ],
+      "acceptance_criteria": [
+        "No false outage from policy rejection; no unhandled UI error or lost input; original synthetic/Redis boundary unchanged"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/lib/api.ts",
+          "exists": true
+        },
+        {
+          "path": "frontend/tests/production-controls.spec.ts",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "executed_local",
+          "tests": "45PostgreSQL/monitoring regressions PASS; actual built-app Playwright1PASS4.7s, fresh43-migration PostgreSQL, empty-alert actual browser PASS; final archive not tested"
+        }
+      ]
+    },
+    {
+      "id": "D022",
+      "module": "GUI correctness",
+      "feature": "Empty tower inventory displays 100 percent",
+      "implementation_status": "CORRECTED_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Legacy API inventory ratio remains for compatibility; tower GUI now explicitly says Unmeasured or records active/total, never live health.",
+      "external_dependencies": [],
+      "required_corrections": [],
+      "acceptance_criteria": [
+        "Empty canonical tower must show Unmeasured",
+        "Recorded status ratios must not imply fresh service availability",
+        "No API or approved dashboard changes"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/main.tsx",
+          "exists": true
+        },
+        {
+          "path": "frontend/tests/production-controls.spec.ts",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_built_app_postgresql_browser",
+          "passed": 3,
+          "seconds": 15.4,
+          "synthetic_only": true,
+          "installed_archive_qualification": false
+        }
+      ]
+    },
+    {
+      "id": "D023",
+      "module": "Integration readiness",
+      "feature": "Enrolled fleets and independent sources omitted",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Corrected configuration presence for native registry and independent UISP sources; unclassified activity is not live certification.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Complete final exact-source acceptance without bypassing retained production blockers"
+      ],
+      "acceptance_criteria": [
+        "Actual canonical data, stale/error/authorization paths, no fabricated values or duplicated engines"
+      ],
+      "verification_evidence": [
+        {
+          "kind": "local_postgresql",
+          "passed": 77,
+          "scope": "Combined current health/source/RF/readiness tests; GUI validation is separate"
+        }
+      ]
+    },
+    {
+      "id": "D024",
+      "module": "UISP RF freshness",
+      "feature": "Cached radio evidence stamped with collection time",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Source lastSeen now required in collection; missing, malformed, stale and future evidence is skipped, original time retained and replay pacing enforced.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Complete final exact-source acceptance without bypassing retained production blockers"
+      ],
+      "acceptance_criteria": [
+        "Actual canonical data, stale/error/authorization paths, no fabricated values or duplicated engines"
+      ],
+      "verification_evidence": [
+        {
+          "kind": "local_postgresql",
+          "passed": 77,
+          "scope": "Combined current health/source/RF/readiness tests; GUI validation is separate"
+        }
+      ]
+    },
+    {
+      "id": "D025",
+      "module": "Customer Health integration",
+      "feature": "UISP bulk observations absent without per-device scheduler jobs",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Timestamp-preserving UISP records, current source and canonical binding now supply telemetry_observed; no healthy reachability inferred.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Complete final exact-source acceptance without bypassing retained production blockers"
+      ],
+      "acceptance_criteria": [
+        "Actual canonical data, stale/error/authorization paths, no fabricated values or duplicated engines"
+      ],
+      "verification_evidence": [
+        {
+          "kind": "local_postgresql",
+          "passed": 77,
+          "scope": "Combined current health/source/RF/readiness tests; GUI validation is separate"
+        }
+      ]
+    },
+    {
+      "id": "D026",
+      "module": "Customer Health GUI",
+      "feature": "Retained radio and latency history absent from profiles",
+      "implementation_status": "CORRECTED_ACTUAL_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Existing authorized ten-point radio/latency/packet-loss history now renders units, zeroes and unavailable states; final package qualification still pending.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Complete final exact-source acceptance without bypassing retained production blockers"
+      ],
+      "acceptance_criteria": [
+        "Actual canonical data, stale/error/authorization paths, no fabricated values or duplicated engines"
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_built_app_postgresql_browser",
+          "commit": "ed7c7af593c4c328d8df9d14fc0636b0be61a144",
+          "checks": 9,
+          "pngs": 34,
+          "synthetic_only": true,
+          "installed_archive_qualification": false
+        }
+      ]
+    },
+    {
+      "id": "D027",
+      "module": "Customer support diagnostics",
+      "feature": "Valid source label omitted",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Distinguish authorized local records from fresh/stale/missing measurements; private metadata remains separate from public responses.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Preserve private/public evidence separation and label unavailable telemetry explicitly"
+      ],
+      "acceptance_criteria": [
+        "Source inspection and actual authorized workflows; preserve data, query behavior, recovery and independent key custody"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customer_support/diagnostics.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "passed": 2,
+          "scope": "Stale and missing diagnostic records; private-only source/freshness metadata"
+        }
+      ]
+    },
+    {
+      "id": "D028",
+      "module": "Customer privacy",
+      "feature": "Canonical contact at-rest encryption scope",
+      "implementation_status": "AT_REST_ENCRYPTION_NOT_VERIFIED",
+      "production_status": "SECURITY_REVIEW_REQUIRED",
+      "missing_functionality": "CustomerAccount name/phone/email and CustomerService address use ordinary SQL text. Applicant/support encryption and encrypted backups do not prove field-level or full-volume encryption for these canonical records.",
+      "external_dependencies": [
+        "Reviewed at-rest threat model and key custody; verified storage encryption or compatible reviewed field-encryption migration before real contact imports"
+      ],
+      "required_corrections": [
+        "Do not claim blanket customer field encryption or weaken existing privacy controls"
+      ],
+      "acceptance_criteria": [
+        "Source inspection and actual authorized workflows; preserve data, query behavior, recovery and independent key custody"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customers/models.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "source_inspection",
+          "scope": "No real customer information accessed"
+        }
+      ]
+    },
+    {
+      "id": "D029",
+      "module": "Reusable forms",
+      "feature": "Modal keyboard and pending-save controls",
+      "implementation_status": "CORRECTED_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Focus entry/return and Tab containment; rejected input retained; Escape/backdrop/cancel cannot interrupt in-flight save; duplicate save prevented.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI and installed-archive acceptance remain required"
+      ],
+      "acceptance_criteria": [
+        "Actual permission-preserving workflow and negative cases; no fabricated operational evidence"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/main.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_browser_postgresql",
+          "passed": 4,
+          "scope": "production-controls including actual delayed POST, no fabricated response"
+        }
+      ]
+    },
+    {
+      "id": "D030",
+      "module": "Customer Health",
+      "feature": "Profile navigation and assessment freshness",
+      "implementation_status": "CORRECTED_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Profile receives focus/scroll; close restores trigger; explicit snapshot timestamp and manual refresh also refresh selected profile/history.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI and installed-archive acceptance remain required"
+      ],
+      "acceptance_criteria": [
+        "Actual permission-preserving workflow and negative cases; no fabricated operational evidence"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/CustomerHealth.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_browser_postgresql",
+          "checks": 9,
+          "pngs": 34,
+          "scope": "dirty functional checkpoint after 8020e26; no final archive qualification"
+        }
+      ]
+    },
+    {
+      "id": "D031",
+      "module": "Telemetry ingress",
+      "feature": "Nonstandard raw JSON rejected atomically",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Raw NaN/infinite/surrogate data previously caused database HTTP500; now HTTP422 before sample/device mutation. Valid large numbers, symbolic strings and zero preserved. Typed scalar startup failure hypothesis was NOT reproduced.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI and installed-archive acceptance remain required"
+      ],
+      "acceptance_criteria": [
+        "Actual permission-preserving workflow and negative cases; no fabricated operational evidence"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/api/routes.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql_http",
+          "passed": 8,
+          "scope": "invalid raw JSON and valid compatibility; native collector/history paths unchanged"
+        }
+      ]
+    },
+    {
+      "id": "D032",
+      "module": "Customer support diagnostics",
+      "feature": "Legacy nonfinite private profile response",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Stored nonfinite latency caused private profile HTTP500. Response-only history projection now null/unavailable; raw observation remains unchanged.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI and installed-archive acceptance remain required"
+      ],
+      "acceptance_criteria": [
+        "Actual permission-preserving workflow and negative cases; no fabricated operational evidence"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customer_support/diagnostics.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql_http",
+          "passed": 1,
+          "scope": "before500 reproduced, after200, canonical NaN remains stored"
+        }
+      ]
+    }
+  ]
+}

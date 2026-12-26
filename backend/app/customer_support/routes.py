@@ -66,14 +66,14 @@ def close(reference: str, db=Depends(get_db), user=Depends(customer_operator)):
 
 # Conversations reuse canonical tickets and assignment scope.
 from datetime import timedelta
-from uuid import uuid4
-from typing import Literal
+from uuid import uuid4, UUID
+from typing import Literal, Annotated
 from fastapi import Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, func, or_
 from app.api.deps import current_user, require_admin
 from app.models.entities import User
-from .models import Conversation, Event, now
+from .models import Conversation, Event, InboxState, now
 from . import engine
 from app.signup import crypto
 
@@ -155,24 +155,40 @@ def conversations(
     offset: int = Query(0, ge=0, le=10000),
     db=Depends(get_db),
     user=Depends(current_user),
+    search: Annotated[str, Query(max_length=80)] = "",
+    state: Annotated[str, Query(max_length=40)] = "",
+    starred: bool = False,
+    unread: bool = False,
 ):
     response.headers["Cache-Control"] = "no-store"
     if user.role not in {"admin", "operator", "technician"}:
         raise HTTPException(403, "Support staff access required")
-    q = select(Conversation)
+    unread_count = (select(func.count(Event.id)).where(Event.conversation_id == Conversation.id, Event.kind == 'message', Event.id > func.coalesce(InboxState.read_through, 0)).correlate(Conversation, InboxState).scalar_subquery())
+    latest = (select(func.max(Event.id)).where(Event.conversation_id == Conversation.id, Event.kind == 'message', Event.processed_at.is_not(None)).correlate(Conversation).scalar_subquery())
+    q = select(Conversation, unread_count.label('unread_count'), func.coalesce(InboxState.starred, False).label('starred'), latest.label('latest_message_id')).outerjoin(InboxState, (InboxState.conversation_id == Conversation.id) & (InboxState.user_id == user.id))
+    if search.strip():
+        q = q.where(or_(Conversation.id.icontains(search.strip(), autoescape=True), Conversation.ticket_reference.icontains(search.strip(), autoescape=True)))
+    if state:
+        q = q.where(Conversation.state == state)
+    if starred:
+        q = q.where(InboxState.starred.is_(True))
+    if unread:
+        q = q.where(unread_count > 0)
     if user.role == "technician":
         q = q.where(Conversation.assigned_to == user.id)
-    rows = list(
-        db.scalars(
+    results = list(
+        db.execute(
             q.order_by(Conversation.created_at.desc(), Conversation.id)
             .offset(offset)
             .limit(51)
         )
     )
+    rows = [r[0] for r in results]
     return {
         "items": [
             {
                 "id": c.id,
+                "unread_count": count, "starred": star, "latest_message_id": last,
                 "verified": bool(c.verified_at),
                 "state": c.state,
                 "pending": c.pending,
@@ -182,7 +198,7 @@ def conversations(
                 "attempts": c.verification_attempts,
                 "created_at": c.created_at,
             }
-            for c in rows[:50]
+            for c, count, star, last in results[:50]
         ],
         "next_offset": offset + 50 if len(rows) > 50 else None,
         "activity": {
@@ -206,6 +222,9 @@ def detail(
     response.headers["Cache-Control"] = "no-store"
     c = scoped(db, ident, user)
     value = view(c, user)
+    reader = db.get(InboxState, (c.id, user.id))
+    value['starred'] = bool(reader and reader.starred)
+    value['latest_message_id'] = db.scalar(select(func.max(Event.id)).where(Event.conversation_id == c.id, Event.kind == 'message', Event.processed_at.is_not(None)))
     value["channels"] = [
         {
             "provider": r.provider,
@@ -222,6 +241,59 @@ def detail(
         )
     ]
     return value
+
+
+class InboxUpdate(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    starred: bool | None = None
+    read_through: int | None = Field(default=None, ge=0)
+
+
+@router.patch('/conversations/{ident}/inbox')
+def update_inbox(ident: str, body: InboxUpdate, db=Depends(get_db), user=Depends(current_user)):
+    c = scoped(db, ident, user, lock=True)
+    if body.read_through:
+        event = db.get(Event, body.read_through)
+        if not event or event.conversation_id != c.id or event.kind != 'message' or event.processed_at is None:
+            raise HTTPException(422, 'Read cursor must identify a processed customer request in this conversation')
+    row = db.get(InboxState, (c.id, user.id))
+    if row is None:
+        row = InboxState(conversation_id=c.id, user_id=user.id, read_through=0, starred=False)
+        db.add(row)
+    if body.starred is not None:
+        row.starred = body.starred
+    if body.read_through is not None:
+        row.read_through = max(row.read_through, body.read_through)
+    db.commit()
+    return {'starred': row.starred, 'read_through': row.read_through}
+
+
+class InternalNote(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=2000)
+    request_key: UUID
+
+
+@router.post('/conversations/{ident}/notes')
+def internal_note(ident: str, body: InternalNote, db=Depends(get_db), user=Depends(current_user)):
+    c = scoped(db, ident, user, lock=True)
+    key = 'note:' + str(body.request_key)
+    prior = db.scalar(select(Event).where(Event.conversation_id == c.id, Event.request_key == key))
+    digest = crypto.digest('support_internal_note', body.text)
+    if prior:
+        if prior.digest != digest:
+            raise HTTPException(409, 'Note request already used for different content')
+        return {'recorded': True}
+    data = engine.operator_data(c)
+    notes = data.setdefault('internal_notes', [])
+    if len(notes) >= 200:
+        raise HTTPException(409, 'Conversation note limit reached; use the canonical ticket workspace')
+    notes.append({'text': body.text, 'actor': user.id, 'at': now().isoformat()})
+    engine.save_operator(c, data)
+    db.add(Event(conversation_id=c.id, request_key=key, kind='staff_note', digest=digest, processed_at=now()))
+    engine.audit(db, c, 'internal_note_recorded', user.id)
+    db.commit()
+    return {'recorded': True}
 
 
 @router.post("/conversations/{ident}/verification")
