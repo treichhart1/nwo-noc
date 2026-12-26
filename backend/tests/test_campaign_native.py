@@ -77,3 +77,31 @@ def test_campaign_rechecks_consent_and_quarantines_uncertain_submission(native,t
   assert x.db.get(Attempt,ident).acceptance=='unknown' and d.state=='reconciliation_required'
   assert service.reserve(x.db,NOW+timedelta(minutes=5)) is None
   with pytest.raises(ValueError):service.manual_failover(x.db,d.id,x.admin.id,'No proof of rejection')
+
+
+@pytest.mark.parametrize('selected,primary',[('twilio','telnyx'),('telnyx','twilio')])
+def test_reviewed_campaign_uses_selected_authorized_provider_without_changing_primary(native,tmp_path,monkeypatch,selected,primary):
+ x=native
+ key=tmp_path/'campaign-routing.key';key.write_bytes(Fernet.generate_key());key.chmod(0o600);monkeypatch.setattr(settings,'signup_pii_key_file',str(key))
+ x.delivery.state='cancelled';routing=x.db.get(Routing,1);routing.config={'primary':primary,'secondary':selected,'failover':False};routing.revision+=1
+ provider=x.db.get(Provider,selected);provider.config={**provider.config,'categories':provider.config['categories']+['customer_broadcast']};provider.revision+=1
+ x.account.last_synced_at=NOW;x.service.last_synced_at=NOW;x.db.flush()
+ spec=campaigns.Campaign(request_key=uuid4(),provider=selected,number=SENDER,service_ids=[x.service.id],purpose='operational',body='Please contact the office if you need help. Reply STOP to opt out.',due_at=NOW,review_reference='Synthetic explicit provider review')
+ p=campaigns.create(x.db,spec,x.admin.id,at=NOW);ns.approve(x.db,p.id,x.admin.id,now=NOW,expected_fingerprint=p.fingerprint);x.db.flush()
+ d=x.db.scalar(select(Delivery).where(Delivery.plan_id==p.id,Delivery.channel=='sms'));service.authorize_delivery(x.db,d.id,x.admin.id,'Synthetic explicit provider release',p.fingerprint);x.db.flush()
+ service.run_native_batch(x.factory,transports={selected:receipt(selected,spec.body)},now=NOW+timedelta(seconds=1),limit=1);x.db.expire_all()
+ d=x.db.get(Delivery,d.id);assert d.state=='accepted' and d.sms_provider==selected
+ assert x.db.get(Routing,1).config=={'primary':primary,'secondary':selected,'failover':False}
+ assert not x.db.scalar(select(Attempt.id).where(Attempt.delivery_id==d.id,Attempt.provider_name!=selected))
+
+
+def test_campaign_cannot_select_provider_outside_reviewed_routing(native,tmp_path,monkeypatch):
+ x=native;key=tmp_path/'campaign-unrouted.key';key.write_bytes(Fernet.generate_key());key.chmod(0o600);monkeypatch.setattr(settings,'signup_pii_key_file',str(key))
+ x.delivery.state='cancelled';routing=x.db.get(Routing,1);routing.config={'primary':'twilio','secondary':None,'failover':False};routing.revision+=1
+ provider=x.db.get(Provider,'telnyx');provider.config={**provider.config,'categories':provider.config['categories']+['customer_broadcast']};provider.revision+=1
+ x.account.last_synced_at=NOW;x.service.last_synced_at=NOW;x.db.flush()
+ spec=campaigns.Campaign(request_key=uuid4(),provider='telnyx',number=SENDER,service_ids=[x.service.id],purpose='operational',body='Please contact the office if you need help. Reply STOP to opt out.',due_at=NOW,review_reference='Synthetic unrouted provider review')
+ p=campaigns.create(x.db,spec,x.admin.id,at=NOW);ns.approve(x.db,p.id,x.admin.id,now=NOW,expected_fingerprint=p.fingerprint);x.db.flush();d=x.db.scalar(select(Delivery).where(Delivery.plan_id==p.id,Delivery.channel=='sms'))
+ with pytest.raises(ValueError,match='approved routing'):service.authorize_delivery(x.db,d.id,x.admin.id,'Synthetic unauthorized provider release',p.fingerprint)
+ assert d.sms_authorization is None and d.sms_provider is None
+ assert not x.db.scalar(select(Attempt.id).where(Attempt.delivery_id==d.id))

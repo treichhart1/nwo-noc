@@ -212,10 +212,17 @@ def authorize_delivery(db, identifier, actor, reference, fingerprint):
         raise ValueError("Review current approved content and targets")
     routing = db.get(Routing, 1)
     names = [route(db)["primary"], route(db).get("secondary")]
+    marker = p.snapshot.get("communications")
+    if marker and not isinstance(marker, dict):
+        raise ValueError("Invalid customer message source")
+    selected = marker.get("provider") if marker else None
+    if marker and (selected not in {"twilio", "telnyx"} or selected not in names):
+        raise ValueError("Reviewed campaign provider must be present in approved routing")
+    initial = selected or names[0]
     revisions = {n: provider_ready(db, n).revision for n in names if n}
     if "mock" in revisions:
         raise ValueError("Select native routing explicitly")
-    d.sms_provider, d.state, d.next_attempt_at = None, "queued", utc(p.due_at)
+    d.sms_provider, d.state, d.next_attempt_at = selected, "queued", utc(p.due_at)
     d.sms_authorization = {
         "actor": actor,
         "reference": reference,
@@ -224,14 +231,14 @@ def authorize_delivery(db, identifier, actor, reference, fingerprint):
         "providers": revisions,
         "at": clock().isoformat(),
     }
-    validate_delivery(db, d, names[0], clock())
+    validate_delivery(db, d, initial, clock())
     audit(
         db,
         actor,
         "sms_live_delivery_released",
         delivery_id=d.id,
         plan_id=p.id,
-        provider=names[0],
+        provider=initial,
     )
     return d
 
