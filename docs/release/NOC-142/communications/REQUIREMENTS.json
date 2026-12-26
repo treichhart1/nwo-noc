@@ -252,6 +252,33 @@
       "source_worktree_dirty": true,
       "zip_sha256": "630236750c6c7ee7ae0c6c3be576f0534a3d72794994676be67f028e3506cdd1",
       "final_installed_archive": false
+    },
+    "support_postgresql_suite": {
+      "passed": 143,
+      "warnings": 2,
+      "elapsed_seconds": 910.07,
+      "scope": "inbox,conversations,channels,workspace",
+      "note": "Pending-cursor increment separately five tests passed; collection predates addition of fifth inbox test."
+    },
+    "clean_browser": {
+      "source_commit": "ce41d5b923a08e2423899d83cca7f04664a48e9e",
+      "checks": 11,
+      "original_pngs": 60,
+      "zip_sha256": "d32652c6e576fe25da5e7e2e6406bb05c8a7b8bc3fd632c4bb91c21a7bc4203d",
+      "actual_application": true,
+      "live_acceptance": false
+    },
+    "security_update": "See SECURITY-1149.md; pypdf7.2.0; 86 audited dependencies zero known findings, rebuilt image scan and final CI pending.",
+    "after_security_fix_backend": {
+      "passed": 2375,
+      "skipped": 1481,
+      "warnings": 3,
+      "elapsed_seconds": 68.85
+    },
+    "after_security_fix_documents": {
+      "postgresql_passed": 49,
+      "warnings": 2,
+      "elapsed_seconds": 45.08
     }
   }
 }
