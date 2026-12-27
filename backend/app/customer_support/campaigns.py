@@ -75,7 +75,11 @@ def snapshot(db,plan,at):
     held_contacts=set(db.scalars(select(NotificationContactSuppression.contact_hash).where(NotificationContactSuppression.contact_hash.in_(phone_hashes))))
     stopped=set(db.scalars(select(SMSWebhookEvent.contact_hash).where(SMSWebhookEvent.contact_hash.in_(native_hashes),SMSWebhookEvent.kind=='stop').distinct()))
     recent={};alerts_by_device={};cooldown=set()
+    performance={}
     if spec.purpose=='degradation':
+        from app.customer_health.service import evidence_batch
+        selected_ids=[r.id for r in rows]
+        for start in range(0,len(selected_ids),100):performance.update(evidence_batch(db,selected_ids[start:start+100],at=at))
         from sqlalchemy import func
         device_ids={r.device_id for r in rows if r.device_id}
         recent=dict(db.execute(select(TelemetrySample.device_id,func.max(TelemetrySample.sampled_at)).where(TelemetrySample.device_id.in_(device_ids),TelemetrySample.sampled_at>=at-timedelta(seconds=300)).group_by(TelemetrySample.device_id)).all())
@@ -100,8 +104,13 @@ def snapshot(db,plan,at):
                 observed=recent.get(service.device_id)
                 alerts=alerts_by_device.get(service.device_id,[])
                 current=[x for x in alerts if 0<=(at-utc(x.updated_at)).total_seconds()<=300]
-                if service.mapping_state!='verified' or not observed or not 0<=(at-utc(observed)).total_seconds()<=300 or not current or len(alerts)>20:reason='degradation_evidence_unavailable';break
-                evidence.extend({'id':x.id,'episode':x.episode,'category':x.category,'updated_at':x.updated_at.isoformat()} for x in current)
+                if service.mapping_state!='verified':reason='degradation_evidence_unavailable';break
+                if observed and 0<=(at-utc(observed)).total_seconds()<=300 and current and len(alerts)<=20:
+                    evidence.extend({'id':x.id,'episode':x.episode,'category':x.category,'updated_at':x.updated_at.isoformat()} for x in current)
+                else:
+                    native=[r for r in performance.get(service.id,[]) if r['freshness']=='current' and r['evidence_kind']=='native_read' and r['findings'] and not r['metrics'].get('availability') and r['observed_at'] and 0<=(at-utc(datetime.fromisoformat(r['observed_at']))).total_seconds()<=300]
+                    if not native:reason='degradation_evidence_unavailable';break
+                    evidence.extend({'source':'libreqos','server_id':r['server_id'],'circuit_digest':ns.digest(r['circuit_id']),'observed_at':r['observed_at'],'finding_digest':ns.digest({'metrics':r['metrics'],'findings':r['findings']})} for r in native)
             if str(a.id) in cooldown:reason='proactive_cooldown'
         if reason=='eligible':contacts.add(h)
         audience.append({'customer_id':a.id,'service_ids':[s.id for s in services],'contact_hash':h,'state':'eligible' if reason=='eligible' else 'suppressed','reason':reason,'consent_digest':ns.digest(a.consent_record or {}),'evidence':evidence})

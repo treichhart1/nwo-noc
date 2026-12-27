@@ -21,7 +21,8 @@ def performance_alert(at):
         rtt=T.metrics['rtt_p50_ms'][leg].as_float()
         retransmits=T.metrics['tcp_retransmits'][leg].as_float()
         packets=T.metrics['tcp_packets'][leg].as_float()
-        rules.extend([utilization>=90,and_(rtt>=100,utilization>=50),and_(packets>0,retransmits>=packets*.05)])
+        parent=T.metrics['parent_utilization_percent'][leg].as_float()
+        rules.extend([utilization>=90,and_(rtt>=100,utilization>=50),and_(packets>0,retransmits>=packets*.05),and_(parent>=90,utilization>=50)])
     return select(B.id).join(H,H.id==B.server_id).join(T,T.id==latest).where(
         B.service_id==S.id,H.enabled.is_(True),H.approved.is_(True),H.status=='connected',
         T.inventory_digest==B.inventory_digest,T.observed_at<=at,

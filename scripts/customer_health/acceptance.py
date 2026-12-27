@@ -38,6 +38,7 @@ def finish_private(runtime,success):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--isolated-synthetic',action='store_true',required=True)
+    parser.add_argument('--node-contract',action='store_true')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
     base=make_url(os.environ['SUPPORT_INTEGRATION_DB_URL'])
@@ -49,6 +50,7 @@ def main():
     target=base.set(database=name)
     control=create_engine(base,isolation_level='AUTOCOMMIT',hide_parameters=True)
     env={**os.environ,'DATABASE_URL':target.render_as_string(hide_password=False),'SECRET_KEY':secrets.token_urlsafe(40),'ADMIN_PASSWORD':secrets.token_urlsafe(32),'APP_ENV':'staging','OFFLINE_MODE':'true','LIBREQOS_ENABLED':'false','NOTIFICATIONS_VAULT_KEY_FILE':str(key),'SIGNUP_PII_KEY_FILE':str(key),'CUSTOMER_SUPPORT_ENABLED':'true'}
+    if args.node_contract:env['LIBREQOS_ALLOWED_ORIGINS']='https://shaper.example.invalid,https://synthetic-node.example.invalid'
     processes=[];servers=[];logs=[];private=None;success=False
     try:
         with control.connect() as db:
@@ -100,6 +102,21 @@ def main():
                         state=OutageState(key='health-site-'+str(site.id),kind='site',target_id=site.id,site_id=site.id,first_seen=at,last_seen=at,state='down');db.add(state);db.flush()
                         db.add(OutageEpisode(key=state.key,incident_id=incident.id,started_at=at,confirmed_at=at,status='active',classification='backhaul',confidence='confirmed',evidence={'synthetic':True}))
                     db.add(IncidentCustomer(incident_id=shared_incident_id,service_id=service.id,classification='confirmed',evidence={'synthetic':True},evaluated_at=at))
+            if args.node_contract:
+                import httpx
+                sys.path.insert(0,str(ROOT/'backend/tests'))
+                from test_libreqos_node import fixture as node_fixture,transport as node_transport
+                from app.customer_health import node_api
+                from app.customer_health.models import HealthServerSample
+                for num in range(2):
+                    data=node_fixture(120 if num==0 else 2)
+                    result=node_api.snapshot('https://synthetic-node.example.invalid',['https://synthetic-node.example.invalid'],'synthetic-token',1000,transport=node_transport(data))
+                    node=HealthServer(name='Synthetic installed-node '+str(num+1),origin='https://synthetic-node.example.invalid',credential=seal(str(key),'synthetic-token'),enabled=True,approved=True,status='connected',version=node_api.VERSION,contract_profile=node_api.PROFILE,retention_days=365,last_success_at=at,entitlement_note='Synthetic contract fixture; no live or post-trial acceptance',queue_totals=result['global_queues']|{'inventory':result['identities']})
+                    db.add(node);db.flush()
+                    for cid,metrics in result['metrics'].items():
+                        for age in [0,1,7,31,90]:
+                            db.add(HealthSample(server_id=node.id,circuit_id=cid,observed_at=at-timedelta(days=age),inventory_digest=result['identities'][cid],metrics=metrics,evidence_kind='fixture'))
+                    for age in [0,1,7,31,90]:db.add(HealthServerSample(server_id=node.id,observed_at=at-timedelta(days=age),metrics=result['global_queues'],evidence_kind='fixture'))
             db.commit()
         log=(runtime/'application.log').open('w');logs.append(log)
         processes.append(subprocess.Popen([sys.executable,'-m','uvicorn','app.main:app','--host','127.0.0.1','--port','19183'],cwd=ROOT/'backend',env=env,stdout=log,stderr=subprocess.STDOUT))
@@ -144,8 +161,8 @@ def main():
             time.sleep(.2)
         else:
             raise RuntimeError('Actual synthetic ASGI startup failed')
-        subprocess.run(['node',str(ROOT/'frontend/tests/health01-acceptance.mjs')],cwd=ROOT/'frontend',env={**env,'HEALTH_PREVIEW_OUTPUT':str(output)},check=True)
-        (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':64,'sites':4,'history_samples':1280,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'source_worktree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())},indent=2))
+        subprocess.run(['node',str(ROOT/('frontend/tests/libreqos-acceptance.mjs' if args.node_contract else 'frontend/tests/health01-acceptance.mjs'))],cwd=ROOT/'frontend',env={**env,'HEALTH_PREVIEW_OUTPUT':str(output)},check=True)
+        (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':64,'sites':4,'history_samples':1890 if args.node_contract else 1280,'native_contract_fixture':args.node_contract,'additional_server_history_samples':10 if args.node_contract else 0,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'source_worktree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())},indent=2))
         success=True
     finally:
         for server in servers:

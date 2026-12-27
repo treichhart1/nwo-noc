@@ -1,0 +1,14 @@
+{
+  "scope": "Precommit actual local backend/PostgreSQL/browser tests; final exact-source CI must be reviewed independently",
+  "sha256": {
+    "backend/app/customer_health/node_api.py": "fbdc9ced5be33f76d7d25b36fbaf6499e42107b4f23e7e4aaee1a34b3a5b04b6",
+    "backend/app/customer_health/service.py": "fa67a818f6d0b5993f71ca987a1195694853207fca8fc84e8e864197fe9ee196",
+    "backend/app/customer_health/telemetry.py": "3eca2e92af8411461453c4c91b1bb062724836561eb1e663b6ad3d2f596ebad1",
+    "backend/app/customer_health/routes.py": "f6093f0068b227687562c25b383fd6e2bf39ee4b6caefe23cd18dc387ca83949",
+    "backend/app/customer_support/campaigns.py": "b681a698c23bc984e51b7a01c26d1a130acd1542ae6a23a42e4de04e7c87a2f6",
+    "frontend/src/LibreQoSWorkspace.tsx": "e46ffa3551d21d870b59d6caee49f6ab6d0a070583c82426e600ffe697de9209",
+    "frontend/src/CustomerHealth.tsx": "f25b15df73d196510b38c59ae754eb8a48cc2bbf463dba2951cac67f0f1e3cb9",
+    "backend/alembic/versions/0047_libreqos_node.py": "0e91d9dec0ed29d78aa0c9574e5dc23052f0e5559ebb894c351f350f5d19e05e",
+    "frontend/tests/libreqos-acceptance.mjs": "7c5b781d8d1e7ee5ab86c7d1ef5324edc7de83352d2f4edabcd2a14ed9096afe"
+  }
+}

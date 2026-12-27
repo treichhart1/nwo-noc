@@ -43,7 +43,7 @@ with SessionLocal() as db:
  from app.customer_health.models import HealthServer,HealthBinding,HealthSample,HealthServerSample
  from app.notifications.secrets import seal
  from app.core.config import settings
- health=HealthServer(name='SYN-HEALTH-RECOVERY',origin='https://shaper.example.invalid',credential=seal(settings.notifications_vault_key_file,'synthetic-recovery-token'),enabled=False,approved=False,status='not_tested');db.add(health);db.flush()
+ health=HealthServer(name='SYN-HEALTH-RECOVERY',contract_profile='node_2_2_202609081854',retention_days=365,consecutive_failures=2,origin='https://shaper.example.invalid',credential=seal(settings.notifications_vault_key_file,'synthetic-recovery-token'),enabled=False,approved=False,status='not_tested');db.add(health);db.flush()
  db.add(HealthBinding(server_id=health.id,circuit_id='synthetic-recovery-circuit',service_id=service.id,approved_by=actor.id,inventory_digest='a'*64))
  db.add(HealthSample(server_id=health.id,circuit_id='synthetic-recovery-circuit',inventory_digest='a'*64,metrics={'throughput_mbps':{'down':12.5,'up':2.5}},evidence_kind='fixture'))
  db.add(HealthServerSample(server_id=health.id,metrics={'drops':{'down':3,'up':0},'ecn_marks':{'down':9,'up':0}},evidence_kind='fixture'))
@@ -100,6 +100,7 @@ from app.notifications.secrets import unseal
 from app.core.config import settings
 with SessionLocal() as db:
  health=db.scalar(select(HealthServer).where(HealthServer.name=='SYN-HEALTH-RECOVERY'));assert health and not health.enabled and not health.approved
+ assert health.contract_profile=='node_2_2_202609081854' and health.retention_days==365 and health.consecutive_failures==2
  assert unseal(settings.notifications_vault_key_file,health.credential)=='synthetic-recovery-token'
  binding=db.scalar(select(HealthBinding).where(HealthBinding.server_id==health.id));assert binding and binding.inventory_digest=='a'*64
  sample=db.scalar(select(HealthSample).where(HealthSample.server_id==health.id));assert sample and sample.metrics['throughput_mbps']['down']==12.5 and sample.evidence_kind=='fixture'

@@ -1,0 +1,105 @@
+{
+  "scope": "Actual local development execution, synthetic records only; failures preserved; not final image or production qualification",
+  "files": [
+    {
+      "file": "contract-tests.log.gz",
+      "sha256": "e5f40b6e89ca2ad051e631c0be5d40449363ca882675e101d0d318991771d716",
+      "uncompressed_sha256": "4f5fe1aced685c00eea030e5861eaa94b20f44137fdb3075d0661d3290017f31"
+    },
+    {
+      "file": "contract-tests-corrected-fixture.log.gz",
+      "sha256": "d2b5120303ddd75a98eaea636a6d94003e175be02e087755d466d2b444ff45de",
+      "uncompressed_sha256": "953a0048c725079762a4c7fec693e3c707d9deef33b959fdcc6c3fde6b55317a"
+    },
+    {
+      "file": "postgres-tests.log.gz",
+      "sha256": "5f409a0d140e31d12a674a1c8939d71bfa07afef1f95b7add2fa7422d24ea66b",
+      "uncompressed_sha256": "5116c66b8c2a326240fcbd654e727dd3bd6b186b805f8dce52045eb72cf68de5"
+    },
+    {
+      "file": "postgres-tests-unique-index.log.gz",
+      "sha256": "88d18569145bb3206faec8f404cb749d749eebf31566456cc6977e78f95163f5",
+      "uncompressed_sha256": "207642b1dd7960d55df29ce56c0892455ca1e110f38af970276753bc08b85bc0"
+    },
+    {
+      "file": "postgres-tests-retention-and-campaign.log.gz",
+      "sha256": "b10b0cee0a24044b2bad118d2342be32f06b7414086443224fc787ecce0124f4",
+      "uncompressed_sha256": "b07fc4b6deffb782339a4290b2bacfffbe67dc04a959decd209ee292e7ed3a27"
+    },
+    {
+      "file": "default-backend.log.gz",
+      "sha256": "9baaba5e0ca059b6f2be624b75c937922464f7858fb6fcc798ff408a3c4b73a5",
+      "uncompressed_sha256": "dff745ff6dfff139acad1bdbfc46e54f2b1662349f1a5697a7fb4b01924c6614"
+    },
+    {
+      "file": "default-backend-corrected.log.gz",
+      "sha256": "7c6e1a1e3bd68917039d68ac16bb609540309153fc068d58c7f79768c7af12eb",
+      "uncompressed_sha256": "078f184b892419f9ef8e155b4e2c76cfb28e51eb15aadb9044d078e277eb9db5"
+    },
+    {
+      "file": "backend-final.log.gz",
+      "sha256": "cdb7aae897252519b783bc495252b0f69493ef58c5592e8ef624426ce6a843de",
+      "uncompressed_sha256": "567287fa7502b2b5f874d3848f5042a28fdd481107277b801ee754adfabbf431"
+    },
+    {
+      "file": "contract-security-final.log.gz",
+      "sha256": "0db46221f39abf3be911ab6ba73ea15595cedb6c13f3e6fc3892ab4295b545f1",
+      "uncompressed_sha256": "ddc6a3eb06aef6632f7a2a22348754b50d01e522cd0dac455446dc85f4b0343a"
+    },
+    {
+      "file": "postgres-final-local.log.gz",
+      "sha256": "5b39a472b593638760fa89a38b2103f2f0759519e64829ea42d015150d01b5d2",
+      "uncompressed_sha256": "1ff42274ef64527c962a22abf61a4db2ba84fbc7faf3ac1f1957b48a15a34fb0"
+    },
+    {
+      "file": "postgres-final-identity.log.gz",
+      "sha256": "a56546826c67bcf74156330bc2a603a4ed4be1231a826498e3b300f78f6d59d4",
+      "uncompressed_sha256": "c36bb8b7ae267db2f852daef412d59acee67df02496d2d8cbaa22baa8b8ffb0a"
+    },
+    {
+      "file": "postgres-final-count-history.log.gz",
+      "sha256": "c9a87e08f768c0f72d4e90d81ef62aebe5d2e60441342fd73d9027fb1c43d967",
+      "uncompressed_sha256": "61aec6071b3c4a15af0f3f7e82113e4bea6214d9bc2f33e7d7899e1bff122491"
+    },
+    {
+      "file": "postgres-final-typed-null.log.gz",
+      "sha256": "23e7e4b7be4c8f6c2c4e2c804cf575b492de95404ddaf468013df177f03c4edc",
+      "uncompressed_sha256": "56fd062a0328d5f9b5de51ea8a9c23a25e6941465861c80ad1b7e80d32c393f6"
+    },
+    {
+      "file": "browser-native-01.log.gz",
+      "sha256": "c3c7e2ff17163aac744ac67581c3041949a74605114dc958927bc854f2389104",
+      "uncompressed_sha256": "24ce65cc43c8e38055c48dc17d00b03331ac6218efed6ce20f67a9afda19253e"
+    },
+    {
+      "file": "browser-native-02.log.gz",
+      "sha256": "7058231cf10f2350e66444ba056d382978375024418ec2da1041ecd46f608130",
+      "uncompressed_sha256": "c2d763711b190222a672cccac3f6ae3a09ee2be92b75f3af6e01d96ccfecad4d"
+    },
+    {
+      "file": "browser-native-03.log.gz",
+      "sha256": "6ae9fc3f7146950b246c80651c495d5ee800ba0082fff4f2c151e0525130518e",
+      "uncompressed_sha256": "6af020214e6b03ecd0c72d5522309548e63de4f455cec958f5592e3bfb88ac49"
+    },
+    {
+      "file": "browser-native-04.log.gz",
+      "sha256": "9bf3c7e7a95482093b5cc1ded3fa63c568983f882c87ae9c51ac9d4a9958eabd",
+      "uncompressed_sha256": "f9c59904dc62a4654a4aa032d9bc85e9d3ef3d6553a485df78af92f5ff4ca721"
+    },
+    {
+      "file": "browser-native-05.log.gz",
+      "sha256": "0353f5e966db5e7b4ca044b7a82bd6f05563f3946eaa4c8b51cffdc8bc109cb7",
+      "uncompressed_sha256": "7d406b0a8920e39bea9534b4736316a39d2936e872325853d84cf62bec097335"
+    },
+    {
+      "file": "browser-native-06.log.gz",
+      "sha256": "0353f5e966db5e7b4ca044b7a82bd6f05563f3946eaa4c8b51cffdc8bc109cb7",
+      "uncompressed_sha256": "7d406b0a8920e39bea9534b4736316a39d2936e872325853d84cf62bec097335"
+    },
+    {
+      "file": "frontend-final-configuration.log.gz",
+      "sha256": "1ee07975ad2f1ece6cf5aa34e929f195e5bf771b17a1f3aebe8d6d746dfba4ce",
+      "uncompressed_sha256": "12821f1f94484b8a66b5ac66d1ca130ddc535b4226b5df12bdcd6e663a40fb70"
+    }
+  ]
+}

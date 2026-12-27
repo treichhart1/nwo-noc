@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     libreqos_enabled: bool = False
     libreqos_allowed_origins: str = ''
+    libreqos_retention_batches: int = Field(3,ge=1,le=10)
     customer_status_rate_key_file: str = Field("", repr=False)
     grafana_allowed_origins: str = ''
     grafana_live_health_enabled: bool = False

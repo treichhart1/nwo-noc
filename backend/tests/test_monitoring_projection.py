@@ -374,8 +374,8 @@ def test_historical_migrations_unchanged_and_additive_head():
     cfg = Config(str(root / "backend/alembic.ini"))
     cfg.set_main_option("script_location", str(root / "backend/alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert len(list(script.walk_revisions())) == 46
-    assert script.get_heads() == ["0046_support_oncall"]
+    assert len(list(script.walk_revisions())) == 47
+    assert script.get_heads() == ["0047_libreqos_node"]
     assert (
         script.get_revision("0038_monitoring_projection").down_revision == "0037_fcc_bdc"
     )

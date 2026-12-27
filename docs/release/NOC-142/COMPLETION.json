@@ -1376,15 +1376,21 @@
       "feature": "LibreQoS read-only evidence",
       "implementation_status": "IMPLEMENTED",
       "production_status": "LIVE_ACCEPTANCE_REQUIRED",
-      "missing_functionality": "Per-workflow audit and current acceptance required; source presence alone does not establish completeness.",
+      "missing_functionality": "Live connectivity, post-trial entitlement and authorized sustained collection not executed. Opaque endpoint layouts prevent per-address unknown rows, exact unmapped traffic and customer-specific queue backlog/delay/drops/ECN.",
       "external_dependencies": [
-        "Version-specific vendor/licensing/operator evidence where applicable"
+        "Approved independent HTTPS GET-only ingress; named keys are not proven read-only",
+        "Installed-server contract identity and post-trial local entitlement review",
+        "Authoritative response schema or sanitized fixture for opaque text endpoints"
       ],
       "required_corrections": [
-        "Resolve specific gaps below without removing existing implementation"
+        "Complete exact-source CI, installation and recovery acceptance before qualifying this change",
+        "Preserve the independent combined and six-hour production NO-GO"
       ],
       "acceptance_criteria": [
-        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
+        "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source",
+        "Eighteen closed bulk GET operations; no writable endpoint access, no shaping changes",
+        "Null/zero/stale, QoO isolation, multi-source identity and explicit canonical mapping review",
+        "Actual PostgreSQL local historical aggregation and responsive browser workflows"
       ],
       "source_references": [
         {
@@ -1393,6 +1399,26 @@
         },
         {
           "path": "frontend/src/CustomerHealth.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/app/customer_health/node_api.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/customer_health/telemetry.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/LibreQoSWorkspace.tsx",
+          "exists": true
+        },
+        {
+          "path": "backend/alembic/versions/0047_libreqos_node.py",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-142/libreqos/CONTRACT.json",
           "exists": true
         }
       ],
