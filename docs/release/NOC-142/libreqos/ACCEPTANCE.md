@@ -61,6 +61,12 @@ UTC daily/weekly/monthly grouping now specifies the timezone in PostgreSQL itsel
 
 Installed-contract packet/byte/RTT counters reject fractional values, numeric JSON addresses cannot be reinterpreted as IPv4 candidates, and invalid Unicode identifiers fail before persistence. Invalid warning Unicode marks that optional capability unavailable without a worker exception. An initial malformed-wire fixture failed in httpx's UTF8 JSON encoder; its retained correction sends the escaped wire representation and the complete74-test group passed. Legacy normalization and all core monitoring projection semantics remain unchanged. Superseded source workflows are preserved, not substituted for final-source qualification.
 
+## Existing browser regression and correction
+
+Required PostgreSQL jobs in workflows1166–1171 reached the original Customer Health browser and failed because `.health-summary` now matched both the canonical64-account summary and native traffic cards. The API reconciliation had succeeded; the native browser was skipped afterward and missing-artifact errors were downstream. All six raw job logs and their hashes are retained in `evidence/CI-SELECTOR-FAILURES.json`. This was a selector ambiguity introduced by the new pane, not an image vulnerability or database failure.
+
+Canonical and native totals now have distinct accessible group names. The original test still requires64accounts,64services and the exact unknown-service count, scoped to the canonical group. No assertion, permission or required job is removed. Actual compiled-app/disposable-PostgreSQL local runs passed **9legacy checks/34PNGs** and **11native checks/46PNGs** sequentially on the corrected build, with dark/light desktop/tablet/mobile, original ticket/map/filter/first-run/role checks and zero document overflow. Frontend TypeScript/build passed. Final exact-source workflows are required; superseded failures are not relabelled passes or retried unchanged.
+
 ## Migration, installation and remaining acceptance
 
 Migration `0047_libreqos_node` is additive after0046: contract profile, per-source retention and failure/backoff state plus a circuit-retention index. Original0001–0046 are unchanged. No public grants, database defaults, monitoring history window or durability settings change. Existing installer/release manifests use the actual single migration head. Existing encrypted backup/recovery fixtures now verify the new profile/retention/failure fields alongside keys, bindings and observations; destructive downgrade is refused.

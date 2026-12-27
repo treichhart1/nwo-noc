@@ -1,0 +1,77 @@
+{
+  "scope": "Failed required PostgreSQL/browser jobs retained; no retries, waived gates or image-security failure claim",
+  "failures": [
+    {
+      "run": 52037483021,
+      "job": 160898216412,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/52037483021/job/160898216412",
+      "root_cause": "Existing strict health-summary selector matched both canonical and newly added native totals; API64account reconciliation succeeded",
+      "native_browser_step": "not reached",
+      "evidence": {
+        "file": "failed-pg-160898216412.log.gz",
+        "sha256": "9b01b1d9ab6f9e57fce83f2f44e7396628dab2ffba950f0753bb0e8edd5977d3",
+        "uncompressed_sha256": "0844e729a917b5d1f4535de7641447398ad2dfbd6d89ba7087297050afa4db2f"
+      }
+    },
+    {
+      "run": 52037486844,
+      "job": 160898228555,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/52037486844/job/160898228555",
+      "root_cause": "Existing strict health-summary selector matched both canonical and newly added native totals; API64account reconciliation succeeded",
+      "native_browser_step": "not reached",
+      "evidence": {
+        "file": "failed-pg-160898228555.log.gz",
+        "sha256": "d39d8d1f9f79bd66adede90d1d7a8cf8f31d8afab060f6ba734a11f1e38705f0",
+        "uncompressed_sha256": "43a5570ccbc072de46a5b7a7fe79f37a8648ed61d04d972e21d8c878e7377286"
+      }
+    },
+    {
+      "run": 52038009945,
+      "job": 160899920832,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/52038009945/job/160899920832",
+      "root_cause": "Existing strict health-summary selector matched both canonical and newly added native totals; API64account reconciliation succeeded",
+      "native_browser_step": "not reached",
+      "evidence": {
+        "file": "failed-pg-160899920832.log.gz",
+        "sha256": "1b9b3797d01f4115648964bb57e67aac100ab6001430facbb2b3119d795aef18",
+        "uncompressed_sha256": "df2f80985e872fc0d28a6c9a1ba4db3f158c3e1820bf61ddd31e0c66ed32eedc"
+      }
+    },
+    {
+      "run": 52038014849,
+      "job": 160899937504,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/52038014849/job/160899937504",
+      "root_cause": "Existing strict health-summary selector matched both canonical and newly added native totals; API64account reconciliation succeeded",
+      "native_browser_step": "not reached",
+      "evidence": {
+        "file": "failed-pg-160899937504.log.gz",
+        "sha256": "acb52c0370c8cccc73655fe7a9d00931306df5fe6295d1d19a4ad7ee4b79fc88",
+        "uncompressed_sha256": "eb40cc16529cde312d2154c5375fa1d71c5220603ab85ae46711243a17aa16d6"
+      }
+    },
+    {
+      "run": 52039992898,
+      "job": 160906226914,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/52039992898/job/160906226914",
+      "root_cause": "Existing strict health-summary selector matched both canonical and newly added native totals; API64account reconciliation succeeded",
+      "native_browser_step": "not reached",
+      "evidence": {
+        "file": "failed-pg-160906226914.log.gz",
+        "sha256": "6e17531786fb1da12a02896b19692f20e8674d5f2a03b589e896fa0476a019b5",
+        "uncompressed_sha256": "78a4cb0f8fbc1ec28581df95f800efdf71362ef8bf9a002369ace0562596f5a0"
+      }
+    },
+    {
+      "run": 52039998619,
+      "job": 160906245414,
+      "url": "https://github.com/treichhart1/nwo-noc/actions/runs/52039998619/job/160906245414",
+      "root_cause": "Existing strict health-summary selector matched both canonical and newly added native totals; API64account reconciliation succeeded",
+      "native_browser_step": "not reached",
+      "evidence": {
+        "file": "pr1171-pg-failed.log.gz",
+        "sha256": "c2fc495b44c30c279cb8cf40254a4ea6b1328d9d246b9794b5fd399c18f444b4",
+        "uncompressed_sha256": "44e3e3b11da5c2fd7d732ee90237bcea2d4f56a67121fa1f22b98baf1e2fb80b"
+      }
+    }
+  ]
+}
