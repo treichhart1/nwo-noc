@@ -1,0 +1,8 @@
+................                                                         [100%]
+============================= slowest 5 durations ==============================
+3.59s call     tests/test_mikrotik_contention_postgres.py::test_external_lane_holder_defers_without_failure_then_recovers
+2.22s call     tests/test_mikrotik_contention_postgres.py::test_direct_concurrent_leases_defer_the_losers_and_retry_the_same_slot
+2.15s setup    tests/test_mikrotik_contention_postgres.py::test_routers_due_together_each_collect_within_one_interval[2]
+2.10s setup    tests/test_mikrotik_contention_postgres.py::test_non_router_device_overlap_keeps_its_existing_result
+2.06s setup    tests/test_mikrotik_contention_postgres.py::test_slow_failing_router_cannot_starve_or_delay_the_rest_a_full_interval
+16 passed in 61.07s (0:01:01)

@@ -141,9 +141,12 @@ def health(db, *, now=None, offset=0, limit=50):
         select(
             func.count(Attempt.token),
             func.count().filter(Attempt.result == "success"),
-            func.count().filter(Attempt.result.not_in(("success", "running"))),
+            func.count().filter(
+                Attempt.result.not_in(("success", "running", "lock_deferred"))
+            ),
             func.avg(Attempt.duration_ms),
             func.max(Attempt.finished_at),
+            func.count().filter(Attempt.result == "lock_deferred"),
         ).where(Attempt.started_at >= since)
     ).one()
     delay = db.scalar(
@@ -212,6 +215,7 @@ def health(db, *, now=None, offset=0, limit=50):
         "attempts_24h": attempts[0],
         "successes_24h": attempts[1],
         "failures_24h": attempts[2],
+        "deferrals_24h": attempts[5],
         "success_rate_24h": (
             round(attempts[1] / (attempts[1] + attempts[2]), 4)
             if attempts[1] + attempts[2]

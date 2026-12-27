@@ -1,0 +1,1 @@
+{"db": "f_fixed", "three_samples_each_at_s": 155.2, "pass_210s": true, "routers": 60, "min_samples": 3, "max_samples": 3, "attempts": {"success": 180}, "collection_failure_alert_rows": 0, "active_collection_failure": 0}

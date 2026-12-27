@@ -1,0 +1,80 @@
+{
+  "baseline": "0c97fcb351ab020a45e217987bd4d3829ffc14d4",
+  "production_authorized": false,
+  "classification": "LOCAL_FUNCTIONAL_EVIDENCE_NOT_FINAL_SOURCE_QUALIFICATION",
+  "note": "Scratch directory paths replaced with <scratch>; otherwise unmodified.",
+  "files": [
+    {
+      "name": "contention-after-01.txt",
+      "sha256": "e4ca8fd4444f4142d788eb52750a8d1c9dec1673c7725fae2a43a16d6f7eaba7",
+      "bytes": 812,
+      "scope": "Contention tests on corrected source"
+    },
+    {
+      "name": "contention-loaded.txt",
+      "sha256": "7936f237b1c869d76deccf5c51397c574899c619c8a1ee142de4dda96aaa76a2",
+      "bytes": 680,
+      "scope": "Contention tests with four CPU-saturating processes; not performance evidence"
+    },
+    {
+      "name": "default-backend.txt",
+      "sha256": "337fcadf21305d1b448a45a3ea3c2cce501ec2027c506ab4e604f1706440cecf",
+      "bytes": 5611,
+      "scope": "Default backend suite; PostgreSQL-only tests skipped here"
+    },
+    {
+      "name": "postgres-shard0.txt",
+      "sha256": "42b62c97c03be60be4db0833b545eba326619a86dcc131fc38796e060f08c118",
+      "bytes": 1832,
+      "scope": "CI PostgreSQL test files, one of four shards, corrected source"
+    },
+    {
+      "name": "postgres-shard1.txt",
+      "sha256": "a520d5d63e25f4f7560ff4e0ad304723571b3bd583845a60cf799831e52b7d5a",
+      "bytes": 3202,
+      "scope": "CI PostgreSQL test files, one of four shards, corrected source"
+    },
+    {
+      "name": "postgres-shard2.txt",
+      "sha256": "af3991b8339e26b3a6ec990a98d4168e94af91dd39da6c5413e3440b8599c90c",
+      "bytes": 1661,
+      "scope": "CI PostgreSQL test files, one of four shards, corrected source"
+    },
+    {
+      "name": "postgres-shard3.txt",
+      "sha256": "dd39ba0c7b0c08e79bb0229b691cea1a3977d45912e7e147bd7b61a650e7ed15",
+      "bytes": 1341,
+      "scope": "CI PostgreSQL test files, one of four shards, corrected source"
+    },
+    {
+      "name": "realclock-base-2routers.jsonl",
+      "sha256": "adecc5c6682401b079d3ece8e6899dc72f099fc25eb7e3bf529f94d77fe32096",
+      "bytes": 2883,
+      "scope": "Baseline, 12 trials"
+    },
+    {
+      "name": "realclock-base-60routers.jsonl",
+      "sha256": "960638a0156f207b3a9ce8fe2053440a40e51f10e1e216d2a06db53b8c2f36e8",
+      "bytes": 244,
+      "scope": "Baseline, single trial"
+    },
+    {
+      "name": "realclock-fixed-2routers.jsonl",
+      "sha256": "6ae603cf0d34b976ad400b357b250cac5d27c4d14e9902ded9f0bedeeee0664e",
+      "bytes": 2631,
+      "scope": "Corrected, 12 trials"
+    },
+    {
+      "name": "realclock-fixed-60routers.jsonl",
+      "sha256": "0cd31cc70c3ca1f7900d228a6d97ccefcaa82672af1f055be4639cfc64b4745f",
+      "bytes": 220,
+      "scope": "Corrected, single trial"
+    },
+    {
+      "name": "reproduction-before.txt",
+      "sha256": "a4f4cce14affa0d742530a46a8c8afb59c623bc4a68b4d5d3d5a8d8bc3003ba6",
+      "bytes": 3204,
+      "scope": "First four tests against unmodified baseline source: expected failures"
+    }
+  ]
+}

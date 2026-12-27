@@ -2497,6 +2497,52 @@
           "scope": "before500 reproduced, after200, canonical NaN remains stored"
         }
       ]
+    },
+    {
+      "id": "D033",
+      "module": "Monitoring scheduler",
+      "feature": "Simultaneous RouterOS polls recorded as collection failures",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Corrected: losing the one-at-a-time RouterOS lane defers the poll for one second with its slot, counts and alerts unchanged. A lane blocked for a whole interval is still a failure.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM 210-second check",
+        "Separate review before allowing more than one RouterOS read at a time"
+      ],
+      "acceptance_criteria": [
+        "Routers due together are each collected without false failure or alert",
+        "One read at a time, durable receipts and deduplication unchanged",
+        "210-second check and all 26 jobs unchanged"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/services/monitoring_scheduler.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/services/monitoring_health.py",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_mikrotik_contention_postgres.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "passed": 16,
+          "scope": "4 reproduction tests failed on baseline source"
+        },
+        {
+          "kind": "real_clock_210_second_trials",
+          "baseline_passed": 9,
+          "corrected_passed": 12,
+          "trials_each": 12,
+          "scope": "two synthetic routers; not the independent VM job"
+        }
+      ]
     }
   ]
 }
