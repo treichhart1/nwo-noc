@@ -61,6 +61,8 @@ def project(value, schema, budget):
     if isinstance(schema,list) and isinstance(value,list):
         if len(value)>10000:
             raise IntegrationFailure("limit_exceeded")
+        if any(not isinstance(record,dict) for record in value):
+            raise IntegrationFailure("invalid_response")
         return [project(v,schema[0],budget) for v in value]
     if isinstance(schema,dict) and isinstance(value,dict):
         return {k:project(value[k],child,budget) for k,child in schema.items() if k in value}

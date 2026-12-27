@@ -162,6 +162,7 @@ def test_health_comparison_uses_configured_limits_and_stale_evidence_is_not_curr
     assert current['status']=='current' and len(current['findings'])==2
     assert all(f['pattern']=='configured_shaping_difference' and not f['automatic_changes_allowed'] for f in current['findings'])
     assert not profile(db, service.id, [{**evidence[0], 'freshness': 'stale_or_unavailable'}])['findings']
+    assert not profile(db, service.id, [{'freshness':'current','metrics':None}])['findings']
     later = profile(db, service.id, evidence, at=datetime.now(timezone.utc)+timedelta(hours=2))
     assert later['status']=='stale' and not later['findings']
 

@@ -107,3 +107,17 @@ def test_advertised_unit_conflict_requires_separate_review():
     assert pending["configured_mbps"]["down"] == "30"
     assert pending["advertised_mbps"] is None
     assert pending["raw"] == raw
+
+
+@pytest.mark.parametrize('path,payload',[
+    ('/uapi/customer/byStatus',[None]),
+    ('/uapi/customer/byStatus',[{'CustomerID':1,'services':[None]}]),
+    ('/uapi/customer/customers',{'customers':[None]}),
+    ('/uapi/customer/equipment/equipment',[None]),
+    ('/uapi/equipment/equipments',{'equipment':[None]}),
+    ('/uapi/network/sites',{'sites':[None]}),
+    ('/uapi/tickets/tickets',{'tickets':[None],'page':1,'pageSize':100,'totalCount':1}),
+])
+def test_null_record_entries_are_rejected_before_sync_code(path,payload):
+    with pytest.raises(IntegrationFailure,match='invalid_response'):
+        minimize(path,payload)

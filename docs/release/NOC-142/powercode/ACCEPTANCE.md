@@ -31,6 +31,8 @@ The local screenshot ZIP SHA256 is `75949003df07d0617325cdb51a2063f39bbbfbc61605
 
 Later review also corrected the optional worker's missing SMS identity-key mount, source-bound evidence validation in the recovery sentinel, cross-account assignment-ID conflict detection, unknown account-status quarantine and invalidation of changed equipment/site reviews. Dedicated regression cases cover these boundaries. Final CI/recovery must exercise the final versions.
 
+The final malformed-response review reproduced seven failures for null record entries, including nested service rows. Such entries now fail with the sanitized invalid_response classification before synchronization, while null scalar fields and absent optional relationship objects remain supported. The corrected transport/projection/scheduling set passed94 tests (null-record-before-corrected.log and null-record-after.log retain the comparison). A nullable LibreQoS metrics object now remains unavailable instead of raising during comparison; its dedicated PostgreSQL check passed. These small corrections supersede source92cf2b7 and require their own final-source workflows; successful jobs on that earlier source are retained, not represented as final acceptance.
+
 ## What the fixtures establish
 
 The synthetic inventory reproduces 429 account IDs, 442 directory rows/429 unique IDs, 633 equipment IDs, 432 parent references, 44 equipment-referenced sites among 65 sites, 459 assignments/13 package definitions/nine internet definitions and 686 external tickets. These are structural test inputs based on dated operator observations, not permanent runtime expectations or production records. The fixture's allocation of internet versus other billing assignments is synthetic.

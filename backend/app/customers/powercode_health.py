@@ -90,7 +90,8 @@ def _profile(db, service_id, libreqos, *, at=None):
         for evidence in libreqos:
             if evidence.get('freshness') != 'current':
                 continue
-            limits = evidence.get('metrics', {}).get('configured_mbps') or {}
+            metrics=evidence.get('metrics')
+            limits = metrics.get('configured_mbps') if isinstance(metrics,dict) else None
             limits = limits if isinstance(limits,dict) else {}
             for direction in ('down', 'up'):
                 powercode, shaping = configured.get(direction), limits.get(direction)
