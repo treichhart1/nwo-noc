@@ -40,7 +40,8 @@ def test_full_native_flow_auth_backoff_rotation_and_inflight_revocation(pg_datab
             return httpx.Response(401,json={'Error':{'ErrorMessage':CANARY}})
         if mode['value']=='revoke':
             with Session(engine) as revoke:
-                c=revoke.get(PowercodeConnection,1);c.emergency_disabled=True;c.revision+=1;revoke.commit()
+                from app.customers.powercode_routes import native_disable
+                assert native_disable(db=revoke,u=revoke.get(User,actor.id))['disabled']
         rows={
             '/uapi/customer/byStatus':data['accounts'],
             '/uapi/customer/customers':{'customers':data['directory']},

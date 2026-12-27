@@ -12,10 +12,15 @@ def association_current(service, account, at):
     """Transaction-local proof shared by the existing health projections."""
     assignment,customer=aliased(PowercodeObservation),aliased(PowercodeObservation)
     source=service.source_refs['powercode']['source'].as_string()
+    assignment_id=service.source_refs['powercode']['assignment_id'].as_string()
+    customer_id=service.source_refs['powercode']['customer_id'].as_string()
     verified=select(assignment.external_id).join(customer,
         (customer.source_key==assignment.source_key)&(customer.observed_at==assignment.observed_at)).where(
         assignment.source_key==source,assignment.kind=='assignment',assignment.service_id==service.id,
+        assignment.external_id==assignment_id,assignment.customer_id==service.customer_id,
+        assignment.review_state.in_(['source_identity','administrator_reviewed']),
         customer.kind=='customer',customer.customer_id==account.id,
+        customer.external_id==customer_id,
         customer.review_state.in_(['source_identity','administrator_reviewed']),
         assignment.observed_at>=at-timedelta(seconds=3600),assignment.observed_at<=at).correlate(service,account).exists()
     return or_(source.is_(None),verified)
@@ -75,10 +80,12 @@ def _profile(db, service_id, libreqos, *, at=None):
     if not connection or connection.source_key != refs.get('source'):
         return unavailable
     assignment = db.get(PowercodeObservation, (connection.source_key, 'assignment', refs.get('assignment_id')))
-    if not assignment or assignment.service_id != service_id:
+    if not assignment or assignment.service_id != service_id or assignment.customer_id!=service.customer_id:
         return unavailable
+    if assignment.review_state not in {'source_identity','administrator_reviewed'}:
+        return {'status':'stale_or_conflicting','findings':[],'support_ticket_count':None}
     account=db.get(PowercodeObservation,(connection.source_key,'customer',refs.get('customer_id')))
-    if not account or account.observed_at!=assignment.observed_at or account.review_state not in {'source_identity','administrator_reviewed'}:
+    if not account or account.customer_id!=service.customer_id or account.observed_at!=assignment.observed_at or account.review_state not in {'source_identity','administrator_reviewed'}:
         return {'status':'stale_or_conflicting','findings':[],'support_ticket_count':None}
     observed = assignment.observed_at
     if observed.tzinfo is None:

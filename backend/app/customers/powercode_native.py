@@ -108,7 +108,10 @@ def apply_candidate(db, connection, snapshot, tickets, *, at=None, evidence_kind
             counts['association_review'] += 1
             continue
         account, directory = variants[0], options[0]
-        if account.get('Status')!='Active' or directory.get('status')!='Active':
+        # byStatus is explicitly queried with Active. Only the directory's
+        # observed textual status has a verified representation; the account's
+        # raw Status may be an untyped vendor ID and is not guessed here.
+        if directory.get('status')!='Active':
             item.review_state='account_status_review_required'
             counts['association_review']+=1
             continue
@@ -221,6 +224,7 @@ def apply_candidate(db, connection, snapshot, tickets, *, at=None, evidence_kind
         item.customer_id = canonical.get(str(customer_id)) if customer_id is not None else None
     # Aggregate state contains no names, contact fields, ticket content or raw IDs.
     connection.native_state = {**(connection.native_state or {}), 'last_success': at.isoformat(),
+        'inventory_refresh_required':False,
         'last_error': None, 'counts': counts, 'directory_rows': len(snapshot['directory']),
         'directory_unique': directories['unique_ids'], 'duplicate_directory_rows': directories['excess_rows'],
         'account_only_count': len(snapshot['id_comparison']['account_only']),

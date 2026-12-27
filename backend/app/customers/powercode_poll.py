@@ -46,7 +46,7 @@ def cycle(db):
     full,tickets=options.get('full_interval_seconds',1800),options.get('ticket_interval_seconds',300)
     if type(full) is not int or not 900<=full<=86400 or type(tickets) is not int or not 300<=tickets<=3600:
         return {'status':'scheduling_review_required'}
-    if permitted('synchronize') and due(state, 'last_success', full, at):
+    if permitted('synchronize') and (state.get('inventory_refresh_required') is True or due(state, 'last_success', full, at)):
         return native_operation(db, actor, 'synchronize')
     if permitted('tickets') and due(state, 'ticket_last_success', tickets, at):
         return native_operation(db, actor, 'tickets')

@@ -4,7 +4,7 @@ from uuid import uuid4
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from pydantic import Field, field_validator
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.customers.powercode_contracts import SafeModel, validate_origin
@@ -112,8 +112,11 @@ def review(db, user, body):
     if row is None or row.digest != body.digest:
         raise ValueError('Evidence changed; refresh and review again')
     read_observation(row)  # Verify ciphertext/source binding, not merely a stored marker.
-    if row.review_state=='not_observed_latest_snapshot':
-        raise ValueError('Source evidence was not observed in the latest snapshot; refresh the authoritative source before approval')
+    if row.review_state in {'not_observed_latest_snapshot','configuration_changed_review_required',
+        'conflicting_source_records','missing_directory_record','account_status_review_required'}:
+        raise ValueError('Fresh authoritative synchronization required before approving this source evidence')
+    if body.kind=='assignment' and row.review_state in {'non_internet_billing_item','unverified_service_kind'}:
+        raise ValueError('Verified internet assignment required before binding an internet service')
     if body.reviewed_category is not None and body.kind!='ticket':
         raise ValueError('Only ticket evidence may receive a reviewed support classification')
     if body.kind == 'customer':
@@ -121,6 +124,8 @@ def review(db, user, body):
             raise ValueError('A customer review requires only a canonical customer')
         if db.get(CustomerAccount, body.customer_id) is None:
             raise ValueError('Canonical customer unavailable')
+        if row.customer_id is not None and row.customer_id!=body.customer_id:
+            raise ValueError('Existing customer associations require a reviewed reassociation migration; current records retained')
         other = db.scalar(select(PowercodeObservation.external_id).where(PowercodeObservation.source_key==connection.source_key,
             PowercodeObservation.kind=='customer', PowercodeObservation.customer_id==body.customer_id,
             PowercodeObservation.external_id!=body.external_id).limit(1))
@@ -190,13 +195,11 @@ def state(db):
 
 def configure(db, user, body):
     shared.admin(user)
+    shared.lock(db)  # Keep lock order consistent before changing interpretation state.
     connection = db.scalar(select(PowercodeConnection).where(PowercodeConnection.id==1).with_for_update().execution_options(populate_existing=True))
-    if connection is None:
-        shared.lock(db)
     if (connection.revision if connection else 0) != body.expected_revision:
         raise ValueError('Configuration changed; refresh')
     if not body.emergency_disabled:
-        shared.lock(db)
         private_store_ready(db)
         if not settings.powercode_native_enabled or settings.offline_mode or not settings.integrations_admin_approved:
             raise ValueError('Separately authorized host read-only activation required')
@@ -207,12 +210,24 @@ def configure(db, user, body):
     if connection is None:
         connection = PowercodeConnection(id=1, updated_by=user.id)
         db.add(connection)
+    old_options=connection.native_options or {}
+    new_options=body.model_dump(exclude={'endpoint','expected_revision','emergency_disabled'})
+    interpretation_changed=any(old_options.get(key)!=new_options.get(key) for key in (
+        'configured_unit','maxin_direction','advertised_unit','reviewed_billing_status','server_timezone'))
+    zone_changed=old_options.get('server_timezone')!=new_options.get('server_timezone')
     connection.source_key = connection.source_key or str(uuid4())
     connection.endpoint = connection.allowed_origin = body.endpoint
     connection.auth_method = 'powercode_v2_key_only'
     connection.emergency_disabled = body.emergency_disabled
-    connection.native_options = body.model_dump(exclude={'endpoint', 'expected_revision', 'emergency_disabled'})
+    connection.native_options = new_options
     connection.native_state = {**(connection.native_state or {}),'last_error':None,'next_attempt':None,'consecutive_failures':0,'operation_failures':{}}
+    if interpretation_changed:
+        db.execute(update(PowercodeObservation).where(PowercodeObservation.source_key==connection.source_key,
+            PowercodeObservation.kind.in_(['customer','assignment'])).values(review_state='configuration_changed_review_required'))
+        connection.native_state={**connection.native_state,'inventory_refresh_required':True}
+    if zone_changed:
+        connection.native_state={**connection.native_state,'ticket_cursor':None,'ticket_last_success':None,
+            'ticket_cursor_status':'server_timezone_changed_full_read_required'}
     connection.revision = (connection.revision or 0) + 1
     connection.updated_at, connection.updated_by = datetime.now(timezone.utc), user.id
     db.flush()

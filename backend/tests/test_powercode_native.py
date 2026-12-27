@@ -182,6 +182,10 @@ def test_source_scoped_review_and_no_external_ticket_mutations(store):
     with pytest.raises(PermissionError):
         review(db, type('Technician', (), {'role':'technician'})(), Review(kind='customer', external_id=row.external_id, digest=row.digest, customer_id=row.customer_id))
     result = review(db, admin, Review(kind='customer', external_id=row.external_id, digest=row.digest, customer_id=row.customer_id))
+    other=CustomerAccount(external_id='synthetic-reassociation-target',name='Synthetic reassociation target',source_updated_at=row.observed_at,last_synced_at=row.observed_at)
+    db.add(other);db.flush()
+    with pytest.raises(ValueError,match='reviewed reassociation'):
+        review(db,admin,Review(kind='customer',external_id=row.external_id,digest=row.digest,customer_id=other.id))
     assert result == {'reviewed': True, 'external_changes': False}
 
 
@@ -208,10 +212,17 @@ def test_cross_account_assignment_identity_and_active_filter_conflicts_are_rejec
     with pytest.raises(IntegrationFailure,match='invalid_response'):
         native.apply_candidate(db,connection,source,[])
     assert db.scalar(select(func.count()).select_from(CustomerAccount))==0
-    source=small();source['accounts'][0]['Status']='Unknown'
+    source=small()
+    for row in source['directory']:
+        if row['id']==1:row['status']='Unknown'
     native.apply_candidate(db,connection,source,[]);db.flush()
     assert db.scalar(select(func.count()).select_from(CustomerAccount))==1
     assert db.get(PowercodeObservation,(connection.source_key,'customer','1')).review_state=='account_status_review_required'
+    source=small();source['accounts'][0]['Status']=7
+    native.apply_candidate(db,connection,source,[]);db.flush()
+    assert db.scalar(select(func.count()).select_from(CustomerAccount))==2
+    from app.customers.powercode_evidence import read
+    assert read(db.get(PowercodeObservation,(connection.source_key,'customer','1')))['variants'][0]['Status']==7
 
 
 def test_changed_infrastructure_source_invalidates_prior_mapping_review(store):
@@ -239,3 +250,46 @@ def test_account_directory_address_is_not_an_invented_multi_service_location(sto
     native.apply_candidate(db,connection,source,[]);db.flush()
     assert services[0].address=='Synthetic independently reviewed service location'
     assert all(item.address is None for item in services[1:])
+
+
+def test_conflicting_assignment_stays_unknown_in_profile_and_fleet_projection(store):
+    from datetime import datetime,timezone
+    from app.customers.powercode_health import profile,association_current
+    db,connection=store
+    source=small();native.apply_candidate(db,connection,source,[]);db.flush()
+    service=db.scalar(select(CustomerService).order_by(CustomerService.id))
+    before=db.scalar(select(association_current(CustomerService,CustomerAccount,datetime.now(timezone.utc))).select_from(CustomerService).join(CustomerAccount).where(CustomerService.id==service.id))
+    assert before is True
+    conflict=deepcopy(source['accounts'][0]['services'][0]);conflict['BillingStatus']='Different unreviewed value'
+    source['accounts'][0]['services'].append(conflict)
+    native.apply_candidate(db,connection,source,[]);db.flush()
+    assert profile(db,service.id,[])['status']=='stale_or_conflicting'
+    from app.customers.powercode_native_api import review,Review
+    row=db.scalar(select(PowercodeObservation).where(PowercodeObservation.kind=='assignment',PowercodeObservation.service_id==service.id))
+    with pytest.raises(ValueError,match='Fresh authoritative'):
+        review(db,db.get(User,connection.updated_by),Review(kind='assignment',external_id=row.external_id,digest=row.digest,service_id=service.id))
+    current=db.scalar(select(association_current(CustomerService,CustomerAccount,datetime.now(timezone.utc))).select_from(CustomerService).join(CustomerAccount).where(CustomerService.id==service.id))
+    assert current is False
+
+
+def test_interpretation_change_requires_fresh_source_and_resets_local_ticket_cursor(store):
+    from app.customers.powercode_health import profile
+    from app.customers.powercode_native_api import configure,NativeConfiguration,Review,review
+    db,connection=store
+    connection.endpoint=connection.allowed_origin='https://powercode.synthetic.invalid:444'
+    connection.native_options={**connection.native_options,'address':'10.254.0.2','server_timezone':'UTC'}
+    native.apply_candidate(db,connection,small(),[]);db.flush()
+    connection.native_state={**connection.native_state,'ticket_cursor':'2026-12-26 10:00:00','ticket_last_success':'2026-12-26T12:00:00+00:00'}
+    service=db.scalar(select(CustomerService).order_by(CustomerService.id));admin=db.get(User,connection.updated_by)
+    body=NativeConfiguration(expected_revision=connection.revision,endpoint=connection.endpoint,address='10.254.0.2',
+        server_timezone='America/New_York',emergency_disabled=True,configured_unit='unreviewed')
+    configure(db,admin,body)
+    assert connection.native_state['inventory_refresh_required']
+    assert connection.native_state['ticket_cursor'] is None and connection.native_state['ticket_last_success'] is None
+    assert profile(db,service.id,[])['status']=='stale_or_conflicting'
+    row=db.scalar(select(PowercodeObservation).where(PowercodeObservation.kind=='assignment',PowercodeObservation.service_id==service.id))
+    with pytest.raises(ValueError,match='Fresh authoritative'):
+        review(db,admin,Review(kind='assignment',external_id=row.external_id,digest=row.digest,service_id=service.id))
+    native.apply_candidate(db,connection,small(),[]);db.flush()
+    assert not connection.native_state['inventory_refresh_required']
+    assert service.download_mbps is None and service.status=='unknown'

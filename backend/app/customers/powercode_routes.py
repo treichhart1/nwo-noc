@@ -74,7 +74,7 @@ def native_review(body: native_api.Review, db=Depends(get_db), u=Depends(require
 def native_disable(db=Depends(get_db), u=Depends(require_admin)):
     from app.customers.powercode_models import PowercodeConnection
     def apply():
-        c = db.get(PowercodeConnection, 1)
+        c = db.scalar(select(PowercodeConnection).where(PowercodeConnection.id==1).with_for_update().execution_options(populate_existing=True))
         if c:
             c.emergency_disabled = True
             c.revision += 1

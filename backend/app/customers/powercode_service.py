@@ -107,7 +107,7 @@ def configure(db, user, b):
 
 def credential(db, user, b):
     admin(user)
-    connection = db.get(PowercodeConnection, 1)
+    connection = db.scalar(select(PowercodeConnection).where(PowercodeConnection.id==1).with_for_update().execution_options(populate_existing=True))
     if not connection or not connection.source_key:
         lock(db)
     try:

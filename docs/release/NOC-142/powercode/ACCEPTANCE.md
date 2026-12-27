@@ -19,6 +19,8 @@ These are working-tree checkpoints, not a claim that every subsequent source cha
 
 The local screenshot ZIP SHA256 is `75949003df07d0617325cdb51a2063f39bbbfbc616055ebc7631510fc490403e`. Its source manifest correctly records the accepted HEAD with unpublished working-tree changes. The final CI gallery must carry the final source identity separately; it must not silently replace this checkpoint.
 
+The later gui-native-05 checkpoint passed10 actual browser checks and produced56 PNGs, including structured configuration persistence and withdrawal of reviewed units followed by an unknown/stale source-health result. ZIP SHA256: `6cbb615d89fdaaa2291b95fc29fb7e4b08337a4717a3556d42075c9750951b76`. It is also a working-tree checkpoint; final-source CI remains separate.
+
 ## Retained failures and corrections
 
 * An initial fixture assertion expected four internet services from a two-customer fixture. The assertion was corrected to the actual fixture structure; no service was invented.
@@ -34,6 +36,8 @@ Later review also corrected the optional worker's missing SMS identity-key mount
 The final malformed-response review reproduced seven failures for null record entries, including nested service rows. Such entries now fail with the sanitized invalid_response classification before synchronization, while null scalar fields and absent optional relationship objects remain supported. The corrected transport/projection/scheduling set passed94 tests (null-record-before-corrected.log and null-record-after.log retain the comparison). A nullable LibreQoS metrics object now remains unavailable instead of raising during comparison; its dedicated PostgreSQL check passed. These small corrections supersede source92cf2b7 and require their own final-source workflows; successful jobs on that earlier source are retained, not represented as final acceptance.
 
 A multi-service regression then reproduced an invalid account-directory-to-service-address assumption. The correction leaves new service locations unknown and preserves independently reviewed addresses rather than copying one account address across premises. Association approval also verifies the current ciphertext/source binding before updating review links. The combined address-preservation/evidence-integrity PostgreSQL checks passed2 tests in27.35s; before/after logs remain retained. Final acceptance must use the commit containing these corrections, not the superseded92cf2b7/e7de1fc workflows.
+
+The interpretation/revocation PostgreSQL set passed16 tests in81.74s, including the actual emergency-disable handler during an in-flight response. Follow-up source-identity checks passed4 tests in28.15s. Configuration interpretation changes invalidate customer/assignment proof; timezone changes reset the local ticket cursor; conflicting assignments remain unknown. Review cannot bypass an unresolved source conflict, bind non-internet items as internet services or silently move an existing customer association. Raw account Status IDs are preserved without inventing meanings. These corrections supersede the earlier de1931c source as well; all earlier workflow evidence is retained.
 
 ## What the fixtures establish
 
