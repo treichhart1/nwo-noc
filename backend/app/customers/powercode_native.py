@@ -191,7 +191,9 @@ def apply_candidate(db, connection, snapshot, tickets, *, at=None, evidence_kind
             service.status = mapped or 'unknown'
             service.package_id = f'pc:{source}:package:{package_id}'
             service.plan = str(package.get('ISPDescription') or package.get('Discription') or '')[:120] or None
-            service.address = directory.get('address')
+            # The compact directory supplies an account address, not a verified
+            # location for each service on a multi-service account. Preserve a
+            # reviewed service address; new service locations remain unknown.
             options = connection.native_options or {}
             speeds = normalize_speeds(package.get('internetInfo') or {}, approved_unit=options.get('configured_unit'),
                 approved_maxin_direction=options.get('maxin_direction'), approved_advertised_unit=options.get('advertised_unit'))

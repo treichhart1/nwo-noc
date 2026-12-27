@@ -111,6 +111,7 @@ def review(db, user, body):
     row = db.get(PowercodeObservation, (connection.source_key, body.kind, body.external_id)) if connection else None
     if row is None or row.digest != body.digest:
         raise ValueError('Evidence changed; refresh and review again')
+    read_observation(row)  # Verify ciphertext/source binding, not merely a stored marker.
     if row.review_state=='not_observed_latest_snapshot':
         raise ValueError('Source evidence was not observed in the latest snapshot; refresh the authoritative source before approval')
     if body.reviewed_category is not None and body.kind!='ticket':

@@ -27,6 +27,9 @@ def test_source_evidence_swap_invalidates_health_instead_of_trusting_cached_limi
     item.digest='0'*64
     with pytest.raises(ValueError,match='evidence unavailable'):
         read(item)
+    from app.customers.powercode_native_api import review,Review
+    with pytest.raises(ValueError,match='evidence unavailable'):
+        review(db,db.get(User,connection.updated_by),Review(kind='assignment',external_id=item.external_id,digest=item.digest,service_id=service.id))
     result=profile(db,service.id,[])
     assert result['status']=='unavailable' and not result['findings']
     assert result['support_ticket_count'] is None
@@ -220,3 +223,19 @@ def test_changed_infrastructure_source_invalidates_prior_mapping_review(store):
     native.apply_candidate(db,connection,source,[]);db.flush()
     assert item.review_state=='source_changed_review_required'
     assert item.reviewed_by is None and item.device_id is None and item.site_id is None
+
+
+def test_account_directory_address_is_not_an_invented_multi_service_location(store):
+    db,connection=store
+    source=small()
+    additional=deepcopy(source['accounts'][0]['services'][0]);additional['ID']=9000
+    source['accounts'][0]['services'].append(additional)
+    native.apply_candidate(db,connection,source,[]);db.flush()
+    services=list(db.scalars(select(CustomerService).order_by(CustomerService.id)))
+    assert len(services)==3 and all(item.address is None for item in services)
+    services[0].address='Synthetic independently reviewed service location'
+    for row in source['directory']:
+        if row['id']==1:row['address']='Different synthetic account mailing address'
+    native.apply_candidate(db,connection,source,[]);db.flush()
+    assert services[0].address=='Synthetic independently reviewed service location'
+    assert all(item.address is None for item in services[1:])
