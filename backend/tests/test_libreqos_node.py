@@ -146,3 +146,32 @@ def test_qoo_is_an_unverified_score_not_a_percentage_limit():
     assert result['global_queues']['network']['qoo']['latest']['down']==101.5
     assert result['global_queues']['network']['qoo']['blocks']['down']==[101.5]*15
     assert all('qoo' not in finding['pattern'] for finding in findings(result['metrics']['synthetic-0'],True))
+
+
+@pytest.mark.parametrize('field',['bytes_per_second','tcp_retransmits','tcp_packets','rtt_current_p50_nanos'])
+def test_integral_wire_measurements_reject_fractional_counts(field):
+    rows=fixture()['/all_circuits_combined'];rows[0][field]['down']=1.5
+    with pytest.raises(IntegrationFailure,match='invalid_response'):node_api.circuit_metrics(rows,1000)
+
+
+def test_integer_address_is_not_reinterpreted_as_an_ipv4_candidate():
+    rows=fixture()['/all_circuits_combined'];rows[0]['ip_addrs']=[1]
+    with pytest.raises(IntegrationFailure,match='invalid_response'):
+        node_api.proposals(rows,[{'service_id':1,'ips':['0.0.0.1']}])
+
+
+@pytest.mark.parametrize('field',['circuit_id','parent_node'])
+def test_invalid_unicode_identifier_fails_before_database_persistence(field):
+    rows=fixture()['/all_circuits_combined'];rows[0][field]='invalid-\ud800'
+    with pytest.raises(IntegrationFailure,match='invalid_response'):node_api.circuit_metrics(rows,1000)
+
+
+def test_invalid_warning_unicode_is_unavailable_not_a_worker_exception():
+    data=fixture();data['/warnings'][0]['message']='invalid-\ud800'
+    # Model an escaped malformed wire string; httpx's JSON encoder correctly
+    # refuses to emit an unpaired surrogate as literal UTF8.
+    def escaped(request):
+        return httpx.Response(200,content=json.dumps(data[request.url.path],ensure_ascii=True).encode('ascii'),headers={'Content-Type':'application/json'})
+    result=node_api.snapshot('https://shaper.example.invalid',['https://shaper.example.invalid'],'synthetic-token',1000,transport=httpx.MockTransport(escaped))
+    assert result['global_queues']['network']['warnings'] is None
+    assert result['global_queues']['network']['capabilities']['/warnings']=='invalid_response'

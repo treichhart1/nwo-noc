@@ -1,5 +1,5 @@
 """Private bounded views of existing committed HealthSample history. No network I/O."""
-from datetime import timedelta
+from datetime import timedelta,timezone
 from sqlalchemy import select, literal, union_all, func, Float, cast
 from .models import HealthSample,HealthServerSample,HealthBinding,now
 from .service import utc
@@ -81,7 +81,7 @@ def history(db,server,*,circuit_id=None,days=1,resolution='live',metric='through
         rows=list(db.scalars(query.order_by(model.observed_at.desc()).limit(100)))
         return {'samples':[{'at':r.observed_at,'metrics':r.metrics if circuit_id is not None else scalar_projection(r.metrics),'evidence_kind':r.evidence_kind} for r in rows],
             'resolution':resolution,'retention_days':server.retention_days,'point_limit':100,'freshness':freshness(server)}
-    bucket=func.date_trunc({'day':'day','week':'week','month':'month'}[resolution],model.observed_at)
+    bucket=func.date_trunc({'day':'day','week':'week','month':'month'}[resolution],model.observed_at,'UTC')
     columns=[bucket.label('at'),func.count().label('observations')]
     for leg in ('down','up'):
         value=model.metrics
@@ -89,7 +89,9 @@ def history(db,server,*,circuit_id=None,days=1,resolution='live',metric='through
         value=cast(literal(None),Float) if metric in SCALAR_METRICS and leg=='up' else cast(value.as_float(),Float)
         columns.extend([func.avg(value).label(leg+'_mean'),func.min(value).label(leg+'_min'),func.max(value).label(leg+'_max'),func.count(value).label(leg+'_count')])
     aggregated=select(*columns).where(*query.whereclause.clauses).group_by(bucket).order_by(bucket.desc()).limit(400)
-    points=[dict(r) for r in db.execute(aggregated).mappings()]
+    points=[]
+    for row in db.execute(aggregated).mappings():
+        point=dict(row);point['at']=utc(point['at']).astimezone(timezone.utc);points.append(point)
     return {'samples':points,'resolution':resolution,'metric':metric,'retention_days':server.retention_days,'point_limit':400,
         'semantics':'observations grouped in UTC; nulls excluded, zero preserved; missing buckets not filled; no rate inference from counter averages',
         'qoo_validity':'unverified_not_alert_input' if metric=='qoo' else None,'freshness':freshness(server)}

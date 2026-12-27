@@ -148,3 +148,18 @@ def test_saved_key_is_write_only_disable_invalidates_and_history_prevents_identi
         assert 'credential' not in server_view(server)
         assert db.scalar(select(func.count()).select_from(HealthSample).where(HealthSample.server_id==sid))==1
         with pytest.raises(IntegrationFailure,match='disabled'):service.poll(db,sid,transport=transport())
+
+
+def test_history_utc_buckets_ignore_database_session_timezone(node):
+    from datetime import timezone
+    factory,ids,sid=node
+    with factory.begin() as db:
+        stamp=(now()-timedelta(days=7)).replace(day=1,hour=0,minute=30,second=0,microsecond=0)
+        db.add(HealthSample(server_id=sid,circuit_id='utc-boundary',observed_at=stamp,inventory_digest='a'*64,metrics={'throughput_mbps':{'down':5,'up':0}},evidence_kind='fixture'));db.flush()
+        server=db.get(HealthServer,sid)
+        reference=telemetry.history(db,server,circuit_id='utc-boundary',days=365,resolution='day')
+        db.execute(text("SET LOCAL TIME ZONE 'America/New_York'"))
+        changed=telemetry.history(db,server,circuit_id='utc-boundary',days=365,resolution='day')
+        assert changed['samples'][0]['at']==reference['samples'][0]['at']
+        assert changed['samples'][0]['at'].utcoffset()==timedelta(0)
+        assert changed['samples'][0]['at'].astimezone(timezone.utc)==stamp.replace(hour=0,minute=0)

@@ -110,6 +110,7 @@ def main():
                 from app.customer_health.models import HealthServerSample
                 for num in range(2):
                     data=node_fixture(120 if num==0 else 2)
+                    if num==1:data['/all_circuits_combined'][1]['rtt_current_p50_nanos']={'down':None,'up':None}
                     result=node_api.snapshot('https://synthetic-node.example.invalid',['https://synthetic-node.example.invalid'],'synthetic-token',1000,transport=node_transport(data))
                     node=HealthServer(name='Synthetic installed-node '+str(num+1),origin='https://synthetic-node.example.invalid',credential=seal(str(key),'synthetic-token'),enabled=True,approved=True,status='connected',version=node_api.VERSION,contract_profile=node_api.PROFILE,retention_days=365,last_success_at=at,entitlement_note='Synthetic contract fixture; no live or post-trial acceptance',queue_totals=result['global_queues']|{'inventory':result['identities']})
                     db.add(node);db.flush()

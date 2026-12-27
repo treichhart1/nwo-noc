@@ -6,12 +6,19 @@ No undocumented version probe, opaque-text inference, flows, active probes or wr
 import hashlib
 import ipaddress
 import json
-from .libreqos import identifier, number, pair, normalize, inventory
+from .libreqos import identifier as legacy_identifier, number, pair, normalize, inventory
 from app.integrations.read_only import ReadClient, ReadPolicy, IntegrationFailure, LIBREQOS_NODE_PATHS
 
 PROFILE='node_2_2_202609081854'
 VERSION='2.2.202609081854'
 SPEC_SHA256='ed247eb28db3bcabd55803225b02c2196d0a578dd5bdf646057f8464db8255f7'
+
+
+def identifier(value):
+    value=legacy_identifier(value)
+    try:value.encode('utf8')
+    except UnicodeError:raise IntegrationFailure('invalid_response') from None
+    return value
 
 
 def obj(value):
@@ -54,13 +61,18 @@ def circuit_metrics(rows,cap):
     metrics=normalize(rows,identities,cap)
     for row in rows:
         key=row['circuit_id'];m=metrics[key]
+        for field in ('bytes_per_second','tcp_retransmits','tcp_packets','rtt_current_p50_nanos'):
+            values=row.get(field)
+            if values is not None:
+                for leg in ('down','up'):
+                    if obj(values).get(leg) is not None:count(values[leg])
         # QoO is a vendor score, not a documented percentage. Preserve finite
         # nonnegative observations above100 without interpreting or alerting.
         m['qoo']={leg:number(m['qoo'][leg]) for leg in ('down','up')}
         m['qoo_validity']='unverified_provider_score_not_alert_input'
         # The schema calls this both an age and a boot-relative timestamp. Do not
         # manufacture an inactivity duration without a verified clock contract.
-        m['last_seen_nanos']=number(row.get('last_seen_nanos'));m['activity_age_seconds']=None
+        m['last_seen_nanos']=None if row.get('last_seen_nanos') is None else count(row['last_seen_nanos']);m['activity_age_seconds']=None
         m['parent_node']=identifier(row['parent_node']) if row.get('parent_node') else None
         m['tcp_retransmission_percent']={leg:100*m['tcp_retransmits'][leg]/m['tcp_packets'][leg]
             if m['tcp_retransmits'][leg] is not None and m['tcp_packets'][leg] else None for leg in ('down','up')}
@@ -201,7 +213,9 @@ def snapshot(origin,allowed_origins,token,cap,*,transport=None):
             for v in array(value,1000):
                 v=obj(v);message=v.get('message')
                 if v.get('level') not in ('Info','Warning','Error') or not isinstance(message,str) or len(message)>4096:raise IntegrationFailure('invalid_response')
-                result.append({'level':v['level'],'message_sha256':hashlib.sha256(message.encode()).hexdigest()})
+                try:encoded=message.encode('utf8')
+                except UnicodeError:raise IntegrationFailure('invalid_response') from None
+                result.append({'level':v['level'],'message_sha256':hashlib.sha256(encoded).hexdigest()})
             return result
         network['warnings']=read('/warnings',warnings)
         network['urgent']=read('/urgent/status',lambda x:{'present':boolean(obj(x).get('has_urgent')),'count':count(x.get('count'))})
@@ -231,6 +245,7 @@ def proposals(rollups,services):
     for row in rollups:
         ids=set()
         for address in array(row.get('ip_addrs',[]),256):
+            if not isinstance(address,str):raise IntegrationFailure('invalid_response')
             try:ids.update(index.get(str(ipaddress.ip_address(address)),set()))
             except ValueError:continue
         result.append({'circuit_id':identifier(row['circuit_id']),'device_id':None,'candidate_service_ids':sorted(ids)[:10],

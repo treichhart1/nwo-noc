@@ -105,6 +105,41 @@
       "file": "contract-qoo-score-corrected.log.gz",
       "sha256": "bb455891915eeefbf1e96ed5c1c30867ab47829db9e2401762019f79ad05c616",
       "uncompressed_sha256": "18a369797b26e01f771716fbaddf2b8f6d22f3b6a63e90d23483dd62b7dce39f"
+    },
+    {
+      "file": "contract-final-edge-cases.log.gz",
+      "sha256": "c91ed4aa077d20bed2bbce5b2649444f8eba8e9b8d29944769632b0e6556b8d6",
+      "uncompressed_sha256": "33f9f48fcc96581298e51f7b84fbe4c476bd308242b6d0a73d7609b74f3beb26"
+    },
+    {
+      "file": "contract-final-unicode.log.gz",
+      "sha256": "733f497977de524815e3d1b4fe89ca3348390be6823de0688727982e8dbcfc25",
+      "uncompressed_sha256": "88246e66d020cc4eeb3db463fbc337486b6055e097b3ce32524fa8b939a86d9c"
+    },
+    {
+      "file": "contract-final-escaped-unicode.log.gz",
+      "sha256": "84f805b72f812f9da023e0bc35f510e6375345056019fa66f2f9f6cbdd729ff3",
+      "uncompressed_sha256": "adbb5d5515a964136812b231a66e0553fb16b8e4ae4865b260753faef468b397"
+    },
+    {
+      "file": "postgres-final-utc.log.gz",
+      "sha256": "02b6b9f66d7ddb2a90398e8ddb9283389640f291cc71564ff48f1b3501a0c073",
+      "uncompressed_sha256": "afbaaff653d4ab3774d5af2190cbc7766c25372ee4f1fd4e614fc39d2953c998"
+    },
+    {
+      "file": "postgres-final-utc-offset.log.gz",
+      "sha256": "c424e84ab4321eb0e48f226b51a762651142e3971b36a3a49efd212f9b77da81",
+      "uncompressed_sha256": "a3f3260ad560e97ca6617f7db7aba2890c3f78be31b45c8932e150d3d4382723"
+    },
+    {
+      "file": "frontend-final-empty-history.log.gz",
+      "sha256": "7f5b6a7320eef56eb6f5fa470af4bddcb638388eaaa22aec39dadf41f0c32c5c",
+      "uncompressed_sha256": "5aa711e8669e54d8dde6ccaf55b7aa91019e173b724ed6978735ddc24be43f1a"
+    },
+    {
+      "file": "browser-native-07.log.gz",
+      "sha256": "40578e970d57e60a0e8b983b390e3d881a3e4d0373e95f0117b8d04480bbc361",
+      "uncompressed_sha256": "ec338dfe50cb12336d12469878929b06d1a886daaef61049801132d64e55a81f"
     }
   ]
 }
