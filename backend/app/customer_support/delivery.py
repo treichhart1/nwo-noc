@@ -504,8 +504,8 @@ def run_one(factory, *, transports=None, smtp_factory=None, fixture=False):
                         result and result.opt_out
                     ):
                         db.execute(
-                            text("SELECT public.noc_sms_enforce_opt_out(:phone,:at)"),
-                            {"phone": unlock(e.ciphertext)["destination"], "at": now()},
+                            text("SELECT public.noc_sms_enforce_opt_out(:phone,:at,:identity)"),
+                            {"phone": unlock(e.ciphertext)["destination"], "at": now(), "identity": sms.native_contact_hash(unlock(e.ciphertext)["destination"])},
                         )
                 else:
                     sms.lock(db)

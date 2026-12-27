@@ -1,0 +1,206 @@
+{
+  "baseline": "e0176a85dbdbf9250f633b24792953e9c1515ca8",
+  "tree": "ca1a91a2c8d5394b3a12cd9ad53614f376304cad",
+  "scope": "Source/test audit; inherited exact-baseline push1172/PR1173 26/26. Source presence alone is not actual hardware certification. No LibreNMS access or retirement.",
+  "decision": "NO-GO for LibreNMS retirement",
+  "capabilities": [
+    {
+      "capability": "SNMP v2c",
+      "implementation_status": "MISSING",
+      "evidence": "Approved collector is SNMPv3 authPriv only; no community-string fallback.",
+      "source": "backend/app/integrations/radio_snmp.py",
+      "test": "backend/tests/test_radio_snmp.py",
+      "remaining": "Secure exact-model contract; do not weaken policy to imitate LibreNMS.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "SNMP v3",
+      "implementation_status": "PARTIAL",
+      "evidence": "Explicit mapped GET transport, bounded OIDs and SHA256/AES authPriv; no arbitrary walk/SET.",
+      "source": "backend/app/integrations/radio_snmp.py",
+      "test": "backend/tests/test_radio_snmp.py",
+      "remaining": "Firmware-specific vendor MIBs/imports/checksums, supported algorithms and authorized live acceptance.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Device reachability",
+      "implementation_status": "PARTIAL",
+      "evidence": "Durable freshness/timeout/down evidence exists; protocol response is not complete end-to-end reachability.",
+      "source": "backend/app/services/monitoring_scheduler.py",
+      "test": "backend/tests/test_monitoring_reliability.py",
+      "remaining": "Per-family live timeout/recovery and management-path acceptance.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Interface throughput",
+      "implementation_status": "PARTIAL",
+      "evidence": "RouterOS RX/TX counters and reset/freshness guards; no universal mixed-vendor IF-MIB certification.",
+      "source": "backend/app/services/monitoring_collectors.py",
+      "test": "backend/tests/test_mikrotik_native.py",
+      "remaining": "Per-model interface identity/rate/unit and live counter verification.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Interface errors and discards",
+      "implementation_status": "PARTIAL",
+      "evidence": "Explicit RouterOS error/drop counters; absent metrics remain unavailable.",
+      "source": "backend/app/services/monitoring_collectors.py",
+      "test": "backend/tests/test_mikrotik_native.py",
+      "remaining": "Exact switch/radio hardware counter support and reset tests.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "CPU and memory",
+      "implementation_status": "PARTIAL",
+      "evidence": "RouterOS resource normalization and bounded native/REST reads.",
+      "source": "backend/app/integrations/mikrotik_native.py",
+      "test": "backend/tests/test_mikrotik_native.py",
+      "remaining": "Exact hardware/firmware live comparisons; no assumptions about SwOS.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Hardware temperature",
+      "implementation_status": "PARTIAL",
+      "evidence": "Documented optional RouterOS/RF/microwave temperatures; missing CHR sensors not fabricated.",
+      "source": "backend/app/integrations/mikrotik_advanced.py",
+      "test": "backend/tests/test_mikrotik_advanced.py",
+      "remaining": "Per-sensor model, units and vendor evidence.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Voltage and power supplies",
+      "implementation_status": "PARTIAL",
+      "evidence": "Supported RouterOS voltage/optical/PoE readings, not a generic PSU redundancy/failure collector.",
+      "source": "backend/app/integrations/mikrotik_advanced.py",
+      "test": "backend/tests/test_mikrotik_advanced.py",
+      "remaining": "Exact PSU status/OID or native-field contracts; units, hardware and live acceptance.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "OSPF neighbors",
+      "implementation_status": "PARTIAL",
+      "evidence": "Version-specific RouterOS native neighbor reads and normalized states; not every vendor/version.",
+      "source": "backend/app/integrations/mikrotik_native.py",
+      "test": "backend/tests/test_mikrotik_native.py",
+      "remaining": "Installed RouterOS6/7 adjacency transitions, interface identity and topology review.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "BGP neighbors",
+      "implementation_status": "MISSING",
+      "evidence": "No allowlisted BGP native read/projection; OSPF support is not BGP support.",
+      "source": "backend/app/integrations/mikrotik_advanced.py",
+      "test": "backend/tests/test_mikrotik_advanced.py",
+      "remaining": "Reviewed version-specific minimal read schema and sanitized protocol fixture before a bounded follow-up.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Licensed microwave",
+      "implementation_status": "PARTIAL",
+      "evidence": "Typed carrier/link history, directional measurements and diagnostics; fixture validation is not equipment certification.",
+      "source": "backend/app/services/microwave_model.py",
+      "test": "backend/tests/test_microwave_postgres.py",
+      "remaining": "Exact installed models, firmware, licenses, secure protocol and vendor MIBs.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Aviat",
+      "implementation_status": "EXTERNALLY_BLOCKED",
+      "evidence": "Mapped secure foundation requires exact Aviat model/firmware and SNMPv3 option/license; 11GHz is not a model.",
+      "source": "docs/release/NOC-139/SUPPORTED-METRICS.json",
+      "test": "backend/tests/test_microwave.py",
+      "remaining": "Vendor MIB archive/revisions/checksum and exact installed model acceptance.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "AF11",
+      "implementation_status": "EXTERNALLY_BLOCKED",
+      "evidence": "AF11 is the Ubiquiti family; it must not be inferred from an Aviat or RACOM profile. No AF11 native profile is currently certified.",
+      "source": "docs/release/NOC-139/HARDWARE-COMPATIBILITY.md",
+      "test": "backend/tests/test_microwave.py",
+      "remaining": "Clarify actual manufacturer/model; official firmware-specific MIB/secure read contract and fixtures.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "RACOM RAy3",
+      "implementation_status": "EXTERNALLY_BLOCKED",
+      "evidence": "Typed foundation exists. Reviewed guide describes SNMPv1/v2c; approved secure authPriv path remains unverified.",
+      "source": "docs/release/NOC-139/OFFICIAL-SOURCES.md",
+      "test": "backend/tests/test_microwave.py",
+      "remaining": "Vendor proof of secure installed-firmware interface; do not enable insecure fallback.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "UPS monitoring",
+      "implementation_status": "MISSING",
+      "evidence": "No dedicated UPS battery/runtime/input/transfer native adapter identified; general power fields do not establish UPS coverage.",
+      "source": "backend/app/services/monitoring_collectors.py",
+      "test": "backend/tests/test_integration_readiness.py",
+      "remaining": "UPS manufacturer/model/firmware, official MIB, secure transport and sanitized sample.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Environmental sensors",
+      "implementation_status": "PARTIAL",
+      "evidence": "Some hardware temperatures/voltages are supported; no generic room/humidity/contact sensor integration certified.",
+      "source": "backend/app/services/monitoring_diagnostics.py",
+      "test": "backend/tests/test_monitoring_diagnostics.py",
+      "remaining": "Exact environmental equipment contracts and secure-protocol fixtures.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Historical graphs",
+      "implementation_status": "IMPLEMENTED",
+      "evidence": "Existing private RF history, bounded projections and graphs; availability depends on genuine retained evidence.",
+      "source": "backend/app/services/radio_history.py",
+      "test": "backend/tests/test_rf_analytics_postgres.py",
+      "remaining": "Live evidence freshness and operator-approved retention/storage acceptance.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Device discovery",
+      "implementation_status": "PARTIAL",
+      "evidence": "Reviewed UISP inventory and native IPAM observations; no unrestricted address-space scan or automatic enrollment.",
+      "source": "backend/app/integrations/imports.py",
+      "test": "backend/tests/test_native_inventory.py",
+      "remaining": "Approved inventory/imported identities and bounded per-family enrollment; review ambiguous matches.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Alerting",
+      "implementation_status": "IMPLEMENTED",
+      "evidence": "Canonical durable alert evaluation, deduplication and recovery; customer publication/sending remains independently approved.",
+      "source": "backend/app/services/monitoring_alerts.py",
+      "test": "backend/tests/test_monitoring_reliability.py",
+      "remaining": "Authorized pilot thresholds, delivery registrations/approvals and real recovery acceptance.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Maintenance suppression",
+      "implementation_status": "PARTIAL",
+      "evidence": "Notification/Down Detector maintenance checks are tested; do not assume all raw measurements or every vendor alarm is suppressed.",
+      "source": "backend/app/notifications/service.py",
+      "test": "backend/tests/test_down_detector.py",
+      "remaining": "Validate intended scoped schedule/target behavior against actual operational workflows.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Retention",
+      "implementation_status": "IMPLEMENTED",
+      "evidence": "Existing bounded historical retention controls; required monitoring analysis windows/durability remain unchanged.",
+      "source": "backend/app/customer_health/service.py",
+      "test": "backend/tests/test_libreqos_node_postgres.py",
+      "remaining": "Storage sizing, retention policy, licensed datasets and long-duration qualification.",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Recovery",
+      "implementation_status": "IMPLEMENTED",
+      "evidence": "Encrypted backup, actual disposable Ubuntu reboot and independent second-guest restoration accepted at baseline.",
+      "source": "tests/installer/pilot_vms.py",
+      "test": "tests/installer/support_preservation.py",
+      "remaining": "Independent physical off-site custody/recovery, production signing, VPN/MFA and owner authorization.",
+      "live_acceptance": "NOT TESTED"
+    }
+  ]
+}

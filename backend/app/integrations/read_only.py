@@ -16,9 +16,13 @@ LIBREQOS_NODE_PATHS=frozenset(('/all_circuits_combined','/shaped_devices','/stat
     '/shaped_unshaped_traffic','/queue_stats_total','/tree_summary','/qoo','/capacity_status',
     '/retransmit_status','/cpu_usage','/ram_usage','/scheduler_status','/bakery_status',
     '/device_counts','/circuit_count','/stormguard_status','/warnings','/urgent/status'))
+POWERCODE_READ_PATHS=frozenset(('/uapi/customer/byStatus','/uapi/customer/customers',
+    '/uapi/customer/equipment/equipment','/uapi/equipment/equipments',
+    '/uapi/network/sites','/uapi/tickets/tickets'))
 ERROR_CODES=frozenset(('disabled','configuration_invalid','endpoint_denied','operation_denied',
     'authentication_failed','rate_limited','unavailable','timeout','invalid_response','response_too_large',
-    'pagination_invalid','limit_exceeded','unsupported','sync_failed','partial_sync','rf_failed','overlap_skipped'))
+    'pagination_invalid','limit_exceeded','unsupported','sync_failed','partial_sync','rf_failed','overlap_skipped',
+    'provider_application_failed'))
 
 
 class IntegrationFailure(RuntimeError):
@@ -61,7 +65,7 @@ class ReadPolicy:
         if not self.enabled or not self.admin_approved:raise IntegrationFailure('disabled')
         base=origin(self.base_url)
         if base not in {origin(value) for value in self.allowed_origins}:raise IntegrationFailure('endpoint_denied')
-        if not self.paths or not self.paths.issubset(UISP_PATHS|MIKROTIK_PATHS|IPAM_PATHS|LIBREQOS_PATHS|LIBREQOS_NODE_PATHS):raise IntegrationFailure('operation_denied')
+        if not self.paths or not self.paths.issubset(UISP_PATHS|MIKROTIK_PATHS|IPAM_PATHS|LIBREQOS_PATHS|LIBREQOS_NODE_PATHS|POWERCODE_READ_PATHS):raise IntegrationFailure('operation_denied')
         if not (1<=self.max_pages<=100 and 1<=self.max_items<=10000 and 1<=self.max_bytes<=2_000_000
                 and 0<=self.retries<=2 and .2<=self.interval<=5):raise IntegrationFailure('configuration_invalid')
         return base
@@ -84,8 +88,12 @@ class ReadClient:
         from app.services.integration_interlock import disabled
         if disabled():raise IntegrationFailure('disabled')
         if method!='GET' or path not in self.policy.paths:raise IntegrationFailure('operation_denied')
-        if params and (path not in UISP_PATHS or set(params)-{'page','limit'}):raise IntegrationFailure('operation_denied')
-        if params and any(isinstance(v,bool) or not isinstance(v,int) or not 1<=v<=(self.policy.max_pages if k=='page' else 100) for k,v in params.items()):raise IntegrationFailure('operation_denied')
+        if path in POWERCODE_READ_PATHS:
+            from app.customers.powercode_read import validate_parameters
+            validate_parameters(path, params)
+        else:
+            if params and (path not in UISP_PATHS or set(params)-{'page','limit'}):raise IntegrationFailure('operation_denied')
+            if params and any(isinstance(v,bool) or not isinstance(v,int) or not 1<=v<=(self.policy.max_pages if k=='page' else 100) for k,v in params.items()):raise IntegrationFailure('operation_denied')
         for attempt in range(self.policy.retries+1):
             if self.authorization_check is not None:self.authorization_check()
             from app.core_readonly_worker import transport_guard

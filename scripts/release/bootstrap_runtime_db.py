@@ -7,6 +7,12 @@ from validate_config import validate
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def sms_opt_out_acl_sql():
+    return '\n'.join(
+        f"DO $$ BEGIN IF to_regprocedure('public.{signature}') IS NOT NULL THEN REVOKE ALL ON FUNCTION public.{signature} FROM PUBLIC; IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='noc_app') THEN GRANT EXECUTE ON FUNCTION public.{signature} TO noc_app; END IF; IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='noc_sms_gateway_access') THEN GRANT EXECUTE ON FUNCTION public.{signature} TO noc_sms_gateway_access; END IF; END IF; END $$;"
+        for signature in ('noc_sms_enforce_opt_out(text,timestamptz)', 'noc_sms_enforce_opt_out(text,timestamptz,text)'))
+
+
 def support_function_acl_sql():
     # pg_restore --no-privileges recreates default PUBLIC function execution.
     # Restore only the existing capability boundaries, never broad function grants.
@@ -34,7 +40,7 @@ def runtime_role_sql(password, owner="noc_test"):
         raise ValueError("Generated isolated runtime password required")
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", owner):
         raise ValueError("Validated migration owner required")
-    support_acl = support_function_acl_sql()
+    support_acl = support_function_acl_sql()+'\n'+sms_opt_out_acl_sql()
     # Generated hex is validated before literal interpolation; never put it in argv/logs.
     return f"""DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='noc_app') THEN CREATE ROLE noc_app LOGIN; END IF; END $$;
 DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member WHERE r.rolname='noc_app') THEN RAISE EXCEPTION 'Unexpected runtime role membership'; END IF; END $$;
@@ -88,7 +94,10 @@ def main(state):
 
 if __name__ == "__main__":
     try:
-        main(sys.argv[1])
+        if sys.argv[1:] == ['--capability-acls']:
+            print(support_function_acl_sql()+'\n'+sms_opt_out_acl_sql())
+        else:
+            main(sys.argv[1])
     except (ValueError, KeyError, OSError, IndexError):
         raise SystemExit(
             "Runtime database preparation rejected; verify generated isolated configuration. No credentials are logged."

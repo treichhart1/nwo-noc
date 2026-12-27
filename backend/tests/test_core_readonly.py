@@ -227,6 +227,7 @@ assert not settings.offline_mode and settings.rf_scheduler_enabled
 assert not settings.notifications_worker_enabled and not settings.sms_native_transport_enabled
 assert not settings.email_native_transport_enabled and not settings.planning_worker_enabled
 assert not settings.powercode_live_enabled and not settings.ipam_discovery_enabled
+assert not settings.powercode_native_enabled and settings.customer_pii_encryption_enabled
 assert settings.uisp_token.get_secret_value()=='synthetic-uisp-canary'
 assert 'synthetic-secret-canary' not in repr(settings)
 assert 'synthetic-uisp-canary' not in repr(settings)
@@ -234,6 +235,7 @@ assert 'synthetic-uisp-canary' not in json.dumps(dict(os.environ))
 print(json.dumps({'validated':True,'singleton_correct':True,'plaintext_environment':False}))
 '''
     env = {**os.environ, "APP_ENV": "staging", "OFFLINE_MODE": "true",
+           "CUSTOMER_PII_ENCRYPTION_ENABLED":"true",
            "DATABASE_URL": "sqlite://", "SECRET_KEY": "synthetic-bootstrap-secret-key-at-least-32-chars",
            "ADMIN_PASSWORD": "synthetic-bootstrap-only-password"}
     result = subprocess.run([sys.executable, "-c", code, str(root), str(key), str(temporary), json.dumps(scope())],

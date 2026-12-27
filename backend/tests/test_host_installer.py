@@ -192,6 +192,7 @@ def test_compose_reuses_all_core_services_without_owner_secrets_or_public_ports(
         "planning-worker",
         "fiber-sync-worker",
         "libreqos-worker",
+        "powercode-worker",
     }
     assert rendered["networks"] == {"isolated": {"internal": True}}
     health = rendered["services"]["libreqos-worker"]
@@ -201,6 +202,14 @@ def test_compose_reuses_all_core_services_without_owner_secrets_or_public_ports(
     assert health["pids_limit"] == 64 and health["read_only"]
     assert health["cap_drop"] == ["ALL"] and not health.get("ports")
     assert health["restart"] == "no"
+    powercode=rendered["services"]["powercode-worker"]
+    assert powercode["profiles"] == ["powercode-readonly"]
+    assert powercode["image"] == data["images"]["backend"]
+    assert powercode["cpus"] == 0.25 and powercode["mem_limit"] == "256m"
+    assert powercode["pids_limit"] == 64 and powercode["read_only"]
+    assert powercode["cap_drop"] == ["ALL"] and not powercode.get("ports")
+    assert powercode["restart"] == "no"
+    assert f"{host.etc / 'keys/signup'}:/run/nwo-noc-keys/signup:ro" in powercode['volumes']
     assert health["volumes"] == [
         f"{host.lib / 'monitoring'}:/var/lib/nwo-noc/monitoring:ro",
         f"{host.etc / 'keys/notifications'}:/run/nwo-noc-keys/notifications:ro",
@@ -225,7 +234,7 @@ def test_compose_reuses_all_core_services_without_owner_secrets_or_public_ports(
     assert all(
         v["restart"] == "on-failure:3"
         for k, v in rendered["services"].items()
-        if k not in {"migrate", "libreqos-worker"}
+        if k not in {"migrate", "libreqos-worker", "powercode-worker"}
     )
 
 
@@ -547,7 +556,7 @@ def test_quiesce_includes_only_running_optional_workers_and_resumes_them(tmp_pat
     host=fake_host(tmp_path);calls=[]
     def compose(*args,**kwargs):
         calls.append(args)
-        return CompletedProcess([],0,b'backend\nlibreqos-worker\nfiber-sync-worker\n')
+        return CompletedProcess([],0,b'backend\nlibreqos-worker\nfiber-sync-worker\npowercode-worker\n')
     monkeypatch.setattr(host,'compose',compose)
     for name in ('prepare_ingress','clear_stopped_frontend_socket'):
         monkeypatch.setattr(host,name,lambda:None)

@@ -28,7 +28,32 @@ class PowercodeConnection(Base):
     revision: Mapped[int] = mapped_column(Integer, default=1)
     updated_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    source_key: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    native_options: Mapped[dict] = mapped_column(JSON, default=dict, server_default='{}')
+    native_state: Mapped[dict] = mapped_column(JSON, default=dict, server_default='{}')
     __table_args__ = (CheckConstraint("id=1", name="ck_powercode_single_connection"),)
+
+
+class PowercodeObservation(Base):
+    """Minimized encrypted source evidence, not a second customer/ticket lifecycle."""
+    __tablename__ = 'powercode_observations'
+    source_key: Mapped[str] = mapped_column(String(36), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(30), primary_key=True)
+    external_id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    wrapped_key: Mapped[str] = mapped_column(Text)
+    pii_ciphertext: Mapped[str] = mapped_column(Text)
+    digest: Mapped[str] = mapped_column(String(64))
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey('customer_accounts.id'), nullable=True, index=True)
+    service_id: Mapped[int | None] = mapped_column(ForeignKey('customer_services.id'), nullable=True, index=True)
+    device_id: Mapped[int | None] = mapped_column(ForeignKey('devices.id'), nullable=True)
+    site_id: Mapped[int | None] = mapped_column(ForeignKey('sites.id'), nullable=True)
+    ticket_key: Mapped[str | None] = mapped_column(ForeignKey('customer_support_tickets.submission_key'), nullable=True)
+    review_state: Mapped[str] = mapped_column(String(64), default='unreviewed')
+    evidence_kind: Mapped[str] = mapped_column(String(30), default='candidate_unverified', server_default='candidate_unverified')
+    classification: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class PowercodePackage(Base):

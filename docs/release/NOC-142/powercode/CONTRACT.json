@@ -1,0 +1,5782 @@
+{
+  "profile": "powercode_26_12_18_v2",
+  "product_version": {
+    "value": "V26.12.18",
+    "authority": "owner reported; no live inspection"
+  },
+  "openapi_version": {
+    "value": "3.0.3",
+    "authority": "supplied export"
+  },
+  "authoritative_file": "powercode-api.json",
+  "file_available": true,
+  "sha256": "032243f42be441c9dcc97517694c743c4cd2c30776175550b4ee9c9e6d5d3d68",
+  "api_info": {
+    "title": "Powercode UAPI",
+    "version": "V26.12.18"
+  },
+  "license": null,
+  "redistribution": "No license grant found in supplied export. Original remains outside Git; derived inventory and synthetic fixtures only.",
+  "source": "Complete owner-supplied installed OpenAPI export, reviewed offline; operator observations retained separately.",
+  "auth": {
+    "credential_version": 2,
+    "header": "Authorization",
+    "encoding": "Basic BASE64(API_KEY alone), no appended colon",
+    "authority": "owner verified against installed server; synthetic client/TLS fixtures only tested here",
+    "generic_basic_with_empty_password": "Forbidden for this profile; it appends a colon",
+    "native_live_verified_by_agent": false
+  },
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/uapi/customer/byStatus",
+      "params": {
+        "status": "Active"
+      },
+      "shape": "Response is a direct list"
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/customers",
+      "params": {
+        "status": "Active"
+      },
+      "shape": "Response.customers"
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/equipment/equipment",
+      "params": {
+        "customerID": "positive stable source ID"
+      },
+      "shape": "Response is a direct list"
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/equipments",
+      "params": {},
+      "shape": "Response.equipment"
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/network/sites",
+      "params": {},
+      "shape": "Response.sites"
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/tickets/tickets",
+      "params": {
+        "_page": "positive integer <=1000 local request bound",
+        "_pageSize": "positive integer <=100 owner-documented maximum"
+      },
+      "shape": "Response.tickets / totalCount / page / pageSize"
+    }
+  ],
+  "unverified": [
+    "Installed server timezone and DST behavior",
+    "Nested contacts/phones/address and equipment relationship response schemas absent from export",
+    "Advertised-speed read units conflict with documented write units; explicit separate review required",
+    "Live AI NOC connectivity and acceptance",
+    "Redistribution permission"
+  ],
+  "native_sync_accepted": false,
+  "native_enabled": false,
+  "production_authorized": false,
+  "inventory": [
+    {
+      "method": "POST",
+      "path": "/uapi/ai/explainAlert",
+      "operation_id": "post_ai_explainAlert",
+      "parameters": [
+        {
+          "name": "equipmentID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/ai/feedback",
+      "operation_id": "post_ai_feedback",
+      "parameters": [
+        {
+          "name": "usageLogId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "rating",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "generatedText",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "finalText",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "comment",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/ai/geminiModels",
+      "operation_id": "post_ai_geminiModels",
+      "parameters": [
+        {
+          "name": "geminiApiKey",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/ai/improveText",
+      "operation_id": "post_ai_improveText",
+      "parameters": [
+        {
+          "name": "action",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "content",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "subject",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "language",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "format",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/ai/providerModels",
+      "operation_id": "post_ai_providerModels",
+      "parameters": [
+        {
+          "name": "provider",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "apiKey",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/ai/reportGenerate",
+      "operation_id": "post_ai_reportGenerate",
+      "parameters": [
+        {
+          "name": "prompt",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "baseSql",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "buildingBlockIds",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/ai/reportRun",
+      "operation_id": "post_ai_reportRun",
+      "parameters": [
+        {
+          "name": "sql",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/ai/ticketNextSteps",
+      "operation_id": "post_ai_ticketNextSteps",
+      "parameters": [
+        {
+          "name": "ticketID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/ai/ticketSuggestReply",
+      "operation_id": "post_ai_ticketSuggestReply",
+      "parameters": [
+        {
+          "name": "ticketID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/ai/ticketSummarize",
+      "operation_id": "post_ai_ticketSummarize",
+      "parameters": [
+        {
+          "name": "ticketID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/bmu/powerLink",
+      "operation_id": "post_bmu_powerLink",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/allWebHookDestinations",
+      "operation_id": "get_configure_allWebHookDestinations",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/allWebHookEventOptionClasses",
+      "operation_id": "get_configure_allWebHookEventOptionClasses",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/allWebHookEvents",
+      "operation_id": "get_configure_allWebHookEvents",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/cdrBatch",
+      "operation_id": "get_configure_cdrBatch",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/configure/completeWizardStep",
+      "operation_id": "post_configure_completeWizardStep",
+      "parameters": [
+        {
+          "name": "wizardStep",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/configure/customDataField",
+      "operation_id": "delete_configure_customDataField",
+      "parameters": [
+        {
+          "name": "customDataFieldId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/customDataField",
+      "operation_id": "get_configure_customDataField",
+      "parameters": [
+        {
+          "name": "customDataFieldId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/configure/customDataField",
+      "operation_id": "post_configure_customDataField",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "accountTypeId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "viewable",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "editable",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "uniqueValue",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "defaultValue",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "required",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "headerId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "displayOrder",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/configure/customDataField",
+      "operation_id": "put_configure_customDataField",
+      "parameters": [
+        {
+          "name": "customDataFieldId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "accountTypeId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "viewable",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "editable",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "uniqueValue",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "defaultValue",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "required",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "headerId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "displayOrder",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/configure/customDataFieldOption",
+      "operation_id": "delete_configure_customDataFieldOption",
+      "parameters": [
+        {
+          "name": "customDataFieldOptionId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/customDataFieldOption",
+      "operation_id": "get_configure_customDataFieldOption",
+      "parameters": [
+        {
+          "name": "customDataFieldOptionId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/configure/customDataFieldOption",
+      "operation_id": "post_configure_customDataFieldOption",
+      "parameters": [
+        {
+          "name": "customDataFieldId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "isDefault",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/configure/customDataFieldOption",
+      "operation_id": "put_configure_customDataFieldOption",
+      "parameters": [
+        {
+          "name": "customDataFieldOptionId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customDataFieldId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "isDefault",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/customInfoOptions",
+      "operation_id": "get_configure_customInfoOptions",
+      "parameters": [
+        {
+          "name": "customInfoTemplateId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/configure/customInfoTemplateHeader",
+      "operation_id": "delete_configure_customInfoTemplateHeader",
+      "parameters": [
+        {
+          "name": "headerId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/customInfoTemplateHeader",
+      "operation_id": "get_configure_customInfoTemplateHeader",
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "accountTypeId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/configure/customInfoTemplateHeader",
+      "operation_id": "post_configure_customInfoTemplateHeader",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "accountTypeId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "displayOrder",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/configure/customInfoTemplateHeader",
+      "operation_id": "put_configure_customInfoTemplateHeader",
+      "parameters": [
+        {
+          "name": "headerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "displayOrder",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/configure/customInfoTemplateHeaderOrder",
+      "operation_id": "put_configure_customInfoTemplateHeaderOrder",
+      "parameters": [
+        {
+          "name": "sections",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/configure/customInfoTemplateOrder",
+      "operation_id": "put_configure_customInfoTemplateOrder",
+      "parameters": [
+        {
+          "name": "fields",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/customInfoTemplates",
+      "operation_id": "get_configure_customInfoTemplates",
+      "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "accountTypeId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "headerId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/emailSendEvent",
+      "operation_id": "get_configure_emailSendEvent",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/configure/emailSendEvent",
+      "operation_id": "post_configure_emailSendEvent",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "noLimit",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "timeFrom",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "timeTo",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/configure/holidayCutoff",
+      "operation_id": "delete_configure_holidayCutoff",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/holidayCutoff",
+      "operation_id": "get_configure_holidayCutoff",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/configure/holidayCutoff",
+      "operation_id": "patch_configure_holidayCutoff",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Name",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "Date",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "Enabled",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/configure/holidayCutoff",
+      "operation_id": "post_configure_holidayCutoff",
+      "parameters": [
+        {
+          "name": "Name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Date",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Enabled",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/configure/holidayCutoff",
+      "operation_id": "put_configure_holidayCutoff",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Date",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Enabled",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/nextWelcomeWizardStep",
+      "operation_id": "get_configure_nextWelcomeWizardStep",
+      "parameters": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/configure/notificationTemplate",
+      "operation_id": "delete_configure_notificationTemplate",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/notificationTemplate",
+      "operation_id": "get_configure_notificationTemplate",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/configure/notificationTemplate",
+      "operation_id": "patch_configure_notificationTemplate",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "subject",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "emailMessage",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "smsMessage",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/configure/notificationTemplate",
+      "operation_id": "post_configure_notificationTemplate",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "subject",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "emailMessage",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "smsMessage",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/configure/supportEmailBlacklist",
+      "operation_id": "delete_configure_supportEmailBlacklist",
+      "parameters": [
+        {
+          "name": "blacklistID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/supportEmailBlacklist",
+      "operation_id": "get_configure_supportEmailBlacklist",
+      "parameters": [
+        {
+          "name": "blacklistID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/configure/supportEmailBlacklist",
+      "operation_id": "post_configure_supportEmailBlacklist",
+      "parameters": [
+        {
+          "name": "userPart",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "domainPart",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/configure/supportEmailBlacklist",
+      "operation_id": "put_configure_supportEmailBlacklist",
+      "parameters": [
+        {
+          "name": "blacklistID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "userPart",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "domainPart",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/validateSaml",
+      "operation_id": "get_configure_validateSaml",
+      "parameters": [
+        {
+          "name": "idp",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/configure/webHookEventOption",
+      "operation_id": "post_configure_webHookEventOption",
+      "parameters": [
+        {
+          "name": "webHookId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "optionId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "optionClass",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/webHookEventOptions",
+      "operation_id": "get_configure_webHookEventOptions",
+      "parameters": [
+        {
+          "name": "optionClass",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/configure/webHooks",
+      "operation_id": "delete_configure_webHooks",
+      "parameters": [
+        {
+          "name": "destinationID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/webHooks",
+      "operation_id": "get_configure_webHooks",
+      "parameters": [
+        {
+          "name": "destinationID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/configure/webHooks",
+      "operation_id": "post_configure_webHooks",
+      "parameters": [
+        {
+          "name": "eventID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "destinationID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/configure/webHooks",
+      "operation_id": "put_configure_webHooks",
+      "parameters": [
+        {
+          "name": "eventIDs",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "urlID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "urlName",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "url",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "typeID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "destinationID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "options",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/configure/welcomeWizardStepCompleted",
+      "operation_id": "get_configure_welcomeWizardStepCompleted",
+      "parameters": [
+        {
+          "name": "wizardStep",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/billing/credit",
+      "operation_id": "delete_customer_billing_credit",
+      "parameters": [
+        {
+          "name": "creditId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/billing/credit",
+      "operation_id": "get_customer_billing_credit",
+      "parameters": [
+        {
+          "name": "creditId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/customer/billing/credit",
+      "operation_id": "patch_customer_billing_credit",
+      "parameters": [
+        {
+          "name": "creditId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "description",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "amount",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "date",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "taxOverride",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "taxTypes[]",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/billing/credit",
+      "operation_id": "post_customer_billing_credit",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "description",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "date",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "classification",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "taxOverride",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "taxTypes[]",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "taxTypes",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/billing/debit",
+      "operation_id": "delete_customer_billing_debit",
+      "parameters": [
+        {
+          "name": "debitId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/billing/debit",
+      "operation_id": "get_customer_billing_debit",
+      "parameters": [
+        {
+          "name": "debitId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/customer/billing/debit",
+      "operation_id": "patch_customer_billing_debit",
+      "parameters": [
+        {
+          "name": "debitId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "description",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "amount",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "date",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "classification",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "taxOverride",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "taxTypes[]",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/billing/debit",
+      "operation_id": "post_customer_billing_debit",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "description",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "date",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "classification",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "taxOverride",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "taxTypes[]",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "taxTypes",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/billing/generateInvoice",
+      "operation_id": "post_customer_billing_generateInvoice",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "dueDate",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "hideDueDate",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "debits",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "credits",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/billing/invoicePreference",
+      "operation_id": "get_customer_billing_invoicePreference",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/billing/invoicePreference",
+      "operation_id": "put_customer_billing_invoicePreference",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "preference",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "layout",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "detailsPage",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/billing/oneTimeCharge",
+      "operation_id": "post_customer_billing_oneTimeCharge",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "serviceId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "oneTimeOverride",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "overrideReason",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/byStatus",
+      "operation_id": "get_customer_byStatus",
+      "parameters": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/callLogs/callLogs",
+      "operation_id": "get_customer_callLogs_callLogs",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "logId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "contactId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "webUser",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "time",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "created",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "subject",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "hasBeenEscalated",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/callLogs/callLogs",
+      "operation_id": "post_customer_callLogs_callLogs",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "contactId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "webUser",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "time",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "created",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "subject",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "hasBeenEscalated",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/callLogs/callLogs",
+      "operation_id": "put_customer_callLogs_callLogs",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "logId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "contactId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "webUser",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "time",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "created",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "subject",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "hasBeenEscalated",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/callRecordsEmbedded",
+      "operation_id": "get_customer_callRecordsEmbedded",
+      "parameters": [
+        {
+          "name": "customerID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/contact/contact",
+      "operation_id": "get_customer_contact_contact",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "contactId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/customer/contact/contact",
+      "operation_id": "patch_customer_contact_contact",
+      "parameters": [
+        {
+          "name": "contactId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "prefix",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "firstName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "lastName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "title",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "dateOfBirth",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "emails",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "localePreference",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "email",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billCountry",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billAddress1",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billAddress2",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billCity",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billState",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billZip",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "smsPreference",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "smsConsentMethod",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "smsConsentText",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "disablePortalAccess",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "portalCustomerAccountName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerPortalLoginPassphrase",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "phone",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/contact/contact",
+      "operation_id": "put_customer_contact_contact",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "prefix",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "firstName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "lastName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "title",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "dateOfBirth",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "emails",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "localePreference",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "email",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billCountry",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billAddress1",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billAddress2",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billCity",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billState",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billZip",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "smsPreference",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "smsConsentMethod",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "smsConsentText",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "disablePortalAccess",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "portalCustomerAccountName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerPortalLoginPassphrase",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "phone",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/contact/resetPassword",
+      "operation_id": "post_customer_contact_resetPassword",
+      "parameters": [
+        {
+          "name": "contactId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "emailPortalInformation",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "email",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/contract/contract",
+      "operation_id": "delete_customer_contract_contract",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "contractTemplateId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/contract/contract",
+      "operation_id": "get_customer_contract_contract",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "pending",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/contract/contract",
+      "operation_id": "put_customer_contract_contract",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "contractTemplateId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/contract/sign",
+      "operation_id": "post_customer_contract_sign",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "contractTemplateId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "printedName",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "signatureImage",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "userAgentString",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "ipAddress",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "contactId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/customDataFieldValues",
+      "operation_id": "post_customer_customDataFieldValues",
+      "parameters": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/customer",
+      "operation_id": "delete_customer_customer",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/customer",
+      "operation_id": "get_customer_customer",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/customer/customer",
+      "operation_id": "patch_customer_customer",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "companyName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "firstName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "lastName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "accountTypeId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerGroupId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingNotes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "company",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/customer",
+      "operation_id": "post_customer_customer",
+      "parameters": [
+        {
+          "name": "firstName",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "lastName",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "physicalStreet",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "physicalCity",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "physicalState",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "physicalZip",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "taxZoneId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "billDay",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "dueByDays",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "gracePeriodDays",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customerID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "companyName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerSecurityCode",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "socialSecurityNumber",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "emailAddress",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "phone",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerGroup",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerPortalUsername",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerPortalPassword",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerNotes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "physicalAddress2",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "physicalLatitude",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "physicalLongitude",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "physicalAutomaticallyGeocode",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "physicalCountry",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingSameAsPhysical",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingStreet",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingStreet2",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingCity",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingState",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingZip",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingCountry",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingAutomaticallyGeocode",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingLatitude",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingLongitude",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customerSalesPerson",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "invoicePreference",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "guarantorAccount",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "prePayMonths",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "extAccountID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "poNumber",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/customer",
+      "operation_id": "put_customer_customer",
+      "parameters": [
+        {
+          "name": "companyName",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "firstName",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "lastName",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "accountTypeId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customerGroupId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "billingNotes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "company",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/customerAlert",
+      "operation_id": "delete_customer_customerAlert",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "action",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/customerAlert",
+      "operation_id": "put_customer_customerAlert",
+      "parameters": [
+        {
+          "name": "title",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "body",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "color",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "scope[filter_by]",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "scope[value]",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "active",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/customerPortalNotice",
+      "operation_id": "delete_customer_customerPortalNotice",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "uuid",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "deleteAll",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/customerPortalNotice",
+      "operation_id": "get_customer_customerPortalNotice",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/customerPortalNotice",
+      "operation_id": "post_customer_customerPortalNotice",
+      "parameters": [
+        {
+          "name": "notice",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "updateAll",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "uuid",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/customerPortalNotice",
+      "operation_id": "put_customer_customerPortalNotice",
+      "parameters": [
+        {
+          "name": "notice",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "customers",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "affectedGroups",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/customerPortalNotices",
+      "operation_id": "delete_customer_customerPortalNotices",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "uuid",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/customerPortalNotices",
+      "operation_id": "put_customer_customerPortalNotices",
+      "parameters": [
+        {
+          "name": "message",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "scope[filter_by]",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "scope[value]",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/customers",
+      "operation_id": "get_customer_customers",
+      "parameters": [
+        {
+          "name": "site_id",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "equipment_id",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "ip_range",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/equipment/equipment",
+      "operation_id": "delete_customer_equipment_equipment",
+      "parameters": [
+        {
+          "name": "customerID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "equipmentID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/equipment/equipment",
+      "operation_id": "get_customer_equipment_equipment",
+      "parameters": [
+        {
+          "name": "customerID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "equipmentID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/customer/equipment/equipment",
+      "operation_id": "patch_customer_equipment_equipment",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/equipment/equipment",
+      "operation_id": "post_customer_equipment_equipment",
+      "parameters": []
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/equipment/equipment",
+      "operation_id": "put_customer_equipment_equipment",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/eventLogs/eventLogs",
+      "operation_id": "get_customer_eventLogs_eventLogs",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "id",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "username",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "text",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "time",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "subject",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_page",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_pageSize",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/eventLogs/eventLogs",
+      "operation_id": "post_customer_eventLogs_eventLogs",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "text",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "subject",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "array_column(\\Powercode\\Database\\Customer\\EnumCustomerEventType::cases()",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "value))",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/find",
+      "operation_id": "get_customer_find",
+      "parameters": [
+        {
+          "name": "query",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/notifications",
+      "operation_id": "post_customer_notifications",
+      "parameters": [
+        {
+          "name": "type",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "subject",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "body",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "recipients[filter_by]",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "recipients[value]",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "smsCategory",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "smsUrgent",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/salesPerson/salesPerson",
+      "operation_id": "delete_customer_salesPerson_salesPerson",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/salesPerson/salesPerson",
+      "operation_id": "get_customer_salesPerson_salesPerson",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/salesPerson/salesPerson",
+      "operation_id": "put_customer_salesPerson_salesPerson",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "username",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/scheduledEvent/scheduledEvent",
+      "operation_id": "delete_customer_scheduledEvent_scheduledEvent",
+      "parameters": [
+        {
+          "name": "eventId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/scheduledEvent/scheduledEvent",
+      "operation_id": "get_customer_scheduledEvent_scheduledEvent",
+      "parameters": [
+        {
+          "name": "eventId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/customer/scheduledEvent/scheduledEvent",
+      "operation_id": "patch_customer_scheduledEvent_scheduledEvent",
+      "parameters": [
+        {
+          "name": "eventId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "eventDate",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "newStatus",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "recurrence",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "description",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "eventType",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "creditCardId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "amount",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "removeService",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "newService",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/scheduledEvent/scheduledEvent",
+      "operation_id": "put_customer_scheduledEvent_scheduledEvent",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "description",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "recurrence",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "eventType",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "date",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "newStatus",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "creditCardId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "amount",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "removeService",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "newService",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/service/priceOverride",
+      "operation_id": "put_customer_service_priceOverride",
+      "parameters": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/service/service",
+      "operation_id": "delete_customer_service_service",
+      "parameters": [
+        {
+          "name": "serviceId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/service/service",
+      "operation_id": "get_customer_service_service",
+      "parameters": [
+        {
+          "name": "serviceId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/customer/service/service",
+      "operation_id": "patch_customer_service_service",
+      "parameters": [
+        {
+          "name": "serviceId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/customer/service/service",
+      "operation_id": "put_customer_service_service",
+      "parameters": [
+        {
+          "name": "serviceId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/smsLogs",
+      "operation_id": "get_customer_smsLogs",
+      "parameters": [
+        {
+          "name": "customerID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/tags/bulkApply",
+      "operation_id": "post_customer_tags_bulkApply",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/tags/bulkPreview",
+      "operation_id": "post_customer_tags_bulkPreview",
+      "parameters": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/tags/customer",
+      "operation_id": "delete_customer_tags_customer",
+      "parameters": [
+        {
+          "name": "customerID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "tags",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/tags/customer",
+      "operation_id": "get_customer_tags_customer",
+      "parameters": [
+        {
+          "name": "customerID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/tags/customer",
+      "operation_id": "post_customer_tags_customer",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/tags/saveReport",
+      "operation_id": "post_customer_tags_saveReport",
+      "parameters": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/customer/tags/tags",
+      "operation_id": "delete_customer_tags_tags",
+      "parameters": [
+        {
+          "name": "tagID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/tags/tags",
+      "operation_id": "get_customer_tags_tags",
+      "parameters": [
+        {
+          "name": "tagID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/customer/tags/tags",
+      "operation_id": "post_customer_tags_tags",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/transaction",
+      "operation_id": "get_customer_transaction",
+      "parameters": [
+        {
+          "name": "customerid",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/equipment/deviceType/deviceType",
+      "operation_id": "delete_equipment_deviceType_deviceType",
+      "parameters": [
+        {
+          "name": "deviceTypeId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "reassignToDeviceTypeId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/deviceType/deviceType",
+      "operation_id": "get_equipment_deviceType_deviceType",
+      "parameters": [
+        {
+          "name": "deviceTypeId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "deviceCategoryId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "monitoringToolId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/equipment/deviceType/deviceType",
+      "operation_id": "post_equipment_deviceType_deviceType",
+      "parameters": []
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/equipment/deviceType/deviceType",
+      "operation_id": "put_equipment_deviceType_deviceType",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/dhcpLogs",
+      "operation_id": "get_equipment_dhcpLogs",
+      "parameters": [
+        {
+          "name": "ipAddress",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "rmuId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/equipment",
+      "operation_id": "get_equipment_equipment",
+      "parameters": [
+        {
+          "name": "equipmentId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/equipmentWithDeviceConfigurationFile",
+      "operation_id": "get_equipment_equipmentWithDeviceConfigurationFile",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/equipments",
+      "operation_id": "get_equipment_equipments",
+      "parameters": [
+        {
+          "name": "site_id",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/interface",
+      "operation_id": "get_equipment_interface",
+      "parameters": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/equipment/netconfWatchers",
+      "operation_id": "delete_equipment_netconfWatchers",
+      "parameters": [
+        {
+          "name": "watcher",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "equipmentId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/equipment/netconfWatchers",
+      "operation_id": "post_equipment_netconfWatchers",
+      "parameters": [
+        {
+          "name": "watchers",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "equipmentId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/snmpInterfacesCsv",
+      "operation_id": "get_equipment_snmpInterfacesCsv",
+      "parameters": [
+        {
+          "name": "equipmentID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "includeLogical",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/equipment/snmpPoller",
+      "operation_id": "post_equipment_snmpPoller",
+      "parameters": [
+        {
+          "name": "deviceID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "action",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/equipment/switchPortBlinking",
+      "operation_id": "post_equipment_switchPortBlinking",
+      "parameters": [
+        {
+          "name": "port",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "state",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "equipmentInterfaceId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/equipment/switchesRackTray",
+      "operation_id": "post_equipment_switchesRackTray",
+      "parameters": [
+        {
+          "name": "equipmentId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "rack",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "tray",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/trangoAction",
+      "operation_id": "get_equipment_trangoAction",
+      "parameters": [
+        {
+          "name": "action",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "deviceId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/trangoEquipment",
+      "operation_id": "get_equipment_trangoEquipment",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/files/download",
+      "operation_id": "get_files_download",
+      "parameters": [
+        {
+          "name": "view",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "oid",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "file",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/files/files",
+      "operation_id": "delete_files_files",
+      "parameters": [
+        {
+          "name": "view",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "oid",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "file",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/files/files",
+      "operation_id": "get_files_files",
+      "parameters": [
+        {
+          "name": "view",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "oid",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/files/files",
+      "operation_id": "post_files_files",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/install/dashboardData",
+      "operation_id": "get_install_dashboardData",
+      "parameters": [
+        {
+          "name": "month",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/inventory/conditions",
+      "operation_id": "get_inventory_conditions",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/inventory/conditions",
+      "operation_id": "post_inventory_conditions",
+      "parameters": [
+        {
+          "name": "condition",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/inventory/conditions",
+      "operation_id": "put_inventory_conditions",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "condition",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/inventory/consumables",
+      "operation_id": "delete_inventory_consumables",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/inventory/consumables",
+      "operation_id": "get_inventory_consumables",
+      "parameters": [
+        {
+          "name": "consumableID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/inventory/consumables",
+      "operation_id": "patch_inventory_consumables",
+      "parameters": [
+        {
+          "name": "consumableID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "productID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "quantity",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/inventory/consumables",
+      "operation_id": "post_inventory_consumables",
+      "parameters": [
+        {
+          "name": "productID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/inventory/consumables",
+      "operation_id": "put_inventory_consumables",
+      "parameters": [
+        {
+          "name": "consumableID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "productID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/inventory/items",
+      "operation_id": "delete_inventory_items",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/inventory/items",
+      "operation_id": "get_inventory_items",
+      "parameters": [
+        {
+          "name": "itemID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "deleted",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/inventory/items",
+      "operation_id": "patch_inventory_items",
+      "parameters": [
+        {
+          "name": "itemID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "assigneeType",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "assigneeID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "statusID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "conditionID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "equipID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "productID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "MAC",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "DUID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "serial",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "cost",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "deleted",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "IMSI",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/inventory/items",
+      "operation_id": "post_inventory_items",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "assigneeType",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "assigneeID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "statusID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "conditionID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "equipID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "productID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "MAC",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "DUID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "serial",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "cost",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "deleted",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "IMSI",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/inventory/items",
+      "operation_id": "put_inventory_items",
+      "parameters": [
+        {
+          "name": "itemID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "assigneeType",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "assigneeID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "statusID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "conditionID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "equipID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "productID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "MAC",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "DUID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "serial",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "cost",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "deleted",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "IMSI",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/inventory/manufacturers",
+      "operation_id": "get_inventory_manufacturers",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/inventory/products",
+      "operation_id": "delete_inventory_products",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/inventory/products",
+      "operation_id": "get_inventory_products",
+      "parameters": [
+        {
+          "name": "productID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/inventory/products",
+      "operation_id": "patch_inventory_products",
+      "parameters": [
+        {
+          "name": "productID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "model",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "UPC",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "manufacturerID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "vendorID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "typeID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "price",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "MSL",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "lastMSLAlertQuantity",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "consumable",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "unit",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "deleted",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/inventory/products",
+      "operation_id": "post_inventory_products",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "model",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "UPC",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "manufacturerID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "vendorID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "typeID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "price",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "MSL",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "lastMSLAlertQuantity",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "consumable",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "unit",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "deleted",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/inventory/products",
+      "operation_id": "put_inventory_products",
+      "parameters": [
+        {
+          "name": "productID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "model",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "UPC",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "manufacturerID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "vendorID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "typeID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "price",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "MSL",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "lastMSLAlertQuantity",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "consumable",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "unit",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "deleted",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/inventory/types",
+      "operation_id": "get_inventory_types",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/inventory/types",
+      "operation_id": "post_inventory_types",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/inventory/vendors",
+      "operation_id": "get_inventory_vendors",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/items/checkIfDeviceTypeNameIsUnique",
+      "operation_id": "get_items_checkIfDeviceTypeNameIsUnique",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "selectedDeviceType",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/items/contractTemplate",
+      "operation_id": "delete_items_contractTemplate",
+      "parameters": [
+        {
+          "name": "contractTemplateID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/items/contractTemplate",
+      "operation_id": "get_items_contractTemplate",
+      "parameters": [
+        {
+          "name": "contractTemplateID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/items/contractTemplate",
+      "operation_id": "post_items_contractTemplate",
+      "parameters": [
+        {
+          "name": "Body",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Status",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "TermLength",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "blockLicense",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/items/contractTemplate",
+      "operation_id": "put_items_contractTemplate",
+      "parameters": [
+        {
+          "name": "contractTemplateId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Body",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "Status",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "TermLength",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "blockLicense",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/items/customerGroups",
+      "operation_id": "delete_items_customerGroups",
+      "parameters": [
+        {
+          "name": "groupID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/items/customerGroups",
+      "operation_id": "get_items_customerGroups",
+      "parameters": [
+        {
+          "name": "groupID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/items/customerGroups",
+      "operation_id": "post_items_customerGroups",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customerViewable",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/items/customerGroups",
+      "operation_id": "put_items_customerGroups",
+      "parameters": [
+        {
+          "name": "groupID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customerViewable",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/items/deviceConfigurationFiles",
+      "operation_id": "delete_items_deviceConfigurationFiles",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/items/deviceConfigurationFiles",
+      "operation_id": "get_items_deviceConfigurationFiles",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/items/deviceTypeDevices",
+      "operation_id": "get_items_deviceTypeDevices",
+      "parameters": [
+        {
+          "name": "deviceTypeId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/items/serviceArea",
+      "operation_id": "delete_items_serviceArea",
+      "parameters": [
+        {
+          "name": "areaID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/items/serviceArea",
+      "operation_id": "get_items_serviceArea",
+      "parameters": [
+        {
+          "name": "ID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/items/tmpKmlFile",
+      "operation_id": "get_items_tmpKmlFile",
+      "parameters": [
+        {
+          "name": "file",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/items/trangoSoftware",
+      "operation_id": "delete_items_trangoSoftware",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/items/trangoSoftware",
+      "operation_id": "get_items_trangoSoftware",
+      "parameters": [
+        {
+          "name": "deviceId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/items/trangoSoftware",
+      "operation_id": "post_items_trangoSoftware",
+      "parameters": []
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/items/trangoSoftware",
+      "operation_id": "put_items_trangoSoftware",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "action",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "deviceId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "isAlternative",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/network/addressRange/addressRange",
+      "operation_id": "delete_network_addressRange_addressRange",
+      "parameters": [
+        {
+          "name": "addressRangeId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/network/addressRange/addressRange",
+      "operation_id": "get_network_addressRange_addressRange",
+      "parameters": [
+        {
+          "name": "addressRangeId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "bmuId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/network/addressRange/addressRange",
+      "operation_id": "post_network_addressRange_addressRange",
+      "parameters": []
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/network/addressRange/addressRange",
+      "operation_id": "put_network_addressRange_addressRange",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/network/inventory",
+      "operation_id": "get_network_inventory",
+      "parameters": [
+        {
+          "name": "networkId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/network/notifier",
+      "operation_id": "delete_network_notifier",
+      "parameters": [
+        {
+          "name": "notifierId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/network/sites",
+      "operation_id": "get_network_sites",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/ping",
+      "operation_id": "get_ping",
+      "parameters": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/powercode/configValue",
+      "operation_id": "delete_powercode_configValue",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "group",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/powercode/configValue",
+      "operation_id": "get_powercode_configValue",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "group",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "default",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/powercode/configValue",
+      "operation_id": "post_powercode_configValue",
+      "parameters": [
+        {
+          "name": "name",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "value",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "group",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/powercode/license",
+      "operation_id": "get_powercode_license",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/report/customerDataDump",
+      "operation_id": "get_report_customerDataDump",
+      "parameters": [
+        {
+          "name": "export",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/report/revenueByTower",
+      "operation_id": "get_report_revenueByTower",
+      "parameters": [
+        {
+          "name": "startDate",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "endDate",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "export",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/schedule/allJobNotesOnCustomer",
+      "operation_id": "get_schedule_allJobNotesOnCustomer",
+      "parameters": [
+        {
+          "name": "customerID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/schedule/checkIn",
+      "operation_id": "post_schedule_checkIn",
+      "parameters": [
+        {
+          "name": "jobId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "webUserId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "latitude",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "longitude",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "accuracy",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/schedule/checkOut",
+      "operation_id": "post_schedule_checkOut",
+      "parameters": [
+        {
+          "name": "jobId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "webUserId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/schedule/completedJob",
+      "operation_id": "post_schedule_completedJob",
+      "parameters": [
+        {
+          "name": "jobId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "setActive",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "setInActive",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "position",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "fail",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "files",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "printedName",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "signature",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/schedule/completedJobFields",
+      "operation_id": "get_schedule_completedJobFields",
+      "parameters": [
+        {
+          "name": "jobId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/schedule/job",
+      "operation_id": "get_schedule_job",
+      "parameters": [
+        {
+          "name": "WebUserID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "ScheduledJobID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "CustomerID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "NetworkSiteID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "pageSize",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/schedule/scheduledJob",
+      "operation_id": "delete_schedule_scheduledJob",
+      "parameters": [
+        {
+          "name": "jobId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/schedule/scheduledJob",
+      "operation_id": "get_schedule_scheduledJob",
+      "parameters": [
+        {
+          "name": "jobId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/schedule/scheduledJob",
+      "operation_id": "post_schedule_scheduledJob",
+      "parameters": [
+        {
+          "name": "jobTemplateId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "networkSiteId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "techGroupId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "override",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "notes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "webuserId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "startTime",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "endTime",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "failNotes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "successNotes",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "driveTime",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "driveDistance",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "driveDistanceAfter",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "checkInTime",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "checkInLocationLat",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "checkInLocationLong",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "checkInLocationAccuracy",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "completionTime",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "completionLocationLat",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "completionLocationLong",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "completionLocationAccuracy",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "completed",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "completedByWebUserId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "success",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "reviewed",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "rescheduledAs",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "googleDeleteURL",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "googleCalJobWebUserId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "scheduleTimeBucketId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "ticketId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/schedule/scheduledJobs",
+      "operation_id": "get_schedule_scheduledJobs",
+      "parameters": [
+        {
+          "name": "startDay",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "endDay",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_page",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_pageSize",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/schedule/scheduledJobsOnCustomer",
+      "operation_id": "get_schedule_scheduledJobsOnCustomer",
+      "parameters": [
+        {
+          "name": "customerId",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/servers/canopyRadiusServer",
+      "operation_id": "delete_servers_canopyRadiusServer",
+      "parameters": [
+        {
+          "name": "canopyRadiusID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/servers/canopyRadiusServer",
+      "operation_id": "get_servers_canopyRadiusServer",
+      "parameters": [
+        {
+          "name": "canopyRadiusID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/servers/domainsServerAssociated",
+      "operation_id": "delete_servers_domainsServerAssociated",
+      "parameters": [
+        {
+          "name": "domainID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/servers/domainsServerAssociated",
+      "operation_id": "get_servers_domainsServerAssociated",
+      "parameters": [
+        {
+          "name": "emailServerId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "domainID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/servers/emailServer",
+      "operation_id": "delete_servers_emailServer",
+      "parameters": [
+        {
+          "name": "emailServerID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/servers/emailServer",
+      "operation_id": "get_servers_emailServer",
+      "parameters": [
+        {
+          "name": "emailServerID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/servers/radiusAttribute",
+      "operation_id": "delete_servers_radiusAttribute",
+      "parameters": [
+        {
+          "name": "radiusAttributeID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/servers/radiusAttribute",
+      "operation_id": "get_servers_radiusAttribute",
+      "parameters": [
+        {
+          "name": "radiusAttributeID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/servers/radiusEventLog",
+      "operation_id": "get_servers_radiusEventLog",
+      "parameters": [
+        {
+          "name": "radiusServerID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/servers/radiusServer",
+      "operation_id": "delete_servers_radiusServer",
+      "parameters": [
+        {
+          "name": "radiusServerID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/servers/radiusServer",
+      "operation_id": "get_servers_radiusServer",
+      "parameters": [
+        {
+          "name": "radiusServerID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/servers/radiusServerStatus",
+      "operation_id": "get_servers_radiusServerStatus",
+      "parameters": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/servers/radiusUserGroup",
+      "operation_id": "delete_servers_radiusUserGroup",
+      "parameters": [
+        {
+          "name": "radiusUserGroupID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/servers/radiusUserGroup",
+      "operation_id": "get_servers_radiusUserGroup",
+      "parameters": [
+        {
+          "name": "radiusUserGroupID",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "radiusServerID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/servers/syncCanopyRadiusServer",
+      "operation_id": "post_servers_syncCanopyRadiusServer",
+      "parameters": [
+        {
+          "name": "canopyRadiusID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/servers/syncRadiusServer",
+      "operation_id": "post_servers_syncRadiusServer",
+      "parameters": [
+        {
+          "name": "radiusServerID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/uapi/services/service",
+      "operation_id": "delete_services_service",
+      "parameters": [
+        {
+          "name": "serviceId",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "customersRemoveService",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "replacementServiceID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/services/service",
+      "operation_id": "get_services_service",
+      "parameters": [
+        {
+          "name": "serviceId",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_page",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_pageSize",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/services/service",
+      "operation_id": "post_services_service",
+      "parameters": []
+    },
+    {
+      "method": "PUT",
+      "path": "/uapi/services/service",
+      "operation_id": "put_services_service",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/signContract",
+      "operation_id": "post_signContract",
+      "parameters": [
+        {
+          "name": "ContractTemplateID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "PrintedName",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "SignatureImage",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "UserAgentString",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/sp",
+      "operation_id": "get_sp",
+      "parameters": [
+        {
+          "name": "metadata",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "idp",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "acs",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "sls",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/appointments/appointments",
+      "operation_id": "get_subscriber_appointments_appointments",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/subscriber/appointments/cancelAppointment",
+      "operation_id": "post_subscriber_appointments_cancelAppointment",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/subscriber/appointments/rescheduleAppointment",
+      "operation_id": "post_subscriber_appointments_rescheduleAppointment",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/branding/branding",
+      "operation_id": "get_subscriber_branding_branding",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/contracts/pendingContracts",
+      "operation_id": "get_subscriber_contracts_pendingContracts",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/subscriber/contracts/signContract",
+      "operation_id": "post_subscriber_contracts_signContract",
+      "parameters": [
+        {
+          "name": "contractTemplateID",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "printedName",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "signatureImage",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "userAgentString",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/invoices/invoicePDF",
+      "operation_id": "get_subscriber_invoices_invoicePDF",
+      "parameters": [
+        {
+          "name": "id",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "invoiceID",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/invoices/invoices",
+      "operation_id": "get_subscriber_invoices_invoices",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/subscriber/payments/addNewCreditCard",
+      "operation_id": "post_subscriber_payments_addNewCreditCard",
+      "parameters": [
+        {
+          "name": "cardName",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "cardNumber",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "expMonth",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "expYear",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "cardType",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "automatic",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "cvc",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "address",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "city",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "state",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "zip",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "country",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/subscriber/payments/makePayment",
+      "operation_id": "post_subscriber_payments_makePayment",
+      "parameters": [
+        {
+          "name": "paymentAccount",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "paymentAccountType",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "amountType",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "specifiedAmount",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/payments/paymentMethods",
+      "operation_id": "get_subscriber_payments_paymentMethods",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/services/services",
+      "operation_id": "get_subscriber_services_services",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/seven/usageSummary",
+      "operation_id": "get_subscriber_seven_usageSummary",
+      "parameters": [
+        {
+          "name": "usageRange",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "granularity",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "units",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "rounding",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/subscriber/tickets/createTicket",
+      "operation_id": "post_subscriber_tickets_createTicket",
+      "parameters": [
+        {
+          "name": "ticketSummary",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "ticketDescription",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/tickets/tickets",
+      "operation_id": "get_subscriber_tickets_tickets",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/transactions/transactions",
+      "operation_id": "get_subscriber_transactions_transactions",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/subscriber/user/forgot",
+      "operation_id": "post_subscriber_user_forgot",
+      "parameters": [
+        {
+          "name": "_username",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/subscriber/user/user",
+      "operation_id": "get_subscriber_user_user",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/system/diskUsage",
+      "operation_id": "get_system_diskUsage",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/system/serviceAreas",
+      "operation_id": "get_system_serviceAreas",
+      "parameters": [
+        {
+          "name": "type",
+          "in": "query",
+          "required": true
+        },
+        {
+          "name": "country",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "default",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/system/systemHealth",
+      "operation_id": "get_system_systemHealth",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/tickets/ticket",
+      "operation_id": "get_tickets_ticket",
+      "parameters": [
+        {
+          "name": "ticketID",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/tickets/ticketStats",
+      "operation_id": "get_tickets_ticketStats",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/tickets/ticketStatsByGroup",
+      "operation_id": "get_tickets_ticketStatsByGroup",
+      "parameters": []
+    },
+    {
+      "method": "PATCH",
+      "path": "/uapi/tickets/ticketStatus",
+      "operation_id": "patch_tickets_ticketStatus",
+      "parameters": []
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/tickets/tickets",
+      "operation_id": "get_tickets_tickets",
+      "parameters": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "responsibleUser",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "updatedSince",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "createdSince",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_orderBy",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_page",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_pageSize",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/tickets/ticketsByDate",
+      "operation_id": "get_tickets_ticketsByDate",
+      "parameters": [
+        {
+          "name": "startDay",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "endDay",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_orderBy",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_page",
+          "in": "query",
+          "required": false
+        },
+        {
+          "name": "_pageSize",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/tickets/ticketsByUser",
+      "operation_id": "get_tickets_ticketsByUser",
+      "parameters": []
+    },
+    {
+      "method": "POST",
+      "path": "/uapi/user/locationSharing",
+      "operation_id": "post_user_locationSharing",
+      "parameters": [
+        {
+          "name": "agreed",
+          "in": "query",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/user/user",
+      "operation_id": "get_user_user",
+      "parameters": [
+        {
+          "name": "webUserId",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/user/users",
+      "operation_id": "get_user_users",
+      "parameters": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": false
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/widget/throughput",
+      "operation_id": "get_widget_throughput",
+      "parameters": []
+    }
+  ],
+  "inventory_counts": {
+    "POST": 71,
+    "GET": 113,
+    "DELETE": 42,
+    "PUT": 31,
+    "PATCH": 13
+  },
+  "schema_count": 0
+}

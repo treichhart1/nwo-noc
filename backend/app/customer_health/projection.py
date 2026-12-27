@@ -33,7 +33,8 @@ def performance_alert(at):
 
 def statement(at,site_id=None,device_id=None):
     cutoff=at-timedelta(seconds=settings.customer_support_source_max_age_seconds)
-    current=and_(S.mapping_state=='verified',S.last_synced_at>=cutoff,S.last_synced_at<=at,A.last_synced_at>=cutoff,A.last_synced_at<=at)
+    from app.customers.powercode_health import association_current
+    current=and_(S.mapping_state=='verified',S.last_synced_at>=cutoff,S.last_synced_at<=at,A.last_synced_at>=cutoff,A.last_synced_at<=at,association_current(S,A,at))
     associated=and_(Device.id.is_not(None),Device.wisp_site_id==S.site_id)
     durable_polls=select(MonitoringJob.device_id.label('device_id'),func.max(MonitoringJob.last_valid_sample_at).label('observed_at')).where(MonitoringJob.enabled.is_(True),MonitoringJob.last_error.is_(None),MonitoringJob.last_success_at>=at-timedelta(seconds=300),MonitoringJob.last_success_at<=at,MonitoringJob.last_valid_sample_at>=at-timedelta(seconds=300),MonitoringJob.last_valid_sample_at<=at).group_by(MonitoringJob.device_id)
     # UISP bulk observations do not create native per-device scheduler jobs.
@@ -55,7 +56,7 @@ def statement(at,site_id=None,device_id=None):
     active=alert_base.correlate(Device).exists()
     recurring=alert_base.where(MonitoringAlert.episode>1,MonitoringAlert.rule.in_(['wireless_outage','ethernet_failure','carrier_failure'])).correlate(Device).exists()
     incident=select(OutageEpisode.incident_id).join(IncidentCustomer,IncidentCustomer.incident_id==OutageEpisode.incident_id).where(confirmed_impact(S.id,at),OutageEpisode.status=='active',OutageEpisode.confirmed_at<=at).order_by(OutageEpisode.confirmed_at.desc()).limit(1).correlate(S).scalar_subquery()
-    state=case((S.status!='active',literal('not_active')),(~current,literal('unknown')),
+    state=case((S.status=='unknown',literal('unknown')),(S.status!='active',literal('not_active')),(~current,literal('unknown')),
         (incident.is_not(None),literal('shared_outage')),
         (and_(device_current,Device.monitor_status.in_(['down','offline'])),literal('equipment_offline')),
         (and_(associated,recurring),literal('intermittent')),

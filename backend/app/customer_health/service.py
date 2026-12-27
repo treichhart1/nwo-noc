@@ -102,7 +102,8 @@ def findings(metrics,fresh):
 def evidence_batch(db,service_ids,*,at=None):
     at=at or now()
     cutoff=at-timedelta(seconds=settings.customer_support_source_max_age_seconds)
-    association_current=and_(CustomerService.mapping_state=='verified',CustomerService.source_deleted_at.is_(None),CustomerAccount.source_deleted_at.is_(None),CustomerService.last_synced_at>=cutoff,CustomerService.last_synced_at<=at,CustomerAccount.last_synced_at>=cutoff,CustomerAccount.last_synced_at<=at)
+    from app.customers.powercode_health import association_current as native_association_current
+    association_current=and_(CustomerService.mapping_state=='verified',CustomerService.source_deleted_at.is_(None),CustomerAccount.source_deleted_at.is_(None),CustomerService.last_synced_at>=cutoff,CustomerService.last_synced_at<=at,CustomerAccount.last_synced_at>=cutoff,CustomerAccount.last_synced_at<=at,native_association_current(CustomerService,CustomerAccount,at))
     latest=select(HealthSample.id).where(HealthSample.server_id==HealthBinding.server_id,HealthSample.circuit_id==HealthBinding.circuit_id).order_by(HealthSample.observed_at.desc()).limit(1).correlate(HealthBinding).scalar_subquery()
     rows=db.execute(select(HealthBinding,HealthServer,HealthSample,association_current.label('association_current')).join(HealthServer,HealthBinding.server_id==HealthServer.id).join(CustomerService,CustomerService.id==HealthBinding.service_id).join(CustomerAccount,CustomerAccount.id==CustomerService.customer_id).outerjoin(HealthSample,HealthSample.id==latest).where(HealthBinding.service_id.in_(service_ids)).order_by(HealthBinding.id).limit(1000)).all()
     output={}
@@ -119,7 +120,13 @@ def evidence(db,service_id,*,at=None):
 
 
 def safe_support(db,service_id,*,at=None):
-    return safe_projection(evidence(db,service_id,at=at))
+    rows=evidence(db,service_id,at=at)
+    result=safe_projection(rows)
+    from app.customers.powercode_health import profile as powercode_profile
+    source=powercode_profile(db,service_id,rows,at=at)
+    if source['status']=='current' and any(f.get('evidence_kind')=='native_read' for f in source['findings']):
+        result['performance_review_recommended']=True
+    return result
 
 
 def safe_projection(rows):

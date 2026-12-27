@@ -131,6 +131,7 @@ def work_access(db, u, mapping):
 
 
 def matches(db, a):
+    from app.customers.private_fields import email_match
     data = pii(a)
     if data.get("redacted"):
         return {"customers": [], "services": [], "applications": []}
@@ -139,7 +140,7 @@ def matches(db, a):
         .where(
             CustomerAccount.source_deleted_at.is_(None),
             or_(
-                func.lower(CustomerAccount.email) == data["email"].lower(),
+                email_match(CustomerAccount.email,CustomerAccount.email_identity,data["email"]),
                 CustomerAccount.phone == data["phone"],
             ),
         )

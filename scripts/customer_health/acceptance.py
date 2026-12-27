@@ -39,8 +39,11 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--isolated-synthetic',action='store_true',required=True)
     parser.add_argument('--node-contract',action='store_true')
+    parser.add_argument('--powercode-contract',action='store_true')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
+    if args.node_contract and args.powercode_contract:
+        parser.error('Choose one independently seeded native contract per execution')
     base=make_url(os.environ['SUPPORT_INTEGRATION_DB_URL'])
     if base.host not in {'localhost','127.0.0.1'}:
         raise ValueError('Explicit loopback disposable PostgreSQL controller required')
@@ -51,6 +54,8 @@ def main():
     control=create_engine(base,isolation_level='AUTOCOMMIT',hide_parameters=True)
     env={**os.environ,'DATABASE_URL':target.render_as_string(hide_password=False),'SECRET_KEY':secrets.token_urlsafe(40),'ADMIN_PASSWORD':secrets.token_urlsafe(32),'APP_ENV':'staging','OFFLINE_MODE':'true','LIBREQOS_ENABLED':'false','NOTIFICATIONS_VAULT_KEY_FILE':str(key),'SIGNUP_PII_KEY_FILE':str(key),'CUSTOMER_SUPPORT_ENABLED':'true'}
     if args.node_contract:env['LIBREQOS_ALLOWED_ORIGINS']='https://shaper.example.invalid,https://synthetic-node.example.invalid'
+    if args.powercode_contract:
+        env.update(CUSTOMER_PII_ENCRYPTION_ENABLED='true',POWERCODE_NATIVE_ENABLED='false',SYNTHETIC_MONITORING_ENABLED='true',SMS_CALLBACK_KEY_FILE=str(key))
     processes=[];servers=[];logs=[];private=None;success=False
     try:
         with control.connect() as db:
@@ -118,6 +123,32 @@ def main():
                         for age in [0,1,7,31,90]:
                             db.add(HealthSample(server_id=node.id,circuit_id=cid,observed_at=at-timedelta(days=age),inventory_digest=result['identities'][cid],metrics=metrics,evidence_kind='fixture'))
                     for age in [0,1,7,31,90]:db.add(HealthServerSample(server_id=node.id,observed_at=at-timedelta(days=age),metrics=result['global_queues'],evidence_kind='fixture'))
+            if args.powercode_contract:
+                from app.customers.powercode_models import PowercodeConnection,PowercodeObservation
+                from app.customers import powercode_native
+                from app.customers.powercode_native_api import review,Review
+                from app.notifications.models import NotificationCredential
+                from tests.powercode_native_fixtures import inventory as source_inventory
+                from sqlalchemy import select
+                # Existing baseline customers are a distinct synthetic source.
+                for index,customer in enumerate(db.scalars(select(CustomerAccount).order_by(CustomerAccount.id))):
+                    customer.email='baseline-health-'+str(index)+'@example.invalid'
+                connection=PowercodeConnection(id=1,endpoint='https://powercode.synthetic.invalid:444',allowed_origin='https://powercode.synthetic.invalid:444',
+                    auth_method='powercode_v2_key_only',source_key=str(uuid4()),emergency_disabled=True,updated_by=admin.id,
+                    native_options={'address':'10.254.0.2','server_timezone':'UTC','configured_unit':'kbps','maxin_direction':'download',
+                        'advertised_unit':'unreviewed','reviewed_billing_status':{'Active':'active'}})
+                db.add(connection);db.flush()
+                source=source_inventory()
+                powercode_native.apply_candidate(db,connection,source,source['tickets'],evidence_kind='fixture')
+                db.flush()
+                first=db.get(PowercodeObservation,(connection.source_key,'assignment','1'))
+                radio=db.scalar(select(Device).where(Device.external_id=='health-radio-0'))
+                review(db,admin,Review(kind='assignment',external_id='1',digest=first.digest,device_id=radio.id,site_id=radio.wisp_site_id))
+                db.add(HealthBinding(server_id=shaper.id,circuit_id='powercode-synthetic-circuit',service_id=first.service_id,approved_by=admin.id,inventory_digest='c'*64))
+                db.add(HealthSample(server_id=shaper.id,circuit_id='powercode-synthetic-circuit',inventory_digest='c'*64,
+                    metrics={'configured_mbps':{'down':100,'up':20},'throughput_mbps':{'down':0,'up':0},'rtt_p50_ms':{'down':15,'up':None}},evidence_kind='fixture'))
+                db.add(NotificationCredential(provider='powercode',ciphertext=seal(str(key),'synthetic-powercode-key-not-for-publication')))
+                (output/'powercode-fixture.json').write_text(json.dumps({'service_id':first.service_id,'device_id':radio.id,'site_id':radio.wisp_site_id,'synthetic_only':True}))
             db.commit()
         log=(runtime/'application.log').open('w');logs.append(log)
         processes.append(subprocess.Popen([sys.executable,'-m','uvicorn','app.main:app','--host','127.0.0.1','--port','19183'],cwd=ROOT/'backend',env=env,stdout=log,stderr=subprocess.STDOUT))
@@ -162,8 +193,9 @@ def main():
             time.sleep(.2)
         else:
             raise RuntimeError('Actual synthetic ASGI startup failed')
-        subprocess.run(['node',str(ROOT/('frontend/tests/libreqos-acceptance.mjs' if args.node_contract else 'frontend/tests/health01-acceptance.mjs'))],cwd=ROOT/'frontend',env={**env,'HEALTH_PREVIEW_OUTPUT':str(output)},check=True)
-        (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':64,'sites':4,'history_samples':1890 if args.node_contract else 1280,'native_contract_fixture':args.node_contract,'additional_server_history_samples':10 if args.node_contract else 0,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'source_worktree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())},indent=2))
+        browser_script='frontend/tests/powercode-acceptance.mjs' if args.powercode_contract else ('frontend/tests/libreqos-acceptance.mjs' if args.node_contract else 'frontend/tests/health01-acceptance.mjs')
+        subprocess.run(['node',str(ROOT/browser_script)],cwd=ROOT/'frontend',env={**env,'HEALTH_PREVIEW_OUTPUT':str(output)},check=True)
+        (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':493 if args.powercode_contract else 64,'sites':4,'powercode_contract_fixture':args.powercode_contract,'history_samples':1281 if args.powercode_contract else (1890 if args.node_contract else 1280),'native_contract_fixture':args.node_contract,'additional_server_history_samples':10 if args.node_contract else 0,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'source_worktree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())},indent=2))
         success=True
     finally:
         for server in servers:
@@ -180,6 +212,8 @@ def main():
             private.dispose()
         with control.connect() as db:
             db.execute(text('DROP DATABASE IF EXISTS "'+name+'" WITH (FORCE)'))
+        if args.powercode_contract and (runtime/'application.log').exists():
+            shutil.copyfile(runtime/'application.log',output/'application.log')
         control.dispose();finish_private(runtime,success)
 
 

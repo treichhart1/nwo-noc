@@ -88,6 +88,9 @@ def transaction(db, fn):
     except ProviderFailure as error:
         db.rollback()
         raise HTTPException(409, error.code) from None
+    except ValueError:
+        db.rollback()
+        raise HTTPException(409,'Private customer operation rejected; verify encryption configuration and reviewed record state') from None
     except SQLAlchemyError:
         db.rollback()
         raise HTTPException(
@@ -96,7 +99,7 @@ def transaction(db, fn):
         ) from None
 
 
-def base_query(q="", site_id=None, device_id=None, incident_id=None):
+def base_query(q="", site_id=None, device_id=None, incident_id=None, name_ids=None):
     statement = select(CustomerService, CustomerAccount).join(CustomerAccount)
     if q:
         # Literal substring matching, not caller-supplied SQL wildcard syntax.
@@ -108,7 +111,7 @@ def base_query(q="", site_id=None, device_id=None, incident_id=None):
         ).outerjoin(Device, CustomerService.device_id == Device.id)
         statement = statement.where(
             or_(
-                CustomerAccount.name.ilike(needle, escape="\\"),
+                CustomerAccount.id.in_(name_ids) if name_ids is not None else CustomerAccount.name.ilike(needle, escape="\\"),
                 CustomerAccount.external_id.ilike(needle, escape="\\"),
                 CustomerService.external_id.ilike(needle, escape="\\"),
                 Site.name.ilike(needle, escape="\\"),
@@ -146,6 +149,8 @@ def view(s, a):
         "fiber_link_id": s.fiber_link_id,
         "mapping_state": s.mapping_state,
         "source_refs": s.source_refs,
+        "speed_basis": (s.source_refs or {}).get('powercode',{}).get('speed_basis','source_provided')
+            if isinstance((s.source_refs or {}).get('powercode',{}),dict) else 'source_provided',
         "phone": masked_phone(a.phone),
         "email": masked_email(a.email),
         "valid_sms_phone": bool(e164(a.phone)),
@@ -186,7 +191,9 @@ def dashboard(
     )
 
     def load():
-        statement = base_query(q, site_id, device_id, incident_id)
+        from app.customers.private_fields import name_matches,valid_phone_expression
+        names=name_matches(db,q) if q else None
+        statement = base_query(q, site_id, device_id, incident_id,names)
         total = db.scalar(select(func.count()).select_from(statement.subquery()))
         rows = db.execute(
             statement.order_by(CustomerService.id).offset(offset).limit(limit)
@@ -236,7 +243,7 @@ def dashboard(
             select(func.count(CustomerAccount.id)).where(
                 CustomerAccount.id.in_(active_ids),
                 CustomerAccount.source_deleted_at.is_(None),
-                CustomerAccount.phone.op("~")(r"^[+][1-9][0-9]{7,14}$"),
+                valid_phone_expression(CustomerAccount.phone),
                 CustomerAccount.sms_consent == "granted",
                 CustomerAccount.consent_record.is_not(None),
                 CustomerAccount.sms_opt_out.is_(False),
@@ -246,7 +253,10 @@ def dashboard(
                 ),
             )
         )
-        state = db.get(CustomerSyncState, "powercode")
+        from app.customers.powercode_models import PowercodeConnection
+        connection = db.get(PowercodeConnection, 1)
+        native = bool(connection and connection.source_key and connection.auth_method=='powercode_v2_key_only')
+        state = db.get(CustomerSyncState, "powercode-native" if native else "powercode")
         audit(
             db,
             user,
@@ -285,7 +295,7 @@ def dashboard(
             "items": [view(s, a) for s, a in rows],
             "integration": {
                 "provider": "powercode",
-                "live_enabled": False,
+                "live_enabled": bool(native and settings.powercode_native_enabled and not settings.offline_mode and not connection.emergency_disabled),
                 "read_only": True,
                 "fixture_import_allowed": settings.powercode_fixture_enabled
                 and settings.offline_mode

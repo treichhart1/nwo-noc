@@ -73,7 +73,7 @@ def configure(root, temp, scope):
     from app.core.config import Settings
     fields = Settings.model_fields
     for field in fields:
-        if field.endswith("_enabled") or field.endswith("_approved"):
+        if (field.endswith("_enabled") or field.endswith("_approved")) and field != 'customer_pii_encryption_enabled':
             os.environ[field.upper()] = "false"
     os.environ.update(OFFLINE_MODE="false", INTEGRATIONS_ADMIN_APPROVED="true",
                       RF_SCHEDULER_ENABLED="true", RF_SCHEDULER_CONCURRENCY="8",

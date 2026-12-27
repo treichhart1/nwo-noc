@@ -807,14 +807,14 @@
       "id": "M020",
       "module": "Powercode integration",
       "feature": "Powercode integration",
-      "implementation_status": "IMPLEMENTED",
-      "production_status": "BLOCKED",
-      "missing_functionality": "Native endpoints/auth/write semantics unverified; native connectivity BLOCKED",
+      "implementation_status": "NATIVE_READ_IMPLEMENTED_ACCEPTANCE_IN_PROGRESS",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Native V26.12.18 key-only read integration, minimized encrypted evidence, canonical customer/services, structured private GUI and bounded optional worker implemented. Final-source CI/recovery and separately authorized live connectivity remain required; no billing/provisioning writes.",
       "external_dependencies": [
-        "Version-specific vendor/licensing/operator evidence where applicable"
+        "Authorized live read-only acceptance, verified installed response shapes/units, licensing and independent key custody; no production access needed for offline development"
       ],
       "required_corrections": [
-        "Resolve specific gaps below without removing existing implementation"
+        "Complete exact-source regression, recovery and required CI acceptance; retain unresolved production gates"
       ],
       "acceptance_criteria": [
         "Actual authorized workflow, permission/error/negative cases, no fabricated data, recovery on exact source"
@@ -830,6 +830,14 @@
         },
         {
           "path": "backend/tests/test_powercode_integration.py",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-142/powercode/CONTRACT.json",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-142/powercode/OPERATOR-GUIDE.md",
           "exists": true
         }
       ],
@@ -1693,14 +1701,14 @@
       "id": "D008",
       "module": "Powercode",
       "feature": "Native accounts services mappings packages statuses history revenue",
-      "implementation_status": "FOUNDATION_ONLY",
-      "production_status": "VENDOR_BLOCKED",
-      "missing_functionality": "No native connector; local snapshot fallback is not native implementation",
+      "implementation_status": "NATIVE_READ_IMPLEMENTED_ACCEPTANCE_IN_PROGRESS",
+      "production_status": "LIVE_ACCEPTANCE_REQUIRED",
+      "missing_functionality": "Complete supplied export reviewed: SHA256 032243f42be441c9dcc97517694c743c4cd2c30776175550b4ee9c9e6d5d3d68. Six reads allowlisted. Remaining gaps: untyped contact/relationship schemas, reviewed advertised units/statuses, unsupported revenue/write contracts, response-size acceptance and supported host activation scope.",
       "external_dependencies": [
-        "Owner installed edition/build/API generation and matched official schema/auth/pagination/status/ID/read scopes"
+        "Authorized live read-only acceptance, verified installed response shapes/units, licensing and independent key custody; no production access needed for offline development"
       ],
       "required_corrections": [
-        "No native connector; local snapshot fallback is not native implementation"
+        "Complete exact-source regression, recovery and required CI acceptance; retain unresolved production gates"
       ],
       "acceptance_criteria": [
         "Synthetic version-specific HTTP contracts then separately authorized read-only acceptance; no PII development"
@@ -1712,6 +1720,38 @@
         },
         {
           "path": "backend/app/customers/powercode_service.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/customers/powercode_read.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/customers/powercode_projection.py",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_powercode_read.py",
+          "exists": true
+        },
+        {
+          "path": "backend/tests/test_powercode_projection.py",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-142/powercode/AUDIT-CHECKPOINT.md",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-142/powercode/LIBRENMS-READINESS.json",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-142/powercode/CONTRACT.json",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-142/powercode/OPERATOR-GUIDE.md",
           "exists": true
         }
       ],
@@ -2312,14 +2352,14 @@
       "id": "D028",
       "module": "Customer privacy",
       "feature": "Canonical contact at-rest encryption scope",
-      "implementation_status": "AT_REST_ENCRYPTION_NOT_VERIFIED",
+      "implementation_status": "FIELD_ENCRYPTION_IMPLEMENTED_ACCEPTANCE_IN_PROGRESS",
       "production_status": "SECURITY_REVIEW_REQUIRED",
-      "missing_functionality": "CustomerAccount name/phone/email and CustomerService address use ordinary SQL text. Applicant/support encryption and encrypted backups do not prove field-level or full-volume encryption for these canonical records.",
+      "missing_functionality": "Additive migration0048, authenticated deterministic private fields, keyed contact indexes, offline bounded conversion and encrypted source observations implemented. SMS STOP supports encrypted identities. Final recovery, key custody, retention and deployment threat-model review remain required.",
       "external_dependencies": [
-        "Reviewed at-rest threat model and key custody; verified storage encryption or compatible reviewed field-encryption migration before real contact imports"
+        "Authorized live read-only acceptance, verified installed response shapes/units, licensing and independent key custody; no production access needed for offline development"
       ],
       "required_corrections": [
-        "Do not claim blanket customer field encryption or weaken existing privacy controls"
+        "Complete exact-source regression, recovery and required CI acceptance; retain unresolved production gates"
       ],
       "acceptance_criteria": [
         "Source inspection and actual authorized workflows; preserve data, query behavior, recovery and independent key custody"
@@ -2327,6 +2367,14 @@
       "source_references": [
         {
           "path": "backend/app/customers/models.py",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-142/powercode/CONTRACT.json",
+          "exists": true
+        },
+        {
+          "path": "docs/release/NOC-142/powercode/OPERATOR-GUIDE.md",
           "exists": true
         }
       ],

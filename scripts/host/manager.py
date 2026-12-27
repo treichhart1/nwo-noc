@@ -55,7 +55,7 @@ sys.path.insert(0,str(SOURCE/'scripts/release'))
 from runtime_versions import parse_version, supported_compose
 DOCKER = ["docker", "--host=unix:///var/run/docker.sock"]
 SERVICES = ["frontend", "planning-worker", "worker", "backend"]
-OPTIONAL_WORKERS = ("fiber-sync-worker", "libreqos-worker")
+OPTIONAL_WORKERS = ("fiber-sync-worker", "libreqos-worker", "powercode-worker")
 
 
 def retain_command_stderr(directory, raw):
@@ -669,7 +669,7 @@ class Host:
                 "options": {"max-size": "10m", "max-file": "3"},
             }
             svc["pids_limit"] = 512
-            if name not in ("migrate", "libreqos-worker"):
+            if name not in ("migrate", "libreqos-worker", "powercode-worker"):
                 svc["restart"] = "on-failure:3"
             if name in (
                 "migrate",
@@ -678,6 +678,7 @@ class Host:
                 "planning-worker",
                 "fiber-sync-worker",
                 "libreqos-worker",
+                "powercode-worker",
             ):
                 svc["image"] = a["images"]["backend"]
                 svc["env_file"] = [str(self.etc / "runtime.env")]
@@ -697,7 +698,7 @@ class Host:
                 ] + [f"{self.etc / 'keys'}:/run/nwo-noc-keys:ro"]
             if name == "planning-worker":
                 svc["volumes"] = [f"{self.lib / 'planning'}:/var/lib/nwo-noc/planning"]
-            if name == "libreqos-worker":
+            if name in ("libreqos-worker", "powercode-worker"):
                 svc["restart"] = "no"
                 svc["cpus"] = 0.25
                 svc["mem_limit"] = "256m"
@@ -706,6 +707,9 @@ class Host:
                     f"{self.lib / 'monitoring'}:/var/lib/nwo-noc/monitoring:ro",
                     f"{self.etc / 'keys/notifications'}:/run/nwo-noc-keys/notifications:ro",
                 ]
+                if name == "powercode-worker":
+                    svc["volumes"].append(f"{self.etc / 'keys/signup'}:/run/nwo-noc-keys/signup:ro")
+                    svc["volumes"].append(f"{self.etc / 'keys/sms-callback'}:/run/nwo-noc-keys/sms-callback:ro")
             if name == "fiber-sync-worker":
                 svc["volumes"] = [
                     f"{self.lib / 'documents'}:/var/lib/nwo-noc/documents",

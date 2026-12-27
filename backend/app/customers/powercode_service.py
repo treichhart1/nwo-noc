@@ -63,23 +63,24 @@ def audit(db, user, action, ident="powercode"):
 
 def config_view(db):
     c = db.get(PowercodeConnection, 1)
+    native = bool(c and c.source_key and c.auth_method == 'powercode_v2_key_only')
     return {
         "endpoint": c.endpoint if c else None,
         "allowed_origin": c.allowed_origin if c else None,
         "auth_method": c.auth_method if c else "unverified",
         "revision": c.revision if c else 0,
         "emergency_disabled": c.emergency_disabled if c else True,
-        "native_enabled": False,
+        "native_enabled": bool(native and settings.powercode_native_enabled and not c.emergency_disabled),
         "credential_configured": db.get(NotificationCredential, "powercode")
         is not None,
-        "connection_status": "blocked_contract_verification",
-        "blocker": NATIVE_BLOCKER,
+        "connection_status": ('configured_read_only' if native else 'blocked_contract_verification'),
+        "blocker": ('External writes/provisioning remain disabled. Live read-only acceptance requires separate authorization.' if native else NATIVE_BLOCKER),
         "tls_verification": True,
         "redirects": False,
         "timeout_seconds": 5,
         "connect_seconds": 3,
         "automatic_write_retries": 0,
-        "last_successful_native_connection": None,
+        "last_successful_native_connection": (c.native_state or {}).get('last_connection_success') if native else None,
     }
 
 
@@ -87,6 +88,8 @@ def configure(db, user, b):
     admin(user)
     lock(db)
     c = db.get(PowercodeConnection, 1)
+    if c and c.source_key:
+        raise ValueError('Use the reviewed installed-profile workspace; legacy preparation cannot replace native source identity')
     if (c.revision if c else 0) != b.expected_revision:
         raise ValueError("Connection changed; refresh")
     if c is None:
@@ -104,7 +107,9 @@ def configure(db, user, b):
 
 def credential(db, user, b):
     admin(user)
-    lock(db)
+    connection = db.get(PowercodeConnection, 1)
+    if not connection or not connection.source_key:
+        lock(db)
     try:
         value = seal(settings.notifications_vault_key_file, b.value.get_secret_value())
     except (ValueError, OSError):
@@ -114,8 +119,12 @@ def credential(db, user, b):
         c.ciphertext = value
     else:
         db.add(NotificationCredential(provider="powercode", ciphertext=value))
+    if connection and connection.source_key:
+        connection.revision += 1  # In-flight native reads fail their next authority check.
+        connection.native_state = {**(connection.native_state or {}), 'next_attempt': None, 'last_error': None,'consecutive_failures':0,'operation_failures':{}}
     audit(db, user, "credential_stored")
-    return {"encrypted": True, "native_enabled": False}
+    return {"encrypted": True, "native_enabled": bool(connection and connection.source_key
+        and not connection.emergency_disabled and settings.powercode_native_enabled)}
 
 
 def package_view(p):

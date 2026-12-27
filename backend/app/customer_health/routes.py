@@ -206,7 +206,9 @@ def profile(service_id:int,db=Depends(get_db)):
     from app.customer_support.diagnostics import collect
     _,private=collect(db,canonical.customer_id,service_id)
     health=private['libreqos'] if 'libreqos' in private else service.evidence(db,service_id)
-    return {'service_id':service_id,'customer_id':canonical.customer_id,'libreqos':health,'network_evidence':private}
+    from app.customers.powercode_health import profile as powercode_profile
+    return {'service_id':service_id,'customer_id':canonical.customer_id,'libreqos':health,'network_evidence':private,
+        'powercode':powercode_profile(db,service_id,health)}
 
 
 @router.post('/services/{service_id}/ticket-preparation')

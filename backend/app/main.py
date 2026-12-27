@@ -38,6 +38,19 @@ app.include_router(customer_health_router)
 from app.customers.powercode_routes import router as powercode_router
 app.include_router(powercode_router)
 
+
+@app.middleware('http')
+async def bounded_powercode_requests(request,call_next):
+    if request.method in {'POST','PUT','PATCH'} and request.url.path.startswith('/api/customers/powercode/'):
+        body=bytearray()
+        async for chunk in request.stream():
+            if len(body)+len(chunk)>16384:
+                return JSONResponse({'detail':'Powercode configuration request exceeds limit'},status_code=413,
+                    headers={'Cache-Control':'no-store'})
+            body.extend(chunk)
+        request._body=bytes(body)
+    return await call_next(request)
+
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse

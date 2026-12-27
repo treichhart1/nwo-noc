@@ -1,0 +1,87 @@
+{
+  "profile": "powercode_26_12_18_v2",
+  "product_version": {
+    "value": "V26.12.18",
+    "authority": "owner reported; no live inspection"
+  },
+  "openapi_version": {
+    "value": "3.0.3",
+    "authority": "owner reported; export not available in current attachments"
+  },
+  "authoritative_file": "powercode-api.json",
+  "file_available": false,
+  "sha256": null,
+  "api_info": null,
+  "license": null,
+  "redistribution": "Unknown; do not redistribute original until reviewed. Only synthetic fixtures and owner-observed operation inventory here.",
+  "source": "Owner's current request, observations dated2026-12-26; NOT a substitute for reading the complete installed OpenAPI export.",
+  "auth": {
+    "credential_version": 2,
+    "header": "Authorization",
+    "encoding": "Basic BASE64(API_KEY alone), no appended colon",
+    "authority": "owner verified against installed server; synthetic client/TLS fixtures only tested here",
+    "generic_basic_with_empty_password": "Forbidden for this profile; it appends a colon",
+    "native_live_verified_by_agent": false
+  },
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/uapi/customer/byStatus",
+      "params": {
+        "status": "Active"
+      },
+      "shape": "Response is a direct list"
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/customers",
+      "params": {
+        "status": "Active"
+      },
+      "shape": "Response.customers"
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/customer/equipment/equipment",
+      "params": {
+        "customerID": "positive stable source ID"
+      },
+      "shape": "Response is a direct list"
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/equipment/equipments",
+      "params": {},
+      "shape": "Response.equipment"
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/network/sites",
+      "params": {},
+      "shape": "Response.sites"
+    },
+    {
+      "method": "GET",
+      "path": "/uapi/tickets/tickets",
+      "params": {
+        "_page": "positive integer <=1000 local request bound",
+        "_pageSize": "positive integer <=100 owner-documented maximum"
+      },
+      "shape": "Response.tickets / totalCount / page / pageSize"
+    }
+  ],
+  "unverified": [
+    "Full operation and response-schema inventory",
+    "Documented ticket ordering and updatedSince format/semantics",
+    "Server-local timestamp/timezone and DST behavior",
+    "Nested contacts/phones/address and equipment relationship schemas",
+    "Complete speed-unit/direction and status/technology enumerations",
+    "Applicable license and redistribution restrictions"
+  ],
+  "native_sync_accepted": false,
+  "native_enabled": false,
+  "production_authorized": false,
+  "record_status": "historical_superseded",
+  "superseded_by": "CONTRACT.json",
+  "note": "Preserves the pre-upload missing-file checkpoint; the original export has since been received and reviewed."
+}

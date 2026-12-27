@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     synthetic_monitoring_enabled: bool = False
     powercode_fixture_enabled: bool = False
     powercode_live_enabled: bool = False
+    powercode_native_enabled: bool = False
+    powercode_allowed_origins: str = ''
+    powercode_allowed_addresses: str = ''
+    customer_pii_encryption_enabled: bool = False
     ipam_discovery_enabled: bool = False
     signup_pii_key_file: str = Field(default='',repr=False,exclude=True)
     signup_public_origin: str = ''
@@ -141,6 +145,10 @@ class Settings(BaseSettings):
             raise ValueError("Live Powercode requires separately validated API/schema mappings; unavailable in NOC-95")
         if self.powercode_fixture_enabled and (not self.offline_mode or self.app_env != "staging"):
             raise ValueError("Powercode fixtures require offline staging")
+        if self.powercode_native_enabled and (self.offline_mode or not self.integrations_admin_approved
+            or not self.customer_pii_encryption_enabled or not self.powercode_allowed_origins.strip()
+            or not self.powercode_allowed_addresses.strip()):
+            raise ValueError("Native read-only Powercode requires explicit online authorization, origin/IP allowlists and canonical encryption")
         return self
 
     secret_key: str = Field(repr=False,exclude=True)

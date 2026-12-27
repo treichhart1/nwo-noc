@@ -557,8 +557,8 @@ def record_provider_opt_out(db, attempt, delivery, code, now):
     account = db.get(CustomerAccount, recipient.customer_id) if recipient and recipient.customer_id is not None else None
     if account and native_contact_hash(account.phone) == attempt.destination_hash:
         db.execute(
-            text("SELECT public.noc_sms_enforce_opt_out(:phone,:at)"),
-            {"phone": account.phone, "at": now},
+            text("SELECT public.noc_sms_enforce_opt_out(:phone,:at,:identity)"),
+            {"phone": account.phone, "at": now, "identity": attempt.destination_hash},
         )
     delivery.state, delivery.last_error, delivery.completed_at = (
         "suppressed",

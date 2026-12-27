@@ -81,6 +81,18 @@ def synchronize(db, provider, *, user_id=None, operator_upsert=False):
                 s.external_id: s
                 for s in db.scalars(select(CustomerService).limit(100001))
             }
+            # Native source ownership is explicit and survives partial imports.
+            # A full CSV fallback must never tombstone native-owned customers.
+            from app.customers.powercode_models import PowercodeObservation
+            native_customers = set(db.scalars(select(PowercodeObservation.customer_id).where(
+                PowercodeObservation.kind=='customer', PowercodeObservation.customer_id.is_not(None))))
+            native_services = set(db.scalars(select(PowercodeObservation.service_id).where(
+                PowercodeObservation.kind=='assignment', PowercodeObservation.service_id.is_not(None))))
+            if any(key in accounts and row.id in native_customers for key,row in existing_accounts.items()) or any(
+                key in services and row.id in native_services for key,row in existing_services.items()):
+                raise ProviderFailure('invalid_reference')
+            existing_accounts = {key:row for key,row in existing_accounts.items() if row.id not in native_customers}
+            existing_services = {key:row for key,row in existing_services.items() if row.id not in native_services}
             previous_statuses = {key: row.status for key,row in existing_services.items()}
             if (
                 len(set(existing_accounts) | set(accounts)) > 50000

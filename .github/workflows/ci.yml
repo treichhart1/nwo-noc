@@ -297,6 +297,26 @@ jobs:
         env:
           SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
         run: python scripts/customer_health/acceptance.py --isolated-synthetic --output /tmp/nwo-noc-customer-health-preview
+      - name: Native Powercode contract, privacy and PostgreSQL acceptance
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python -m pytest -q tests/test_powercode_read.py tests/test_powercode_projection.py tests/test_powercode_snapshot.py tests/test_customer_private_fields.py tests/test_powercode_native.py tests/test_powercode_native_flow.py
+      - name: Actual native Powercode compiled browser acceptance
+        working-directory: .
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python scripts/customer_health/acceptance.py --isolated-synthetic --powercode-contract --output /tmp/nwo-noc-powercode-preview
+      - name: Retain native Powercode GUI and acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-powercode-preview
+          path: |
+            /tmp/nwo-noc-powercode-preview/*.zip
+            /tmp/nwo-noc-powercode-preview/*.json
+            /tmp/nwo-noc-powercode-preview/*SHA256*
+            /tmp/nwo-noc-powercode-preview/*.log
+          if-no-files-found: error
       - name: Retain actual customer health GUI and acceptance
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
