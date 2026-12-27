@@ -37,7 +37,7 @@ The new explicitly selected profile uses the supplied export's18 typed bulk GET 
 All data and API transports are synthetic; PostgreSQL databases are independently created on a loopback disposable controller. No live server, production API key or customer record was used. Separate suite invocations overlap and are not summed as unique tests.
 
 - Full backend collection: **2405 passed,1519 skipped**,3warnings,159.94s. Skips are not passed PostgreSQL,VM or browser gates.
-- Installed-node contract/security tests: **25 passed**,31.89s. Includes oversized responses, unavailable/TLS/timeout sanitization, unauthorized paths/writes/query rejection, authentication failures, exact-host ambiguity, units/null/zero and QoO isolation.
+- Installed-node contract/security tests: **26 passed**,33.33s. Includes oversized responses, unavailable/TLS/timeout sanitization, unauthorized paths/writes/query rejection, authentication failures, exact-host ambiguity, units/null/zero and QoO isolation.
 - Existing/new health and communications PostgreSQL group: **36 passed**,2warnings,245.12s.
 - Final installed-node PostgreSQL tests: **7 passed**,2warnings,82.79s. Covers unbound persistence, missing/empty inventory without deletion, fail/backoff/recovery, transaction rollback, two-source identity, live binding review, long local retention, daily/weekly/monthly null/zero and scalar count aggregation, private-role denial, key rotation/emergency disable and source-history reuse rejection.
 - Synthetic capacity500/1000/2500: **18 HTTP requests each**,3.5013/3.4453/3.5956s respectively. These parser/mock-transport observations are not native shaper or monitoring benchmark results.
@@ -50,6 +50,10 @@ All data and API transports are synthetic; PostgreSQL databases are independentl
 The local evidence manifest preserves compressed successful and failed logs with compressed and uncompressedSHA256 values. An initial new index duplicated an existing server-history index name; the additive migration now uses a unique name. A pruning review limit of10 missed legacy test rows beyond10; bounded review now detects more than100 rather than silently ignoring them. Two release tests assumed46migrations; they now verify the additive47th head and unchanged ancestry. A pure fixture's QoO-only test inadvertently retained nonzero TCP retransmits; the fixture was corrected, not the finding rules. Explicit accessible select names fixed a browser selector failure. A configuration browser fixture omitted its allowed origin and correctly received422; its synthetic host allowlist was corrected. Scalar history exposed PostgreSQL's ambiguous `avg(unknown)` for NULL; an explicit SQL cast fixed it. Failed logs are retained, not described as passes.
 
 The latest-record panel refreshes when administrator configuration changes so a prior current assessment is not retained after disable/reconfiguration. Ordinary tab refreshes are committed-database reads; opening the overview does not fetch hidden circuit/history pages or contact the shaper. Historical network samples omit duplicate current inventory dictionaries while retaining every circuit observation and its identity digest.
+
+## Follow-up contract correction
+
+The supplied QoO schema says score, without a100 maximum. A controlled same-fixture comparison against5878c0b reproduced an unnecessary `invalid_response` for101.5 while100 was accepted. The correction preserves both finite nonnegative scores, leaves the input immutable, and keeps QoO excluded from findings and automated messaging. The new regression passed with all26installed-contract tests. This does not establish what the score means or validate the observed0/100 pattern. Superseded5878c0b workflows1166/1167 remain retained and are not final-source acceptance.
 
 ## Migration, installation and remaining acceptance
 

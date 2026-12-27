@@ -54,7 +54,9 @@ def circuit_metrics(rows,cap):
     metrics=normalize(rows,identities,cap)
     for row in rows:
         key=row['circuit_id'];m=metrics[key]
-        m['qoo']={leg:percent(m['qoo'][leg]) for leg in ('down','up')}
+        # QoO is a vendor score, not a documented percentage. Preserve finite
+        # nonnegative observations above100 without interpreting or alerting.
+        m['qoo']={leg:number(m['qoo'][leg]) for leg in ('down','up')}
         m['qoo_validity']='unverified_provider_score_not_alert_input'
         # The schema calls this both an age and a boot-relative timestamp. Do not
         # manufacture an inactivity duration without a verified clock contract.
@@ -110,8 +112,8 @@ def tree(value):
 def qoo(value):
     value=obj(value);blocks=obj(value.get('blocks'));series={}
     for leg,key in [('down','download_total'),('up','upload_total')]:
-        series[leg]=[percent(x) for x in array(blocks.get(key),15)]
-    latest={leg:percent(obj(value.get('latest')).get(leg)) for leg in ('down','up')}
+        series[leg]=[number(x) for x in array(blocks.get(key),15)]
+    latest={leg:number(obj(value.get('latest')).get(leg)) for leg in ('down','up')}
     return {'latest':latest,'blocks':series,'validity':'unverified_not_alert_input',
         'asymmetric_constant_pattern':series['down']==[0]*15 and series['up']==[100]*15}
 

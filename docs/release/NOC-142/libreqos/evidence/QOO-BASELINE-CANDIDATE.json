@@ -1,0 +1,33 @@
+{
+  "scope": "Same supplied contract and isolated transport; QoO has no documented100 maximum; no live data",
+  "baseline_source_sha256": "fbdc9ced5be33f76d7d25b36fbaf6499e42107b4f23e7e4aaee1a34b3a5b04b6",
+  "results": [
+    {
+      "source": "baseline5878c0b",
+      "input_score": 100,
+      "status": "preserved",
+      "circuit_qoo": 100,
+      "global_qoo": 100
+    },
+    {
+      "source": "candidate",
+      "input_score": 100,
+      "status": "preserved",
+      "circuit_qoo": 100,
+      "global_qoo": 100
+    },
+    {
+      "source": "baseline5878c0b",
+      "input_score": 101.5,
+      "status": "rejected",
+      "code": "invalid_response"
+    },
+    {
+      "source": "candidate",
+      "input_score": 101.5,
+      "status": "preserved",
+      "circuit_qoo": 101.5,
+      "global_qoo": 101.5
+    }
+  ]
+}

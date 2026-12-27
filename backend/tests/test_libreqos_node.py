@@ -136,3 +136,13 @@ def test_installed_profile_requires_exact_https_origin_and_no_query():
         node_api.snapshot('http://shaper.example.invalid',['http://shaper.example.invalid'],'synthetic-token',1000,transport=transport())
     with ReadClient(ReadPolicy('https://shaper.example.invalid',('https://shaper.example.invalid',),LIBREQOS_NODE_PATHS,True,True),transport=transport()) as c:
         with pytest.raises(IntegrationFailure,match='operation_denied'):c.request('/all_circuits_combined?token=private')
+
+
+def test_qoo_is_an_unverified_score_not_a_percentage_limit():
+    data=fixture();data['/all_circuits_combined'][0]['qoo']['down']=101.5
+    data['/qoo']['latest']['down']=101.5;data['/qoo']['blocks']['download_total']=[101.5]*15
+    original=deepcopy(data);result=fetch(data)
+    assert data==original and result['metrics']['synthetic-0']['qoo']['down']==101.5
+    assert result['global_queues']['network']['qoo']['latest']['down']==101.5
+    assert result['global_queues']['network']['qoo']['blocks']['down']==[101.5]*15
+    assert all('qoo' not in finding['pattern'] for finding in findings(result['metrics']['synthetic-0'],True))

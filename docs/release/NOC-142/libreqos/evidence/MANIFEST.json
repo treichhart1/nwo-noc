@@ -100,6 +100,11 @@
       "file": "frontend-final-configuration.log.gz",
       "sha256": "1ee07975ad2f1ece6cf5aa34e929f195e5bf771b17a1f3aebe8d6d746dfba4ce",
       "uncompressed_sha256": "12821f1f94484b8a66b5ac66d1ca130ddc535b4226b5df12bdcd6e663a40fb70"
+    },
+    {
+      "file": "contract-qoo-score-corrected.log.gz",
+      "sha256": "bb455891915eeefbf1e96ed5c1c30867ab47829db9e2401762019f79ad05c616",
+      "uncompressed_sha256": "18a369797b26e01f771716fbaddf2b8f6d22f3b6a63e90d23483dd62b7dce39f"
     }
   ]
 }
