@@ -151,11 +151,14 @@ class TargetSpec(SafeModel):
     device_id: int | None = Field(None, ge=1)
     sector_id: int | None = Field(None, ge=1)
     link_id: int | None = Field(None, ge=1)
+    interface_index: int | None = Field(None, ge=1, le=2147483647)
 
     @model_validator(mode="after")
     def one(self):
-        if sum(v is not None for v in self.model_dump().values()) != 1:
+        if sum(v is not None for v in self.model_dump(exclude={"interface_index"}).values()) != 1:
             raise ValueError("One explicit target per entry required")
+        if self.interface_index and not self.device_id:
+            raise ValueError("An interface target requires its device")
         return self
 
 

@@ -114,7 +114,16 @@ def dispatch(db,*,at=None):
                     slack_service.approve(db,plan.id,actor.id,row.authorization_reference,plan.fingerprint)
                     notice={'status':'approved_outbox_not_delivery','plan_id':plan.id}
             except (ValueError,LookupError,OSError):notice={'status':'unavailable_requires_configuration_review'}
-        workspace.activity(db,ticket,'oncall_dispatch',{'cycle':current['cycle'],'level':level,'shift_id':str(shift.id),'assigned_to':staff.id,'policy_revision':row.revision,'notice':notice,'note':'Reviewed on-call policy dispatched internal follow-up; no billing, customer message or device change'},actor=actor.id,request_key=key)
+        push={'status':'not_requested'}
+        from app.notifications import pushover_service
+        if pushover_service.on_call_enabled(db):
+            try:
+                with db.begin_nested():
+                    plan=pushover_service.prepare(db,'support_ticket',ticket.reference,actor.id)
+                    pushover_service.approve(db,plan.id,actor.id,row.authorization_reference,plan.fingerprint,staff_id=staff.id)
+                    push={'status':'approved_outbox_not_delivery','plan_id':plan.id}
+            except (ValueError,LookupError,OSError):push={'status':'unavailable_requires_configuration_review'}
+        workspace.activity(db,ticket,'oncall_dispatch',{'cycle':current['cycle'],'level':level,'shift_id':str(shift.id),'assigned_to':staff.id,'policy_revision':row.revision,'notice':notice,'push':push,'note':'Reviewed on-call policy dispatched internal follow-up; no billing, customer message or device change'},actor=actor.id,request_key=key)
         dispatched+=1
     return {'reviewed':len(tickets),'dispatched':dispatched,'enabled':True,'scope':'Bounded50 canonical tickets; existing outbox only'}
 

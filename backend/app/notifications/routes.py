@@ -13,7 +13,7 @@ from app.customers.contracts import SafeModel
 from app.core.database import get_db
 from app.core.config import settings
 from app.customers.models import CustomerAccount
-from app.customers.impact import Target, target_for
+from app.customers.impact import recorded_target, target_for
 from app.notifications.models import (
     NotificationPolicy,
     NotificationTemplate,
@@ -394,7 +394,7 @@ def maintenance(
             else [target]
         )
         for scope in targets:
-            target_for(db, target=Target(**scope))
+            target_for(db, target=recorded_target(scope))
         target = targets[0]
         window = None
         if body.site_id or body.link_id:
@@ -455,7 +455,7 @@ def change_maintenance(
         if body.action == "reschedule":
             check = MaintenanceRequest(
                 title=row.title,
-                **row.target,
+                **{k: v for k, v in row.target.items() if k != "interface_index"},
                 starts_at=body.starts_at,
                 ends_at=body.ends_at
             )

@@ -18,7 +18,7 @@ from app.models.entities import (
 )
 from app.customers.models import CustomerAccount, CustomerService
 from app.customers.contracts import e164
-from app.customers.impact import Target, target_for, analyze, recipients, reachable
+from app.customers.impact import Target, recorded_target, target_for, analyze, recipients, reachable
 from app.notifications.models import (
     NotificationPolicy,
     NotificationTemplate,
@@ -174,7 +174,7 @@ def source(db, request):
             raise ValueError(
                 "Operations maintenance changed; review the linked schedule before messaging"
             )
-    target = target_for(db, target=Target(**row.target))
+    target = target_for(db, target=recorded_target(row.target))
     return (
         row,
         target,
@@ -284,7 +284,7 @@ def snapshot(db, request, now=None):
         raise ValueError(
             "Recipient set exceeds reviewed limit; no truncated campaign allowed"
         )
-    targets = [Target(**t) for t in context.get("targets", [vars(target)])]
+    targets = [recorded_target(t) for t in context.get("targets", [vars(target)])]
     evaluated = [analyze(db, t, services) for t in targets]
     rank = {"not_affected": 0, "unknown": 1, "probable": 2, "confirmed": 3}
     impacts = []
@@ -393,7 +393,7 @@ def snapshot(db, request, now=None):
                 NotificationMaintenance.ends_at >= now,
             )
         ):
-            scopes.extend(Target(**t) for t in (window.targets or [window.target]))
+            scopes.extend(recorded_target(t) for t in (window.targets or [window.target]))
         for scope in scopes:
             maintenance_services.update(
                 r["service_id"]

@@ -541,9 +541,9 @@ def test_reviewed_integration_manifest_is_complete_and_single_head():
     # Audit ancestry against the pinned commit; validate additive migrations in
     # the working checkout too, before a development commit is created.
     result["migrations"] = module.migration_inventory()
-    assert len(result["migrations"]) == 48
-    assert result["migrations"][-1]["revision"] == "0048_customer_private_fields"
-    assert result["migrations"][-1]["parent"] == "0047_libreqos_node"
+    assert len(result["migrations"]) == 49
+    assert result["migrations"][-1]["revision"] == "0049_pushover_notifications"
+    assert result["migrations"][-1]["parent"] == "0048_customer_private_fields"
     assert next(m for m in result["migrations"] if m["revision"]=="0045_support_inbox")["parent"]=="0044_uisp_servers"
     assert next(m for m in result["migrations"] if m["revision"] == "0044_uisp_servers")["parent"] == "0043_customer_health"
     assert next(m for m in result["migrations"] if m["revision"] == "0041_support_channels")["parent"] == "0040_support_conversations"

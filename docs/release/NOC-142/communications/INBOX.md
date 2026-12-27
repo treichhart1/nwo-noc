@@ -1,5 +1,7 @@
 # Canonical support inbox
 
+> **Superseded for Pushover (2026-12-27):** the official documentation was obtained and native Pushover is implemented and tested with synthetic responses. See D038 in `COMPLETION.md`. Text below is kept as history.
+
 This adds presentation state to the existing encrypted support conversations; it does not create another conversation engine, customer registry or delivery queue. Open **Customer Communications → Two-way customer support**. The existing assignment, technician scope, verification, takeover and exact-message approval controls still apply.
 
 - The list remains capped at 50 rows with pagination. Search matches conversation/ticket references, with SQL wildcard characters treated literally. It does not search encrypted message bodies or customer contacts. State, unread and starred filters are server-side and apply only within the caller's permitted scope.

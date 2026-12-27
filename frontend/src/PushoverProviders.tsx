@@ -1,0 +1,29 @@
+import {FormEvent, useEffect, useState} from 'react'
+import {request} from './lib/api'
+import StructuredConfiguration from './ui/StructuredConfiguration'
+import {pushoverFields, pushoverSecrets} from './ui/providerFields'
+
+export default function PushoverProviders() {
+  const [data, setData] = useState<any>(null), [rows, setRows] = useState<any[]>([]), [error, setError] = useState(''), [busy, setBusy] = useState(false), [config, setConfig] = useState(''), [secret, setSecret] = useState('')
+  const [reference, setReference] = useState(''), [confirmed, setConfirmed] = useState(false), [kind, setKind] = useState('incident'), [source, setSource] = useState(''), [preview, setPreview] = useState<any>(null), [offset, setOffset] = useState(0)
+  async function load() { setData(await request('/notifications/pushover')); setRows((await request(`/notifications/pushover/deliveries?offset=${offset}&limit=50`)).items) }
+  useEffect(() => { load().catch(e => setError(e.message)) }, [offset])
+  async function action(path: string, method: string, body?: unknown) {
+    setBusy(true); setError('')
+    try { const result = await request('/notifications/pushover' + path, {method, headers: {'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)}); setSecret(''); setConfirmed(false); await load(); return result }
+    catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+  }
+  const save = (path: string, text: string) => (e: FormEvent) => { e.preventDefault(); let value; try { value = JSON.parse(text) } catch { setError('Enter valid Pushover settings'); return } void action(path, 'PUT', value) }
+  const allowed = !busy && confirmed && reference.length >= 3
+  return <section className="panel" aria-label="Native Pushover administration"><h3>Native Pushover on-call alerts</h3><p>Disabled by default. The NOC host, the provider and each event need separate approval. Critical alerts can repeat until someone acknowledges them. These controls send no test message.</p>{error && <p role="alert">{error}</p>}{!data ? <p role="status">Loading Pushover controls…</p> : <>
+    <p>Transport: {data.host_transport_enabled ? 'explicitly enabled' : 'disabled'} · Worker: {data.host_worker_enabled ? 'enabled' : 'disabled'} · {data.live_authorized ? 'Live-authorized' : 'Not authorized'} · Health: {data.health} · Credentials: {data.credentials_configured ? 'stored; write-only' : 'not configured'} · Last submission: {data.last_submission_at || 'none'} · Monthly messages left: {data.quota_remaining ?? 'not reported'} · Open emergency alarms: {data.open_emergency_receipts}</p>
+    <button disabled={busy} onClick={() => action('/disable', 'POST')}>Disable native Pushover sending</button>
+    <button disabled={busy || !data.configuration} onClick={() => setConfig(JSON.stringify(data.configuration, null, 2))}>Load saved non-secret Pushover settings</button>
+    <form onSubmit={save('/configuration', config)}><StructuredConfiguration label="Pushover routing and configuration JSON" value={config} onChange={setConfig} fields={pushoverFields}/><p>Saving revokes live authorization. A recipient mapped to a NOC user can acknowledge the linked incident from their phone; a delivery group cannot.</p><button disabled={busy}>Save Pushover configuration</button></form>
+    <form onSubmit={save('/credentials', secret)}><StructuredConfiguration secret label="Write-only Pushover credential JSON" value={secret} onChange={setSecret} fields={pushoverSecrets(Object.keys(data.configuration?.recipients || {}))}/><button disabled={busy || !data.configuration}>Store encrypted Pushover credentials</button></form>
+    <label>Pushover approval reference<input maxLength={120} value={reference} onChange={e => setReference(e.target.value)}/></label><label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/> I authorize this specific Pushover operation after recipient review</label><button disabled={!allowed} onClick={() => action('/authorize', 'POST', {confirm: true, reference})}>Authorize configured Pushover provider</button>
+    <form onSubmit={async e => { e.preventDefault(); setPreview(await action('/preview', 'POST', {kind, identifier: source})) }}><label>Pushover source type<select value={kind} onChange={e => { setKind(e.target.value); setPreview(null) }}>{['incident', 'monitoring', 'tower', 'work_order', 'maintenance', 'worker', 'support_ticket'].map(k => <option key={k}>{k}</option>)}</select></label><label>Existing Pushover source identifier<input required value={source} onChange={e => { setSource(e.target.value); setPreview(null) }}/></label><button disabled={busy}>Preview internal Pushover event</button></form>
+    {preview && <div><h4>Review exact event</h4><pre style={{whiteSpace: 'pre-wrap'}}>{JSON.stringify(preview, null, 2)}</pre><button disabled={!allowed} onClick={() => action(`/plans/${preview.plan_id}/authorize`, 'POST', {confirm: true, reference, fingerprint: preview.fingerprint})}>Release this reviewed Pushover event</button></div>}
+    <h4>Pushover delivery history</h4>{!rows.length && <p>No Pushover delivery is recorded.</p>}{rows.map(x => <div key={x.id}><p>#{x.id} · {x.recipient} · {x.event} · {x.severity} · {x.state} · {x.error || 'no recorded error'} · {x.receipt_state === 'none' ? 'no receipt expected' : `receipt ${x.receipt_state}`}{x.acknowledged_at && ` at ${x.acknowledged_at}`}</p>{(['queued', 'retry'].includes(x.state) || x.receipt_state === 'waiting') && <button disabled={!allowed} onClick={() => action(`/deliveries/${x.id}/cancel`, 'POST', {confirm: true, reference})}>Cancel Pushover alarm #{x.id}</button>}</div>)}
+    <button disabled={!offset || busy} onClick={() => setOffset(Math.max(0, offset - 50))}>Previous Pushover history page</button><button disabled={busy || rows.length < 50} onClick={() => setOffset(offset + 50)}>Next Pushover history page</button></>}</section>
+}

@@ -100,6 +100,10 @@ class Settings(BaseSettings):
     slack_interaction_gateway_enabled: bool = False
     slack_egress_approved: bool = False
     slack_worker_interval_seconds: int = Field(5, ge=5, le=300)
+    pushover_native_transport_enabled: bool = False
+    pushover_native_worker_enabled: bool = False
+    pushover_egress_approved: bool = False
+    pushover_worker_interval_seconds: int = Field(10, ge=5, le=300)
     sms_callback_key_file: str = Field(default="", repr=False, exclude=True)
     email_callback_key_file: str = Field(default="",repr=False,exclude=True)
     email_native_transport_enabled: bool = False
@@ -128,6 +132,10 @@ class Settings(BaseSettings):
             raise ValueError("Native Slack requires explicit online egress approval")
         if self.slack_native_worker_enabled and (not self.slack_native_transport_enabled or self.notifications_worker_enabled):
             raise ValueError("Native Slack worker requires authorized exclusive native queue ownership")
+        if self.pushover_native_transport_enabled and (self.offline_mode or not self.pushover_egress_approved):
+            raise ValueError("Native Pushover requires explicit online egress approval")
+        if self.pushover_native_worker_enabled and (not self.pushover_native_transport_enabled or self.notifications_worker_enabled):
+            raise ValueError("Native Pushover worker requires authorized exclusive native queue ownership")
         if self.sms_native_worker_enabled and (not self.sms_native_transport_enabled or not self.sms_egress_approved or self.offline_mode or self.notifications_worker_enabled):
             raise ValueError('Native SMS worker requires explicit host/egress approval, online mode and exclusive queue ownership')
         if self.sms_native_transport_enabled and (self.offline_mode or not self.sms_egress_approved):
@@ -182,6 +190,12 @@ class Settings(BaseSettings):
     rf_scheduler_manifest_file: str = Field(default='',repr=False,exclude=True)
     rf_scheduler_concurrency: int = Field(8,ge=1,le=16)
     rf_scheduler_batch_size: int = Field(32,ge=1,le=100)
+    # RouterOS sessions at once across all workers; every router still has at most one.
+    rf_scheduler_router_lanes: int = Field(1,ge=1,le=4)
+    snmp_standard_enabled: bool = False
+    snmp_legacy_v2c_enabled: bool = False
+    snmp_legacy_v2c_approved: bool = False
+    reachability_icmp_enabled: bool = False
     rf_reliability_policy: dict = Field(default_factory=dict)
     rf_collection_enabled: bool = False
     rf_snmp_enabled: bool = False
@@ -212,6 +226,14 @@ class Settings(BaseSettings):
         import os,stat
         from app.services.monitoring_policy import ReliabilityPolicy
         ReliabilityPolicy(**self.rf_reliability_policy)
+        if self.rf_scheduler_router_lanes>=self.rf_scheduler_concurrency and self.rf_scheduler_router_lanes>1:
+            raise ValueError('RouterOS lanes must leave scheduler capacity for other collectors')
+        if (self.snmp_standard_enabled or self.reachability_icmp_enabled) and (self.offline_mode or not self.integrations_admin_approved or not self.rf_scheduler_manifest_file):
+            raise ValueError('Standard SNMP and ICMP collectors require explicit online administrator approval and a private manifest')
+        if self.snmp_standard_enabled and not self.notifications_vault_key_file:
+            raise ValueError('Standard SNMP credentials require the private credential vault key')
+        if (self.snmp_legacy_v2c_enabled or self.snmp_legacy_v2c_approved) and not self.snmp_standard_enabled:
+            raise ValueError('Legacy SNMPv2c requires the approved standard SNMP collector')
         if self.rf_scheduler_enabled and not ((self.offline_mode and self.app_env=='staging' and self.synthetic_monitoring_enabled) or (not self.offline_mode and self.integrations_admin_approved)):
             raise ValueError('Monitoring scheduler requires offline synthetic staging or explicit online administrator approval')
         from app.services.radio_policy import RadioThresholds

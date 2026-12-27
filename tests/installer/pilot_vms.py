@@ -368,6 +368,10 @@ def main():
             'independent_recovery':report['recovery'],'production_authorized':False},indent=2)+'\n')
     except Exception as exc:
         report['failure_type']=type(exc).__name__;report['failure']=str(exc)[:500] if isinstance(exc,(ValueError,RuntimeError)) else 'VM validation incomplete; inspect private CI logs, no test converted to PASS'
+        progress=evidence/'installed-browser-progress.json'
+        if progress.is_file():
+            data=json.loads(progress.read_text())
+            report['installed_browser_progress']={k:str(data.get(k))[:80] for k in ('phase','status','error_type')}
         report['sanitized_service_diagnostics']=[]
         for guest in guests:
             if guest.process.poll() is None:

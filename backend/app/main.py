@@ -184,6 +184,10 @@ app.include_router(sms_router)
 
 from app.notifications.slack_routes import router as slack_router
 app.include_router(slack_router)
+from app.notifications.pushover_routes import router as pushover_router
+app.include_router(pushover_router)
+from app.api.standard_monitoring_routes import router as standard_monitoring_router
+app.include_router(standard_monitoring_router)
 
 from app.retention.routes import router as retention_router
 app.include_router(retention_router)

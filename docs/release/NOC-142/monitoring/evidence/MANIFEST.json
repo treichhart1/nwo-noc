@@ -75,6 +75,30 @@
       "sha256": "a4f4cce14affa0d742530a46a8c8afb59c623bc4a68b4d5d3d5a8d8bc3003ba6",
       "bytes": 3204,
       "scope": "First four tests against unmodified baseline source: expected failures"
+    },
+    {
+      "name": "router-lanes.jsonl",
+      "sha256": "4c37dda8a3796664b72386f5049f41311afb6932f097eef7dc14495373d13b94",
+      "bytes": 660,
+      "scope": "RouterOS lanes 1, 2 and 4, one local run each"
+    },
+    {
+      "name": "browser-monitoring-acceptance.json",
+      "sha256": "c4bdc06a57704c53fb75ba1f91ee0005b692fe9fcd4060178b98d136b42f8089",
+      "bytes": 1825,
+      "scope": "Compiled browser acceptance before commit, uncommitted worktree"
+    },
+    {
+      "name": "browser-monitoring-SHA256SUMS.txt",
+      "sha256": "426837ef7fd03055aa356f5c4c69b570ab9ca970f4b9ae82f0cfbdf91554a03a",
+      "bytes": 1315,
+      "scope": "Screenshot checksums of that browser run"
+    },
+    {
+      "name": "completion-local-results.txt",
+      "sha256": "82436c6042881f91091554d9410cfb1ed00e5db2223b6e0125bffac5ea1cc5fc",
+      "bytes": 846,
+      "scope": "Local test summary lines"
     }
   ]
 }

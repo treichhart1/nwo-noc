@@ -20,7 +20,7 @@ from test_rf_postgres_integration import postgres_db
 
 def test_catalog_contracts_are_not_certification():
     data = catalog(); rows = {r['id']: r for r in data['integrations']}
-    assert len(rows) == 18 and data['production_decision'] == 'NO-GO'
+    assert len(rows) == 22 and {'standard-snmp','ups-mib','icmp-reachability','pushover'} <= set(rows) and data['production_decision'] == 'NO-GO'
     assert rows['airmax']['supported_metrics'] == sorted(CAPABILITIES['airmax-ac-mib-v1'])
     assert rows['cambium']['supported_metrics'] == sorted(CAPABILITIES['epmp-4600-mib-v1'])
     for r in rows.values():

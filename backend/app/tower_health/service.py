@@ -423,6 +423,13 @@ EQUIPMENT_RULES = {
     "power_instability",
     "rising_temperature",
     "increasing_interface_errors",
+    "cabinet_temperature_high",
+    "humidity_high",
+    "door_open",
+    "ups_on_battery",
+    "battery_charge_low",
+    "ups_runtime_low",
+    "ups_overload",
 }
 
 
@@ -490,6 +497,13 @@ def assess(db, *, site_ids=None, now=None, persist=False):
                 "airtime_percent",
                 "rssi_dbm",
                 "snr_db",
+                "cabinet_temperature_c",
+                "humidity_percent",
+                "door_open",
+                "battery_charge_percent",
+                "ups_load_percent",
+                "input_voltage",
+                "output_voltage",
             }
         ]
         known = [k for k in known if v.get(k) != "unknown"]
@@ -523,6 +537,11 @@ def assess(db, *, site_ids=None, now=None, persist=False):
                         "battery_voltage",
                         "ups_state",
                         "charge_state",
+                        "battery_charge_percent",
+                        "battery_temperature_c",
+                        "input_voltage",
+                        "output_voltage",
+                        "ups_load_percent",
                     ]
                 },
             },

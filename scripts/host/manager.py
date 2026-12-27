@@ -74,6 +74,11 @@ def retain_command_stderr(directory, raw):
     except OSError:return None
 
 
+# One StartLimitIntervalSec window of the managed units, plus one poll.
+START_LIMIT_WAIT_SECONDS = 315
+START_LIMIT_POLL_SECONDS = 15
+
+
 def run(
     argv,
     *,
@@ -407,10 +412,31 @@ class Host:
             )
         path.unlink()
 
+    def start_units(self, *units, label):
+        """Start managed units, waiting out systemd's own start-rate window.
+
+        Deliberate stop/start cycles (upgrade, rollback, backup) count against the
+        crash-loop limit. The limit and its counter are never reset or changed: only
+        the exact start-limit refusal is retried, for no longer than one window.
+        """
+        argv = ["systemctl", "start", *units]
+        for _ in range(START_LIMIT_WAIT_SECONDS // START_LIMIT_POLL_SECONDS):
+            if not run(argv, label=label, check=False).returncode:
+                return
+            results = run(
+                ["systemctl", "show", "--property=Result", "--value", *units],
+                label="Inspect managed service result",
+                check=False,
+            )
+            if b"start-limit-hit" not in (results.stdout or b"").split():
+                break
+            time.sleep(START_LIMIT_POLL_SECONDS)
+        run(argv, label=label)
+
     def start_ingress(self, release, state):
         if not self.args.rehearsal:
-            run(
-                ["systemctl", "start", "nwo-noc-ingress.service"],
+            self.start_units(
+                "nwo-noc-ingress.service",
                 label="Start unprivileged private ingress",
             )
         else:
@@ -1169,13 +1195,9 @@ class Host:
             state["status"] = "ready"
             write_json(self.state_path, state)
             if not self.args.rehearsal:
-                run(
-                    [
-                        "systemctl",
-                        "start",
-                        "nwo-noc.service",
-                        "nwo-noc-ingress.service",
-                    ],
+                self.start_units(
+                    "nwo-noc.service",
+                    "nwo-noc-ingress.service",
                     label="Systemd managed startup",
                 )
             self.start_ingress(release, state)
@@ -1444,13 +1466,9 @@ class Host:
             write_json(self.state_path, candidate)
             self.guard.unlink()
             if not self.args.rehearsal:
-                run(
-                    [
-                        "systemctl",
-                        "start",
-                        "nwo-noc.service",
-                        "nwo-noc-ingress.service",
-                    ],
+                self.start_units(
+                    "nwo-noc.service",
+                    "nwo-noc-ingress.service",
                     label="Restart managed upgraded release",
                 )
             self.start_ingress(release, candidate)

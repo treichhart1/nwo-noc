@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "checks": [
+    "Inventory shows measured, unreachable, unconfigured and planned-work states without inventing a value",
+    "Interface table, throughput, utilization and error graphs with a gap at the restart, keyboard-readable values and routing neighbors",
+    "Latency and measured packet loss are separate one-axis graphs",
+    "UPS state, transfers, power history and environmental sensors with units",
+    "A device using the legacy protocol carries a visible security warning",
+    "Dependent outage nested under its recorded cause; physical and logical topology kept apart",
+    "Configuration, SNMPv2c warning, thresholds and active maintenance",
+    "Active alert acknowledged through the real API; planned work annotated, alert still recorded",
+    "Pushover configuration saved through the real API; transport stays disabled and unauthorized",
+    "Dark and light desktop, tablet and mobile without document overflow",
+    "Operator, technician and anonymous boundaries; no management address in the response; no browser error or external request"
+  ],
+  "images": [
+    "01-device-inventory.png",
+    "02-router-interfaces-throughput.png",
+    "03-ups-power-environment.png",
+    "04-routing-neighbors.png",
+    "05-dependency-topology.png",
+    "06-configuration-security.png",
+    "07-alerts-acknowledged-maintenance.png",
+    "08-pushover-administration.png",
+    "09-router-light-desktop.png",
+    "09-router-light-tablet.png",
+    "09-router-dark-tablet.png",
+    "09-router-dark-mobile.png",
+    "09-router-light-mobile.png"
+  ],
+  "source_revision": "6d65f60e76e4518aaa8e6e89d2743f8c33d6caf0",
+  "source_tree": "7701d1d7bd4cf5e678c6802e2dd9fca7847a633f",
+  "source_worktree_dirty": true,
+  "actual_application": true,
+  "synthetic_only": true,
+  "no_response_interception": true
+}

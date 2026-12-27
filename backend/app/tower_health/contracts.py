@@ -22,6 +22,13 @@ class Metrics(SafeModel):
     temperature_c: float | None = Field(
         None, ge=-100, le=200, allow_inf_nan=False, strict=True
     )
+    cabinet_temperature_c: float | None = Field(
+        None, ge=-100, le=200, allow_inf_nan=False, strict=True
+    )
+    humidity_percent: float | None = Field(
+        None, ge=0, le=100, allow_inf_nan=False, strict=True
+    )
+    door_open: StrictBool | None = None
     interface_up: StrictBool | None = None
     interface_error_count: int | None = Field(None, ge=0, le=2**64 - 1, strict=True)
     rssi_dbm: float | None = Field(
@@ -92,6 +99,21 @@ class Power(SafeModel):
         None, ge=0.000001, le=1e7, allow_inf_nan=False, strict=True
     )
     supply_ok: StrictBool | None = None
+    battery_charge_percent: float | None = Field(
+        None, ge=0, le=100, allow_inf_nan=False, strict=True
+    )
+    battery_temperature_c: float | None = Field(
+        None, ge=-100, le=200, allow_inf_nan=False, strict=True
+    )
+    input_voltage: float | None = Field(
+        None, ge=0, le=1000, allow_inf_nan=False, strict=True
+    )
+    output_voltage: float | None = Field(
+        None, ge=0, le=1000, allow_inf_nan=False, strict=True
+    )
+    ups_load_percent: float | None = Field(
+        None, ge=0, le=200, allow_inf_nan=False, strict=True
+    )
 
 
 class Observation(SafeModel):
@@ -112,7 +134,7 @@ class Observation(SafeModel):
     metrics: Metrics = Field(default_factory=Metrics)
     power: Power = Field(default_factory=Power)
     unavailable: dict[str, Literal["missing", "unsupported", "invalid"]] = Field(
-        default_factory=dict, max_length=40
+        default_factory=dict, max_length=60
     )
     counter_scope: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
 
@@ -157,6 +179,16 @@ class Policy(SafeModel):
     temperature_rise_c: float = Field(5, ge=1, le=30, allow_inf_nan=False)
     utilization_warning_percent: float = Field(85, ge=50, le=99, allow_inf_nan=False)
     utilization_hysteresis_percent: float = Field(10, ge=1, le=30, allow_inf_nan=False)
+    cabinet_temperature_warning_c: float = Field(
+        45, ge=20, le=100, allow_inf_nan=False
+    )
+    humidity_warning_percent: float = Field(85, ge=20, le=99, allow_inf_nan=False)
+    humidity_hysteresis_percent: float = Field(5, ge=1, le=20, allow_inf_nan=False)
+    battery_charge_warning_percent: float = Field(
+        40, ge=5, le=95, allow_inf_nan=False
+    )
+    runtime_warning_minutes: float = Field(20, ge=1, le=1440, allow_inf_nan=False)
+    ups_load_warning_percent: float = Field(85, ge=20, le=150, allow_inf_nan=False)
     low_dc_voltage: float | None = Field(None, gt=0, le=1000, allow_inf_nan=False)
     low_battery_voltage: float | None = Field(None, gt=0, le=1000, allow_inf_nan=False)
     voltage_hysteresis: float = Field(0.5, gt=0, le=20, allow_inf_nan=False)

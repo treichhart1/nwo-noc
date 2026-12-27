@@ -1,5 +1,7 @@
 # Installed LibreQoS Node integration
 
+> **Superseded for Pushover (2026-12-27):** the official documentation was obtained and native Pushover is implemented and tested with synthetic responses. See D038 in `COMPLETION.md`. Text below is kept as history.
+
 This extends M034 and the existing Customer Health collector, private tables, vault, customer/service bindings and support/notification workflows. It does not install or upgrade LibreQoS, change shaping, or introduce another monitoring engine.
 
 ## Contract and supported boundary

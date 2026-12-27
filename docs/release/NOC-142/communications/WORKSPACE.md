@@ -1,5 +1,7 @@
 # SMS Communications & Compliance workspace
 
+> **Superseded for Pushover (2026-12-27):** the official documentation was obtained and native Pushover is implemented and tested with synthetic responses. See D038 in `COMPLETION.md`. Text below is kept as history.
+
 This extends the canonical support policy, conversations, tickets, encrypted vault and notification plans/recipients/deliveries. It adds no customer database, message queue or provider polling engine. Native transports and sensitive actions remain disabled until individually configured and authorized.
 
 ## Supported software workflows

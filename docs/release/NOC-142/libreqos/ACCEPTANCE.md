@@ -1,5 +1,7 @@
 # Installed Node API implementation and acceptance ledger
 
+> **Superseded for Pushover (2026-12-27):** the official documentation was obtained and native Pushover is implemented and tested with synthetic responses. See D038 in `COMPLETION.md`. Text below is kept as history.
+
 Baseline: `62e0e193b4e678f67482d4108648304c4b5fa807`, existing draft PR156. This is an incremental M034 extension, not another customer database, polling engine or notification queue. Production remains **NO-GO**. Final workflow evidence belongs to its exact tested commit and must not be substituted with baseline results.
 
 ## Existing implementation audit and correction

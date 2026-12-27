@@ -47,6 +47,25 @@ RULES = {
     "battery_low": "low_battery",
     "ospf_adjacency": "ospf_failure",
     "ospf_down": "ospf_failure",
+    "ospf_session_down": "ospf_failure",
+    "ospf_flapping": "ospf_failure",
+    "bgp_session_down": "bgp_failure",
+    "bgp_flapping": "bgp_failure",
+    "device_unreachable": "device_unreachable",
+    "high_packet_loss": "connection_quality",
+    "high_latency": "connection_quality",
+    "interface_flapping": "interface_problem",
+    "interface_errors": "interface_problem",
+    "interface_discards": "interface_problem",
+    "interface_utilization": "congestion",
+    "supply_warning": "power_failure",
+    "ups_on_battery": "power_failure",
+    "battery_charge_low": "low_battery",
+    "ups_runtime_low": "low_battery",
+    "ups_overload": "power_failure",
+    "cabinet_temperature_high": "temperature",
+    "humidity_high": "environment_warning",
+    "door_open": "site_access",
 }
 METRICS = {
     "rssi_dbm": (-150, 0),
@@ -200,12 +219,22 @@ def snapshot(db, kind, identifier, now=None):
         )
         if row:
             event = RULES.get(row.rule)
+            if kind == "monitoring" and row.category == "interface" and row.rule == "interface_down":
+                event = "interface_problem"  # One port; its role is not recorded.
             if not event:
                 raise ValueError("No verified Slack mapping for this telemetry rule")
             cleared = row.state == "cleared" and row.cleared_at is not None
             if cleared:
                 event = "recovery"
             d = db.get(Device, row.device_id)
+            if not cleared:
+                # Planned work: history and the alert remain, delivery does not.
+                from app.services.maintenance_scope import current
+                if current(db, now=now).device(
+                    row.device_id, d.wisp_site_id if d else None, rule=row.rule,
+                    series=getattr(row, "series", None), category=getattr(row, "category", None),
+                ):
+                    raise ValueError("Covered by active maintenance")
             base.update(
                 event=event,
                 severity=(
@@ -222,12 +251,13 @@ def snapshot(db, kind, identifier, now=None):
                 else row.site_id,
                 metrics=metrics(row.evidence),
             )
+            # One revision per episode and state. Re-observing the same condition
+            # must not void a review or produce another draft.
             version = [
                 row.state,
-                utc(
-                    row.updated_at if kind == "monitoring" else row.last_seen
-                ).isoformat(),
+                row.episode if kind == "monitoring" else utc(row.first_seen).isoformat(),
                 row.rule,
+                base["severity"],
             ]
             started = row.first_seen_at if kind == "monitoring" else row.first_seen
     elif kind == "work_order":

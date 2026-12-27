@@ -46,7 +46,7 @@ def fixture(tmp_path,monkeypatch):
 def test_reproducible_package_and_exact_history_restore(fixture):
     root,evidence,folder=fixture
     a=pkg.assemble(root,evidence,folder/'a');pkg.assemble(root,evidence,folder/'b')
-    assert a['migration_head']=='0048_customer_private_fields'
+    assert a['migration_head']=='0049_pushover_notifications'
     archive=folder/'a'/a['archive']
     assert archive.read_bytes()==(folder/'b'/archive.name).read_bytes()
     with tarfile.open(archive) as tar:

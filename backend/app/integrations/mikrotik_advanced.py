@@ -27,12 +27,16 @@ ADVANCED_READS = MappingProxyType({
     'dhcp_servers': ('/ip/dhcp-server/print', '.id,name,interface,disabled,invalid'),
     'leases': ('/ip/dhcp-server/lease/print', '.id,address,server,status,dynamic,disabled,expires-after'),
     'dhcp_networks': ('/ip/dhcp-server/network/print', '.id,address,gateway'),
+    # RouterOS 7 only: https://manual.mikrotik.com/docs/cli-reference/routing/bgp/session
+    'bgp_sessions': ('/routing/bgp/session/print', 'name,remote.address,remote.as,established,uptime,prefix-count'),
+    'ospf_sessions': ('/routing/ospf/neighbor/print', 'instance,area,interface,address,router-id,state,state-changes,adjacency'),
     'neighbors': ('/ip/neighbor/print', '.id,interface,address,identity,platform,version'),
 })
 GROUPS = MappingProxyType({
     'router': ('health','connection_tracking'),
     'switch': ('bridge_ports','vlans'),
     'tunnels': ('wireguard',),
+    'routing': ('bgp_sessions','ospf_sessions'),
     'ipam': ('addresses','ipv6_addresses','vlans','routes','ipv6_routes','tables','vrfs7','vrfs6','arp','dhcp_servers','leases','dhcp_networks','neighbors'),
 })
 ETHERNET_FIELDS = frozenset({'name','status','rate','full-duplex','auto-negotiation','sfp-module-present',
@@ -108,13 +112,63 @@ def tunnel_rows(rows):
     return result
 
 
+OSPF_STATES={'down','attempt','init','2-way','exstart','exchange','loading','full'}
+POWER_STATES={'ok','fail','not-present','idle','no-input'}
+
+
+def routing_rows(advanced):
+    """Normalized sessions and the protocols actually read in this poll."""
+    from app.integrations.standard_snmp import ospf_status
+    resources=advanced.get('resources',{});rows={};protocols=set()
+    if 'bgp_sessions' in resources:
+        protocols.add('bgp')
+        for r in resources['bgp_sessions']:
+            if not r.get('remote.address'):continue
+            # RouterOS keeps a session that went down, without its established flag.
+            up=flag(r.get('established')) is True
+            rows[('bgp',r['remote.address'])]={'state':'established' if up else 'not-established','status':'up' if up else 'down',
+                'remote_as':counter(r.get('remote.as')),'transitions':None,'established_seconds':uptime_seconds(r.get('uptime')) if up else None,
+                'prefixes':counter(r.get('prefix-count'))}
+    source=resources.get('ospf_sessions',resources.get('ospf_neighbors'))
+    if source is not None:
+        protocols.add('ospf')
+        ids=[r.get('router-id') for r in source]
+        for r in source:
+            if not r.get('router-id'):continue
+            state=str(r.get('state') or '').lower();state=state if state in OSPF_STATES else 'unknown'
+            peer=r['router-id'] if ids.count(r['router-id'])==1 else r['router-id']+'%'+(r.get('interface') or 'unknown')
+            rows[('ospf',peer)]={'state':state,'status':ospf_status(state),'remote_as':None,'transitions':counter(r.get('state-changes')),
+                'established_seconds':uptime_seconds(r.get('adjacency')) if state=='full' else None,'prefixes':None}
+    return [{'protocol':p,'peer':peer,**v} for (p,peer),v in sorted(rows.items())],protocols
+
+
+def health_sensors(rows):
+    """RouterOS 7 health values with an explicit unit type; untyped rows are not guessed."""
+    from app.integrations.normalization import number
+    out=[];limits={'V':(0,1000),'A':(0,1000),'W':(0,20000),'C':(-100,200),'RPM':(0,100000)}
+    for r in rows or []:
+        name,value,unit=r.get('name'),r.get('value'),r.get('type')
+        if not name:continue
+        if unit in limits:out.append({'name':name,'unit':unit,'value':number(value,*limits[unit]),'state':None})
+        elif value in POWER_STATES:out.append({'name':name,'unit':None,'value':None,'state':value})
+    return out
+
+
+def power_evidence(rows):
+    sensors=health_sensors(rows)
+    volts=[s['value'] for s in sensors if s['name']=='voltage' and s['unit']=='V' and s['value'] is not None]
+    states=[s['state'] for s in sensors if s['state'] and re.fullmatch(r'psu\d*-state',s['name'])]
+    return {'dc_voltage':float(volts[0]) if len(volts)==1 else None,
+        'supply_ok':False if any(v in {'fail','no-input'} for v in states) else True if 'ok' in states else None}
+
+
 def collect_optional(client, version, neighbors=(), health=None):
     cfg=client.config
     major=7 if version.startswith('7.') else 6
     resources={};unavailable={}
     names=sorted({name for group in cfg.advanced_groups for name in GROUPS[group]})
     for name in names:
-        if major==6 and name in {'wireguard','tables','vrfs7'} or major==7 and name=='vrfs6':
+        if major==6 and name in {'wireguard','tables','vrfs7','bgp_sessions','ospf_sessions'} or major==7 and name=='vrfs6':
             unavailable[name]='unsupported_routeros_version';continue
         try:
             resources[name]=bounded_rows(health,{'name','value','type'},client.credentials.validate_values()) if name=='health' and health is not None else client._read_advanced(name)

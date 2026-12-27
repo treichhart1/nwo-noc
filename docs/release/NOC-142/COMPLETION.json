@@ -2543,6 +2543,289 @@
           "scope": "two synthetic routers; not the independent VM job"
         }
       ]
+    },
+    {
+      "id": "D034",
+      "module": "Monitoring scheduler",
+      "feature": "Bounded RouterOS lanes",
+      "implementation_status": "IMPLEMENTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "One to four concurrent RouterOS reads, default one. Per-device serialization, leases and receipts unchanged.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job",
+        "Supervised pilot before raising the default"
+      ],
+      "acceptance_criteria": [
+        "No device overlap, no lost receipt, never more reads than lanes"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/services/monitoring_scheduler.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "passed": 8,
+          "scope": "mixed collector capacity tests; original benchmark unchanged"
+        }
+      ]
+    },
+    {
+      "id": "D035",
+      "module": "Network monitoring",
+      "feature": "Standard SNMP, UPS and environmental monitoring",
+      "implementation_status": "IMPLEMENTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "IF-MIB, HOST-RESOURCES, UPS-MIB, ENTITY-SENSOR, BGP4 and OSPF reads by explicit enrollment. SNMPv2c only by expiring exception.",
+      "external_dependencies": [
+        "Exact installed models and firmware"
+      ],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job",
+        "Extend and review the signed read-only host scope before the installed host can use these collectors"
+      ],
+      "acceptance_criteria": [
+        "No false rate after reset, wrap or identity change; no SET, walk or downgrade"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/standard_snmp.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/services/standard_observation.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "unit_and_postgresql",
+          "passed": 107,
+          "scope": "82 contract tests and 25 PostgreSQL tests"
+        }
+      ]
+    },
+    {
+      "id": "D036",
+      "module": "Network monitoring",
+      "feature": "ICMP reachability, latency and packet loss",
+      "implementation_status": "IMPLEMENTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Supersedes the D005 gap for latency and loss to approved devices. One-way jitter and end-to-end customer paths remain unmeasured.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job",
+        "Extend and review the signed read-only host scope before the installed host can use these collectors"
+      ],
+      "acceptance_criteria": [
+        "Management failure is never reported as a customer outage"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/icmp_reachability.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "passed": 5,
+          "scope": "topology and alert correlation tests; also covered by D035 suites"
+        }
+      ]
+    },
+    {
+      "id": "D037",
+      "module": "MikroTik",
+      "feature": "Routing sessions, typed health and PSU state",
+      "implementation_status": "IMPLEMENTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "RouterOS 7 BGP and OSPF sessions with history and alerts. RouterOS 6 BGP peer fields are undocumented and not guessed.",
+      "external_dependencies": [
+        "RouterOS 6 BGP and PSU field documentation"
+      ],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "Fixed read-only commands only"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/mikrotik_advanced.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "passed": 5,
+          "scope": "BGP loss, repetition and recovery among the correlation tests"
+        }
+      ]
+    },
+    {
+      "id": "D038",
+      "module": "Notifications",
+      "feature": "Native Pushover",
+      "implementation_status": "IMPLEMENTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Submission, emergency priority, receipts, acknowledgement, cancellation, rate limits and ambiguous-send quarantine from the official API documentation. Replaces the earlier documentation block. Nothing was sent.",
+      "external_dependencies": [
+        "Owner Pushover application and recipient keys"
+      ],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job",
+        "One supervised emergency test"
+      ],
+      "acceptance_criteria": [
+        "Disabled by default; no automatic resend after an ambiguous response"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/notifications/pushover_transport.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/notifications/pushover_service.py",
+          "exists": true
+        },
+        {
+          "path": "backend/alembic/versions/0049_pushover_notifications.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "unit_and_postgresql",
+          "passed": 61,
+          "scope": "34 transport and 27 PostgreSQL tests with synthetic provider responses"
+        }
+      ]
+    },
+    {
+      "id": "D039",
+      "module": "Network monitoring GUI",
+      "feature": "Device, routing, power, topology and configuration views",
+      "implementation_status": "IMPLEMENTED_ACTUAL_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Inside RF Operations. Unsupported, stale and unknown values are labelled.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "Dark and light, desktop, tablet and mobile without overflow; keyboard-readable graphs with a table view"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/NetworkMonitoring.tsx",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/ui/TimeSeries.tsx",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/PushoverProviders.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_browser_postgresql",
+          "checks": 11,
+          "pngs": 13,
+          "scope": "compiled application, synthetic history, no response interception"
+        }
+      ]
+    },
+    {
+      "id": "D040",
+      "module": "Customer support diagnostics",
+      "feature": "Evidence categories",
+      "implementation_status": "IMPLEMENTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Nine categories, each supported, not supported or insufficient evidence. Never a confirmed cause; human review required.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "No category without its own fresh evidence"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/customer_support/evidence_categories.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "passed": 25,
+          "scope": "part of the D035 PostgreSQL suite"
+        }
+      ]
+    },
+    {
+      "id": "D041",
+      "module": "Host installer",
+      "feature": "Managed start refused after rapid upgrade cycles",
+      "implementation_status": "CORRECTED_FUNCTIONAL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Stop/start cycles of an upgrade could use up the systemd start limit, so the private ingress refused to start. Found in PR run 52182681616. The manager now waits for the unchanged limit window; limits and counters are not reset.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "Only the exact start-limit refusal is retried, for at most one window"
+      ],
+      "source_references": [
+        {
+          "path": "scripts/host/manager.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "unit",
+          "passed": 4,
+          "scope": "recovery, bounded refusal and non-limit failure"
+        }
+      ]
+    },
+    {
+      "id": "D042",
+      "module": "Monitoring durability",
+      "feature": "New collector readings rejected by the durable spool",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "The spool accepted only the earlier job kinds. Found by the new tests before release.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "Every enrolled kind reaches one receipt"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/services/monitoring_spool.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "passed": 25,
+          "scope": "part of the D035 PostgreSQL suite"
+        }
+      ]
     }
   ]
 }

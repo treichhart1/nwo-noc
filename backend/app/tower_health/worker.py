@@ -159,7 +159,28 @@ def normalize(row, device, sectors):
             extra["counter_scope"] = hashlib.sha256(
                 json.dumps(sorted(i.id for i in interfaces)).encode()
             ).hexdigest()
+        resources = (data.get("advanced") or {}).get("resources") or {}
+        if resources.get("health"):
+            from app.integrations.mikrotik_advanced import power_evidence
+
+            power = {
+                k: v
+                for k, v in power_evidence(resources["health"]).items()
+                if v is not None
+            }
         # Traffic totals/rates are not guessed from interfaces or counter deltas without an explicit interface role.
+    elif "standard_v1" in raw:
+        from app.services.standard_observation import tower_values
+
+        m, power, unavailable = tower_values(raw["standard_v1"])
+        source = "recorded_power" if power else "recorded_router"
+    elif "reachability_v1" in raw:
+        # Quality only. Loss of echoes is alerted once, by the reachability rules.
+        value = raw["reachability_v1"]
+        source = "recorded_router"
+        m = {"packet_loss_percent": float(value["loss_percent"])}
+        if value["latency_avg_ms"] is not None:
+            m["latency_ms"] = float(value["latency_avg_ms"])
     elif "rf_observation_v1" in raw:
         from app.services.rf_observation import NormalizedRFTelemetry
 

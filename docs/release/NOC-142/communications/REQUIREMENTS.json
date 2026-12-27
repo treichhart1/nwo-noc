@@ -183,7 +183,8 @@
       "current_implementation": "Official public API documentation remains inaccessible through Cloud Tunnel403; narrow access confirmation did not complete. Transport, receipts and emergency cancellation are not implemented or certified.",
       "current_evidence": [
         "docs/release/NOC-142/communications/WORKSPACE.md"
-      ]
+      ],
+      "superseded_by": "Native Pushover implemented from the official documentation on 2026-12-27; COMPLETION.json D038"
     },
     {
       "id": 13,
@@ -308,7 +309,8 @@
     "pushover_documentation": {
       "url": "https://pushover.net/api",
       "result": "Cloud Tunnel403; native contract not verified",
-      "transport_implemented": false
+      "transport_implemented": false,
+      "superseded_by": "COMPLETION.json D038"
     },
     "baseline_ci": {
       "commit": "c5f368b346f3b69493e74999b17a145d2a6c2148",

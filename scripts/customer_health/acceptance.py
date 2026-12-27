@@ -40,9 +40,10 @@ def main():
     parser.add_argument('--isolated-synthetic',action='store_true',required=True)
     parser.add_argument('--node-contract',action='store_true')
     parser.add_argument('--powercode-contract',action='store_true')
+    parser.add_argument('--monitoring-contract',action='store_true')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
-    if args.node_contract and args.powercode_contract:
+    if args.node_contract+args.powercode_contract+args.monitoring_contract>1:
         parser.error('Choose one independently seeded native contract per execution')
     base=make_url(os.environ['SUPPORT_INTEGRATION_DB_URL'])
     if base.host not in {'localhost','127.0.0.1'}:
@@ -123,6 +124,10 @@ def main():
                         for age in [0,1,7,31,90]:
                             db.add(HealthSample(server_id=node.id,circuit_id=cid,observed_at=at-timedelta(days=age),inventory_digest=result['identities'][cid],metrics=metrics,evidence_kind='fixture'))
                     for age in [0,1,7,31,90]:db.add(HealthServerSample(server_id=node.id,observed_at=at-timedelta(days=age),metrics=result['global_queues'],evidence_kind='fixture'))
+            if args.monitoring_contract:
+                sys.path[:0]=[str(ROOT/'backend/tests'),str(ROOT/'scripts/customer_health')]
+                from monitoring_fixture import seed
+                (output/'monitoring-fixture.json').write_text(json.dumps(seed(db,sites,at)|{'synthetic_only':True}))
             if args.powercode_contract:
                 from app.customers.powercode_models import PowercodeConnection,PowercodeObservation
                 from app.customers import powercode_native
@@ -193,9 +198,9 @@ def main():
             time.sleep(.2)
         else:
             raise RuntimeError('Actual synthetic ASGI startup failed')
-        browser_script='frontend/tests/powercode-acceptance.mjs' if args.powercode_contract else ('frontend/tests/libreqos-acceptance.mjs' if args.node_contract else 'frontend/tests/health01-acceptance.mjs')
+        browser_script='frontend/tests/monitoring-acceptance.mjs' if args.monitoring_contract else 'frontend/tests/powercode-acceptance.mjs' if args.powercode_contract else ('frontend/tests/libreqos-acceptance.mjs' if args.node_contract else 'frontend/tests/health01-acceptance.mjs')
         subprocess.run(['node',str(ROOT/browser_script)],cwd=ROOT/'frontend',env={**env,'HEALTH_PREVIEW_OUTPUT':str(output)},check=True)
-        (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':493 if args.powercode_contract else 64,'sites':4,'powercode_contract_fixture':args.powercode_contract,'history_samples':1281 if args.powercode_contract else (1890 if args.node_contract else 1280),'native_contract_fixture':args.node_contract,'additional_server_history_samples':10 if args.node_contract else 0,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'source_worktree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())},indent=2))
+        (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':493 if args.powercode_contract else 64,'sites':4,'powercode_contract_fixture':args.powercode_contract,'monitoring_contract_fixture':args.monitoring_contract,'history_samples':1281 if args.powercode_contract else (1890 if args.node_contract else 1280),'native_contract_fixture':args.node_contract,'additional_server_history_samples':10 if args.node_contract else 0,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'source_worktree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())},indent=2))
         success=True
     finally:
         for server in servers:

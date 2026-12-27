@@ -37,7 +37,7 @@ class NativeConfig(BaseModel):
     timeout_seconds: float = Field(3, ge=.2, le=3, allow_inf_nan=False)
     min_interval_seconds: int = Field(60, ge=60, le=86400)
     collect_ospf: bool = False
-    advanced_groups: tuple[Literal['router', 'switch', 'tunnels', 'ipam'], ...] = Field(default=(), max_length=4)
+    advanced_groups: tuple[Literal['router', 'switch', 'tunnels', 'ipam', 'routing'], ...] = Field(default=(), max_length=5)
     ethernet_monitor_ids: tuple[str, ...] = Field(default=(), max_length=8)
     poe_monitor_ids: tuple[str, ...] = Field(default=(), max_length=8)
 

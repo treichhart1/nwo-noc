@@ -86,4 +86,22 @@ Source does not prove native vendor compatibility. Live access, licensing and ow
 
 ## Current native Powercode working-tree audit
 
-The owner-observed V2 read transport, minimization and reconciliation helpers are locally tested, but the complete installed OpenAPI export is not available in this turn or the recovered attachments. Native synchronization, canonical contact encryption, scheduler, GUI and exact-source acceptance are not complete. See [audit checkpoint](powercode/AUDIT-CHECKPOINT.md), [contract dependency](powercode/CONTRACT-PENDING.json) and [LibreNMS replacement readiness](powercode/LIBRENMS-READINESS.md). This is unpublished work, not a replacement for accepted baseline e0176a8 or its26/26CI evidence. No production or LibreNMS-retirement authorization.
+The owner-observed V2 read transport, minimization and reconciliation helpers are locally tested, but the complete installed OpenAPI export is not available in this turn or the recovered attachments. Native synchronization, canonical contact encryption, scheduler, GUI and exact-source acceptance are not complete. See [audit checkpoint](powercode/AUDIT-CHECKPOINT.md), [contract dependency](powercode/HISTORICAL-CONTRACT-PENDING.json) and [LibreNMS replacement readiness](powercode/LIBRENMS-READINESS.md). This is unpublished work, not a replacement for accepted baseline e0176a8 or its26/26CI evidence. No production or LibreNMS-retirement authorization.
+
+## Network monitoring completion
+
+These entries need final exact-source CI. None has live acceptance.
+
+| ID | Feature | Status | Summary |
+|---|---|---|---|
+| D034 | Monitoring scheduler: Bounded RouterOS lanes | IMPLEMENTED_POSTGRESQL_TESTED | One to four concurrent RouterOS reads, default one. Per-device serialization, leases and receipts unchanged. |
+| D035 | Network monitoring: Standard SNMP, UPS and environmental monitoring | IMPLEMENTED_POSTGRESQL_TESTED | IF-MIB, HOST-RESOURCES, UPS-MIB, ENTITY-SENSOR, BGP4 and OSPF reads by explicit enrollment. SNMPv2c only by expiring exception. |
+| D036 | Network monitoring: ICMP reachability, latency and packet loss | IMPLEMENTED_POSTGRESQL_TESTED | Supersedes the D005 gap for latency and loss to approved devices. One-way jitter and end-to-end customer paths remain unmeasured. |
+| D037 | MikroTik: Routing sessions, typed health and PSU state | IMPLEMENTED_POSTGRESQL_TESTED | RouterOS 7 BGP and OSPF sessions with history and alerts. RouterOS 6 BGP peer fields are undocumented and not guessed. |
+| D038 | Notifications: Native Pushover | IMPLEMENTED_POSTGRESQL_TESTED | Submission, emergency priority, receipts, acknowledgement, cancellation, rate limits and ambiguous-send quarantine from the official API documentation. Replaces the earlier documentation block. Nothing was sent. |
+| D039 | Network monitoring GUI: Device, routing, power, topology and configuration views | IMPLEMENTED_ACTUAL_BROWSER_TESTED | Inside RF Operations. Unsupported, stale and unknown values are labelled. |
+| D040 | Customer support diagnostics: Evidence categories | IMPLEMENTED_POSTGRESQL_TESTED | Nine categories, each supported, not supported or insufficient evidence. Never a confirmed cause; human review required. |
+| D041 | Host installer: Managed start refused after rapid upgrade cycles | CORRECTED_FUNCTIONAL_TESTED | Stop/start cycles of an upgrade could use up the systemd start limit, so the private ingress refused to start. Found in PR run 52182681616. The manager now waits for the unchanged limit window; limits and counters are not reset. |
+| D042 | Monitoring durability: New collector readings rejected by the durable spool | CORRECTED_POSTGRESQL_TESTED | The spool accepted only the earlier job kinds. Found by the new tests before release. |
+
+See the [LibreNMS replacement matrix](powercode/LIBRENMS-READINESS.md), [RouterOS lanes](monitoring/ROUTER-LANES.md) and [production readiness](PRODUCTION-READINESS.md).

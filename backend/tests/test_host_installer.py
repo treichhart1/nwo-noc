@@ -327,6 +327,39 @@ def test_units_are_scoped_and_restrict_application_privileges():
     assert "nwo-noc/current/scripts/host/manager.py" in unit
 
 
+@pytest.mark.parametrize("refusals,result,starts,ok", [
+    (0, b"success", 1, True),
+    (3, b"start-limit-hit", 4, True),
+    (99, b"start-limit-hit", 22, False),
+    (99, b"exit-code", 2, False),
+])
+def test_managed_start_waits_out_the_unchanged_start_limit(tmp_path, monkeypatch, refusals, result, starts, ok):
+    host, calls, waits = fake_host(tmp_path), [], []
+
+    def fake(argv, *, check=True, label="", **kwargs):
+        calls.append(argv)
+        if argv[1] == "show":
+            return SimpleNamespace(returncode=0, stdout=result + b"\n")
+        failed = sum(a[1] == "start" for a in calls) <= refusals
+        if failed and check:
+            raise host_manager.Reject(label)
+        return SimpleNamespace(returncode=int(failed), stdout=b"")
+
+    monkeypatch.setattr(host_manager, "run", fake)
+    monkeypatch.setattr(host_manager.time, "sleep", waits.append)
+    if ok:
+        host.start_units("nwo-noc-ingress.service", label="Synthetic start")
+    else:
+        with pytest.raises(host_manager.Reject, match="Synthetic start"):
+            host.start_units("nwo-noc-ingress.service", label="Synthetic start")
+    assert sum(a[1] == "start" for a in calls) == starts
+    assert 300 < host_manager.START_LIMIT_WAIT_SECONDS <= 330 and sum(waits) <= host_manager.START_LIMIT_WAIT_SECONDS
+    assert not any("reset-failed" in a for a in calls)
+    for name in ("nwo-noc.service", "nwo-noc-ingress.service"):
+        unit = (ROOT / "deploy/host" / name).read_text()
+        assert "StartLimitIntervalSec=300" in unit and "StartLimitBurst=3" in unit
+
+
 def test_nginx_is_private_image_configuration_and_preserves_upload_paths():
     text = (ROOT / "deploy/host/nginx.conf.template").read_text()
     for value in [

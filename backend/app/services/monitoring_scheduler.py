@@ -47,10 +47,12 @@ CODES = {
     "lease_expired",
 }
 
-# RouterOS reads run one at a time. Losing the race for that lane is not a
-# collection result: no request was sent to the router.
+# RouterOS reads run in a bounded number of lanes, one by default. Losing the
+# race for a lane is not a collection result: no request was sent to the router.
 DEFERRED = "lock_deferred"
 DEFER_SECONDS = 1
+ROUTER_LANE = 860002
+ROUTER_LANES = 860010
 
 
 def audit(db, action, key, now, details=None):
@@ -136,7 +138,7 @@ def configured(db):
             "lease_seconds",
         }:
             raise ValueError("Invalid monitoring manifest")
-        if entry.get("kind") not in {"radio", "microwave"}:
+        if entry.get("kind") not in {"radio", "microwave", "snmp", "reachability"}:
             raise ValueError("Only explicit read-only RF configurations are allowed")
         specs.append(JobSpec(**{k: v for k, v in entry.items() if k != "config_file"}))
     if settings.mikrotik_enabled and settings.mikrotik_native_registry_file:
@@ -173,11 +175,13 @@ def configured(db):
             enroll(db, s)
 
 
-def claim(db, worker_id, *, now=None, limit=32, router_slots=None):
-    """Lease due jobs, oldest first. router_slots bounds RouterOS leases to 0 or 1.
+def claim(db, worker_id, *, now=None, limit=32, router_slots=None, busy_devices=()):
+    """Lease due jobs, oldest first. router_slots bounds new RouterOS leases.
 
     Routers left out stay due and keep their place; no lease or attempt is spent
     on work that cannot start. Other collectors use the remaining capacity.
+    Jobs of a device that is already being read wait the same way, because the
+    per-device lock admits one collector at a time.
     """
     from app.services.integration_interlock import disabled
     if disabled():return []
@@ -192,18 +196,21 @@ def claim(db, worker_id, *, now=None, limit=32, router_slots=None):
         lane = [Job.kind != "mikrotik"]
         if router_slots:
             router = aliased(Job)
-            lane = [or_(*lane, Job.key == (
+            waiting = (
                 select(router.key)
                 .where(
                     router.kind == "mikrotik",
                     router.enabled.is_(True),
                     router.next_due_at <= now,
                     or_(router.state != "leased", router.lease_until <= now),
+                    router.device_id.not_in(sorted(busy_devices)),
                 )
                 .order_by(router.next_due_at, router.key)
-                .limit(1)
-                .scalar_subquery()
-            ))]
+                .limit(router_slots)
+            )
+            lane = [or_(*lane, Job.key == waiting.scalar_subquery() if router_slots == 1 else Job.key.in_(waiting))]
+    if busy_devices:
+        lane.append(Job.device_id.not_in(sorted(busy_devices)))
     rows = list(
         db.scalars(
             select(Job)
@@ -214,7 +221,12 @@ def claim(db, worker_id, *, now=None, limit=32, router_slots=None):
         )
     )
     claims = []
+    reading = set()
     for row in rows:
+        if router_slots is not None:
+            if row.device_id in reading:
+                continue  # Still due and first in line once this device is free.
+            reading.add(row.device_id)
         if row.state == "leased" and row.lease_token:
             prior = db.get(Attempt, row.lease_token)
             if prior and prior.result == "running":
@@ -237,6 +249,23 @@ def claim(db, worker_id, *, now=None, limit=32, router_slots=None):
         claims.append((row.key, row.lease_token))
     db.flush()
     return claims
+
+
+def router_lane(db):
+    """Take one RouterOS lane until this transaction ends.
+
+    One lane is the original exclusive lock. With more, each poll holds that
+    lock shared plus its own lane, so an exclusive holder (an older worker, the
+    REST collector or source configuration) still excludes every lane.
+    """
+    lanes = settings.rf_scheduler_router_lanes
+    if lanes == 1:
+        return db.scalar(text("SELECT pg_try_advisory_xact_lock(860002)"))
+    if not db.scalar(select(func.pg_try_advisory_xact_lock_shared(ROUTER_LANE))):
+        return False
+    return any(
+        db.scalar(select(func.pg_try_advisory_xact_lock(ROUTER_LANES + i))) for i in range(lanes)
+    )
 
 
 def _poll_snapshot_statement():
@@ -294,10 +323,10 @@ def execute(
     if row.lease_until is None or utc(row.lease_until) < now:
         return fail(db, row, "lease_expired", now, policy)
     if row.kind == "mikrotik":
-        if not device_locked or not db.scalar(
-            text("SELECT pg_try_advisory_xact_lock(860002)")
-        ):
+        if not device_locked or not router_lane(db):
             return defer(db, row, now, policy)
+    elif not device_locked and row.kind in {"snmp", "reachability"}:
+        return defer(db, row, now, policy)
     elif not device_locked:
         return fail(db, row, "overlap_skipped", now, policy)
     if attempt is None:
@@ -583,7 +612,8 @@ def run_batch(
         spool.reconcile(root, db)
         configured(db)
         jobs = claim(
-            db, worker_id, now=now, limit=settings.rf_scheduler_batch_size, router_slots=1
+            db, worker_id, now=now, limit=settings.rf_scheduler_batch_size,
+            router_slots=settings.rf_scheduler_router_lanes,
         )
         db.commit()
 
@@ -661,7 +691,7 @@ class Runner:
                 try:
                     outcome = future.result()
                     self.completed.append(outcome)
-                    if outcome == DEFERRED:
+                    if outcome == DEFERRED and self.pending[future][0].startswith("mikrotik:"):
                         # Another process holds the lane: probe once per delay,
                         # not once per waiting router.
                         self.router_retry_at = time.monotonic() + DEFER_SECONDS
@@ -673,9 +703,11 @@ class Runner:
             return 0
         # In-process state, not database leases, decides whether the lane is free:
         # a crashed worker's unexpired lease must never stall the other routers.
-        router_busy = time.monotonic() < self.router_retry_at or any(
-            key.startswith("mikrotik:") for key, _ in self.pending.values()
+        running = [key for key, _ in self.pending.values()]
+        router_slots = 0 if time.monotonic() < self.router_retry_at else max(
+            0, settings.rf_scheduler_router_lanes - sum(k.startswith("mikrotik:") for k in running)
         )
+        busy = {int(key.rsplit(":", 1)[1]) for key in running if key.rsplit(":", 1)[1].isdigit()}
         with self.factory() as db:
             spool.reconcile(self.root, db)
             configured(db)
@@ -683,7 +715,8 @@ class Runner:
                 db,
                 self.worker_id,
                 limit=min(capacity, settings.rf_scheduler_batch_size),
-                router_slots=0 if router_busy else 1,
+                router_slots=router_slots,
+                busy_devices=busy,
             )
             db.commit()
         for pair in claimed:

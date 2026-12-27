@@ -4,10 +4,39 @@ from datetime import timedelta
 from sqlalchemy import select, cast, String
 from app.core.database import SessionLocal
 from app.core.config import settings
-from app.models.entities import Device, TelemetrySample, NetworkLink
+from app.models.entities import Device, MonitoringJob, TelemetrySample, NetworkLink
 from .contracts import Observation
 from .models import OutageObservation
 from .engine import ingest, reconcile, clock, policy, lock
+
+
+def reachability_signals(db, device_id, value, at):
+    """Combine one ICMP result with the device's other management collector.
+
+    A single failed protocol is never an outage. Lost echoes count as device
+    evidence only beside a management read that is itself timing out; a rejected
+    login or a local fault is a collector problem and stays unknown.
+    """
+    jobs = list(
+        db.scalars(
+            select(MonitoringJob).where(
+                MonitoringJob.device_id == device_id,
+                MonitoringJob.enabled.is_(True),
+                MonitoringJob.kind.in_(("mikrotik", "snmp", "radio", "microwave")),
+            )
+        )
+    )
+    recent = at - timedelta(seconds=policy().stale_seconds)
+    reads = [
+        True
+        if j.last_error is None and j.last_success_at and j.last_success_at >= recent
+        else False
+        if j.last_error in {"timeout", "unavailable"} and j.updated_at >= recent
+        else None
+        for j in jobs
+    ]
+    telemetry = True if True in reads else False if False in reads else None
+    return {"icmp": value["received"] > 0, "telemetry": telemetry, "collector": True}
 
 
 def consume(db, *, now=None, limit=200):
@@ -85,6 +114,12 @@ def consume(db, *, now=None, limit=200):
                             )
                         ),
                     }
+                elif "standard_v1" in raw:
+                    signals = {"collector": True, "telemetry": True, "snmp": True}
+                elif "reachability_v1" in raw:
+                    signals = reachability_signals(
+                        db, row.device_id, raw["reachability_v1"], row.sampled_at
+                    )
                 elif "rf_observation_v1" in raw:
                     from app.services.rf_observation import NormalizedRFTelemetry
 
@@ -153,6 +188,9 @@ def consume(db, *, now=None, limit=200):
             }
         if "mikrotik_v1" in raw and isinstance(raw["mikrotik_v1"], dict):
             body["uptime_seconds"] = raw["mikrotik_v1"].get("uptime_seconds")
+        if "reachability_v1" in raw and signals:
+            body["packet_loss_percent"] = raw["reachability_v1"]["loss_percent"]
+            body["latency_ms"] = raw["reachability_v1"]["latency_avg_ms"]
         try:
             o = Observation.model_validate(body)
         except ValueError:

@@ -53,6 +53,8 @@ Saving GUI configuration does not grant host egress. The packaged offline host p
 
 Migration0048_customer_private_fields is additive. Original0001–0047 must remain byte-identical. It expands canonical name/phone/email/address storage for ciphertext, adds keyed email/SMS lookup indexes, extends the existing connection and adds a private encrypted source-evidence cache. It does not create another customer, ticket or notification system.
 
+Migration `0049_pushover_notifications` follows it. It only adds the Pushover provider, message and receipt tables; `0001`–`0048` are unchanged.
+
 Canonical private fields use authenticated AES-SIV with field-separated keys derived from the existing private notification-vault key. Equality is deliberately visible within a field to preserve exact phone comparisons/deduplication; this is not full-volume encryption. Email lookup uses a keyed index. SMS lookup uses the existing independently keyed callback identity, not an unkeyed phone hash. Source records/ticket content use existing per-record envelope encryption and the existing signup private key. Observation approval digests are keyed. Generic logs/AI/public gateways receive no raw exports or ticket text.
 
 Before enabling native ingestion, quiesce integrations/communications, take the existing encrypted backup with all keys under independent custody, keep offline mode enabled, enable canonical private-field encryption through the reviewed deployment configuration, and run the workspace's bounded offline backfill. Each call handles at most1000 records and reports remaining legacy/index records. Native ingestion refuses a missing key, disabled encryption or incomplete conversion. Keep notifications, SMS and email workers stopped during maintenance.

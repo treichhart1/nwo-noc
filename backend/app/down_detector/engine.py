@@ -389,6 +389,29 @@ def ingest(db, o: Observation, *, now=None):
     }
 
 
+def power_root(root, power, episode, state, now, p):
+    """A site power episode that can explain equipment going dark later.
+
+    Equipment fails when the batteries do, long after utility power, so the
+    normal start-time window does not apply. A UPS that still reports healthy
+    output cannot explain the failure, which then stays independent.
+    """
+    if power.target_id != state.site_id or power.state not in {"down", "degraded"}:
+        return False
+    if root.classification not in {
+        "confirmed_commercial_power_outage",
+        "backup_power_warning",
+        "suspected_power_failure",
+    } or episode.started_at < root.started_at - timedelta(seconds=p.correlation_seconds):
+        return False
+    signals = power.evidence.get("signals", {})
+    exhausted = any(signals.get(k) is False for k in ("ups", "battery", "power_supply"))
+    fresh = now - power.last_seen <= timedelta(seconds=p.stale_seconds)
+    # Without a UPS reading, only the utility loss itself is evidence.
+    unprotected = signals.get("commercial_power") is False and signals.get("ups") is None
+    return fresh and (exhausted or unprotected)
+
+
 def reconcile(db, *, now=None):
     now = now or clock()
     p = policy()
@@ -449,6 +472,10 @@ def reconcile(db, *, now=None):
                     and rs.state == "down"
                     and abs((ep.started_at - root.started_at).total_seconds())
                     <= p.correlation_seconds
+                ):
+                    candidates.append(root)
+                elif rs.kind == "site" and st.kind in {"device", "sector"} and power_root(
+                    root, rs, ep, st, now, p
                 ):
                     candidates.append(root)
             # Ambiguous multiple possible causes are retained as independent uncertain episodes.

@@ -1,5 +1,7 @@
 # Communications acceptance ledger
 
+> **Superseded for Pushover (2026-12-27):** the official documentation was obtained and native Pushover is implemented and tested with synthetic responses. See D038 in `COMPLETION.md`. Text below is kept as history.
+
 This ledger preserves failures and separates implementation from qualified production acceptance. Full initial classification remains in REQUIREMENTS.json. No requested feature was removed.
 
 | Gate | Actual evidence | Disposition |

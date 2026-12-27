@@ -106,18 +106,23 @@ class SNMPPolicy(BaseModel):
 
 class PysnmpGET:
     """No public operation argument: only get_cmd is imported/called."""
-    def __init__(self, *, version_oids=()):
+    def __init__(self, *, version_oids=(), digest_oids=()):
         self.version_oids = frozenset(version_oids)
+        self.digest_oids = frozenset(digest_oids)
+
+    def security(self, credentials):
+        from pysnmp.hlapi.v3arch.asyncio import UsmUserData, usmHMAC192SHA256AuthProtocol, usmAesCfb128Protocol
+        return UsmUserData(credentials.username.get_secret_value(), credentials.auth_key.get_secret_value(),
+            credentials.priv_key.get_secret_value(), authProtocol=usmHMAC192SHA256AuthProtocol, privProtocol=usmAesCfb128Protocol)
 
     async def get(self, address, credentials, oids, timeout):
-        from pysnmp.hlapi.v3arch.asyncio import (SnmpEngine, UsmUserData, UdpTransportTarget, ContextData,
-            ObjectType, ObjectIdentity, get_cmd, usmHMAC192SHA256AuthProtocol, usmAesCfb128Protocol)
+        from pysnmp.hlapi.v3arch.asyncio import (SnmpEngine, UdpTransportTarget, ContextData,
+            ObjectType, ObjectIdentity, get_cmd)
         from pysnmp.proto.rfc1905 import NoSuchObject, NoSuchInstance, EndOfMibView
         from pysnmp.proto.rfc1902 import Integer, Integer32, Counter32, Counter64, Gauge32, TimeTicks, Unsigned32
         engine = SnmpEngine()
         try:
-            user = UsmUserData(credentials.username.get_secret_value(), credentials.auth_key.get_secret_value(),
-                credentials.priv_key.get_secret_value(), authProtocol=usmHMAC192SHA256AuthProtocol, privProtocol=usmAesCfb128Protocol)
+            user = self.security(credentials)
             target = await UdpTransportTarget.create((address, 161), timeout=timeout, retries=0)
             error, status, _, bindings = await get_cmd(engine, user, target, ContextData(),
                 *(ObjectType(ObjectIdentity(oid)) for oid in oids), lookupMib=False)
@@ -132,6 +137,10 @@ class PysnmpGET:
                 key = str(oid)
                 if isinstance(value, (NoSuchObject, NoSuchInstance, EndOfMibView)): result[key] = 'unsupported'
                 elif isinstance(value, (Integer, Integer32, Counter32, Counter64, Gauge32, TimeTicks, Unsigned32)): result[key] = int(value)
+                elif key in self.digest_oids:
+                    # Identity comparison only: the device-supplied text is never retained.
+                    try: result[key] = hashlib.sha256(value.asOctets()[:512]).hexdigest()
+                    except AttributeError: result[key] = None
                 elif key in self.version_oids:
                     # Only explicit firmware OIDs can return a restricted version
                     # scalar. Never retain arbitrary names, credentials or JSON.
