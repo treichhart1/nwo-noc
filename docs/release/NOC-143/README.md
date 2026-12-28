@@ -19,6 +19,7 @@ A commit cannot contain its own results. For the commit that contains this file,
 
 | Commit | Run | Result |
 |---|---|---|
+| `011394d` | [PR 52203471649](https://github.com/treichhart1/nwo-noc/actions/runs/52203471649) | **Failed**: three Powercode tests whose test data went out of date on a slow runner. Test data corrected; the product was right |
 | `22fc729` | [push 52198463816](https://github.com/treichhart1/nwo-noc/actions/runs/52198463816) | **Failed**: installation and database jobs, see below. VM job **passed** |
 | `22fc729` | [PR 52198469705](https://github.com/treichhart1/nwo-noc/actions/runs/52198469705) | **Failed**: same two jobs. VM job **passed** |
 | `fcb269e` | [push 52190545309](https://github.com/treichhart1/nwo-noc/actions/runs/52190545309) | **Failed**: independent VM job |

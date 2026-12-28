@@ -5,7 +5,7 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 - **Updated:** 2026-12-28 UTC by Claude Code (NOC-143)
 - **Active executor:** none; released after the push that contains this entry
 - **Branch / pull request:** `feature/noc-142-production-completion`, [#156](https://github.com/treichhart1/nwo-noc/pull/156), draft and stacked
-- **Commit:** the one containing this entry; previous pushed commit `22fc7298a2269e0aac647611cef2bc4c82190435`
+- **Commit:** the one containing this entry; previous pushed commit `011394d83322399c60bfef0c0f751e1fb4f18d5a`
 - **Migration head:** `0049_pushover_notifications` (`0001`-`0048` unchanged; no new migration)
 - **Decisions:** installation, live monitoring, production and LibreNMS retirement are all NO-GO. See the [NOC-143 report](docs/release/NOC-143/README.md)
 - **Feature freeze:** only critical defects, missing security controls and existing acceptance requirements
@@ -20,9 +20,11 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 | `fcb269e` | [PR 52190551348](https://github.com/treichhart1/nwo-noc/actions/runs/52190551348) | **Failed**: independent VM job, same phase; then the RF release job that depends on it |
 | `22fc729` | [push 52198463816](https://github.com/treichhart1/nwo-noc/actions/runs/52198463816) | **Failed**: installation job (approved dashboard lock) and database job (every-workspace browser check). Independent VM job **passed** |
 | `22fc729` | [PR 52198469705](https://github.com/treichhart1/nwo-noc/actions/runs/52198469705) | **Failed**: same two jobs, same causes. Independent VM job **passed** |
+| `011394d` | [push 52203467068](https://github.com/treichhart1/nwo-noc/actions/runs/52203467068) | Not complete when written: host package job running, no failure so far |
+| `011394d` | [PR 52203471649](https://github.com/treichhart1/nwo-noc/actions/runs/52203471649) | **Failed**: database job, three Powercode tests with a clock fault in their test data |
 | This commit | Look up by commit | Not known when written |
 
-No commit since `0c97fcb` has 26 of 26. The host package job of both `22fc729` runs was still running when this was written.
+No commit since `0c97fcb` has 26 of 26. The host package jobs of the `fcb269e`, `22fc729` and `011394d` push runs were still running when this was written.
 
 ## Done in NOC-143
 
@@ -52,6 +54,10 @@ Not run locally: installer VM, container images and performance gates. This host
 - `qualify_phase.sh` chains scan, inputs, host check and run for one phase. The [host procedure](docs/release/NOC-143/QUALIFICATION-HOST.md) has the Proxmox commands.
 - The candidate packager prints the archive SHA-256 in the job log.
 - [Privacy and Actions assessment](docs/release/NOC-143/REPOSITORY-PRIVACY.md). Visibility unchanged. Standard private runners have 2 CPUs, so required gates will probably fail there.
+
+## Corrected after `011394d`
+
+- Three tests in `test_powercode_integration.py` failed whenever they ran more than 10 minutes after the suite was loaded. The export time was fixed at load, but the package time followed the clock, so the package became newer than its export. The product was right to refuse it. The PR suite took 17:42 and failed; the push suite took 9:41 and passed. Reproduced by ageing the clock 40 minutes; only the test data changed. Every other test file that uses a load-time clock was run the same way.
 
 ## Failures kept
 
