@@ -1,12 +1,9 @@
 // Pure projections of existing authorized responses; never infer missing measurements.
-// The API names the check that answers for a device: TCP, or ICMP when no TCP check exists.
-export function isChecked(device:any){return !!(device.checked_by||device.monitor_enabled)}
-export function checkedAt(device:any):string|null{return (device.checked_by?device.checked_at:device.monitor_last_checked_at)||null}
 export function checkedState(device:any, now=Date.now()) {
-  if (!isChecked(device)) return 'disabled'
-  const at=Date.parse(checkedAt(device)||''),state=device.checked_by?device.checked_state:device.monitor_status
+  if (!device.monitor_enabled) return 'disabled'
+  const at=Date.parse(device.monitor_last_checked_at||'')
   if (!Number.isFinite(at)||at>now+60_000||at<now-900_000) return 'unverified'
-  return state==='up'?'up':state==='down'?'down':'unverified'
+  return device.monitor_status==='up'?'up':device.monitor_status==='down'?'down':'unverified'
 }
 export function siteId(device:any) { return device.wisp_site_id??null }
 export function formatAt(value?:string|null) { const at=Date.parse(value||'');return Number.isFinite(at)?new Date(at).toLocaleString():'Unavailable' }

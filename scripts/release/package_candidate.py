@@ -195,4 +195,4 @@ if __name__=='__main__':
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--qualification',type=Path,help='Authenticated two-workflow first-attempt13/13 evidence; only then prepare rc.2')
     a=parser.parse_args();m=assemble(a.source,a.evidence,a.output,qualification=a.qualification)
-    print(json.dumps({'version':m['version'],'commit':m['commit'],'tree':m['tree'],'production_authorized':False}))
+    print(json.dumps({'version':m['version'],'commit':m['commit'],'tree':m['tree'],'production_authorized':False,'archive_sha256':(a.output/'SHA256SUMS').read_text().split()[0]}))

@@ -17,6 +17,8 @@ Audited 2026-12-28 on the NOC-143 source. This is a source, test and scanner rev
 | R7 | Production signing key, TLS certificate lifetime and backup key custody are not set up. | Blocks production | See the [owner checklist](OWNER-CHECKLIST.md). | Owner |
 | R8 | The database and Redis containers do not drop Linux capabilities or use a read-only root. | Low | Only the private internal network reaches them and no port is published. Tightening needs a recovery test first. | Later change |
 
+The effects of making the repository private are in the [privacy assessment](REPOSITORY-PRIVACY.md).
+
 No history was rewritten, repository visibility was not changed and no credential was rotated.
 
 ## Repository exposure scan

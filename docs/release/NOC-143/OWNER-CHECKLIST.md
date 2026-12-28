@@ -2,6 +2,17 @@
 
 The single list of what is still needed. Items that are already recorded are not repeated here. **Never send a password, key or private address through chat or GitHub.** Documents go to a private location, with their source and SHA-256.
 
+## Do first, in this order
+
+1. [ ] Wait until one commit passes all 26 CI jobs. No action needed.
+2. [ ] Decide on repository privacy and how CI runs afterwards: [assessment](REPOSITORY-PRIVACY.md).
+3. [ ] Approve and create the temporary qualification machine, then run the three phases: [procedure](QUALIFICATION-HOST.md).
+4. [ ] Decide on the controlled installation on VM106 (section 10).
+
+5. [ ] Before 2027-02-21: approve lasting copies of the [old artifacts CI needs](REPOSITORY-PRIVACY.md#artifacts-that-ci-still-needs).
+
+Everything else can be collected meanwhile.
+
 ## 1. Vendor documentation
 
 - [ ] Aviat: MIB archive for the exact firmware, and whether SNMPv3 is licensed
@@ -25,8 +36,10 @@ The single list of what is still needed. Items that are already recorded are not
 
 ## 4. Qualification host
 
-- [ ] Approve one disposable machine for about 25 hours of runs ([specification](QUALIFICATION-HOST.md#machine))
+- [ ] Approve one disposable machine for about 25 hours of runs ([specification](QUALIFICATION-HOST.md#requirements))
+- [ ] Choose a Proxmox node or disk that VM106 and LibreNMS do not share
 - [ ] Name who may start it and who deletes it
+- [ ] Return the evidence archive and its SHA-256
 
 ## 5. Network approvals
 
@@ -56,6 +69,7 @@ The single list of what is still needed. Items that are already recorded are not
 - [ ] SMS: Twilio or Telnyx account, sender and carrier registration
 - [ ] Pushover application and recipients
 - [ ] Email domain and Slack workspace
+- [ ] Decision on an outbound path for messages. The installed system has none, so no provider can send yet
 - [ ] FCC Fabric license, if the filing module will hold Fabric data
 - [ ] Legal review of the Redis and third-party licenses
 
@@ -63,7 +77,7 @@ The single list of what is still needed. Items that are already recorded are not
 
 - [ ] Written approval to install on VM106, naming the accepted commit and archive SHA-256
 - [ ] VM106 snapshot, and a named person who can restore it
-- [ ] Repository decisions from the [security audit](SECURITY-AUDIT.md#findings-to-act-on): private or public, and a protection rule for `main`
+- [ ] A protection rule for `main` ([R2](SECURITY-AUDIT.md#findings-to-act-on)); on a private repository this needs GitHub Pro
 
 ## 11. Live monitoring authorization
 

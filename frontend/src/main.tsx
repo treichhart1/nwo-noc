@@ -15,6 +15,7 @@ import ModuleFrame from "./ui/ModuleFrame"
 import {nav,Page,routes,visibleNavigation} from "./ui/navigation"
 import "./ui/modules.css"
 import Overview from "./ui/Overview"
+import {checkedDevices} from "./ui/checkedDevices"
 import {preference} from "./ui/preferences"
 
 const CustomerHealth=React.lazy(()=>import("./CustomerHealth"))
@@ -59,6 +60,7 @@ useEffect(()=>{load()},[])
 useEffect(()=>{if(page==="rfops"||page==="customers"||page==="notifications")return;const id=setInterval(load,30000);return()=>clearInterval(id)},[page])
 async function sync(){setBusy(true);setMsg("");try{const r=await request("/integrations/uisp/sync",{method:"POST"});setMsg(r.ok===false?`UISP partial synchronization: ${r.imported} devices imported; ${r.failed_sources} sources failed. Review independent integration status.`:`UISP sync completed: ${r.imported} devices imported.`);await load()}catch(e){setMsg((e as Error).message)}finally{setBusy(false)}}
 const shown=useMemo(()=>{const x=q.trim().toLowerCase();return x?devices.filter(d=>[d.name,d.ip_address,d.mac_address,d.model_name,d.site_name].filter(Boolean).some((v:string)=>v.toLowerCase().includes(x))):devices},[devices,q])
+const reachable=useMemo(()=>checkedDevices(devices),[devices])
 if(!dash)return <main className="noc-startup" data-ui-theme={preference<string>("theme","dark")}><RadioTower size={30}/><h1>Network operations</h1>{msg?<div role="alert"><p>{msg}</p><button onClick={()=>{setMsg("");void load()}}>Retry dashboard</button><p>No healthy-state conclusion is available.</p></div>:<p role="status"><RefreshCw className="spin" size={15}/> Loading authorized network evidence · {packageInfo.version}</p>}</main>
 const title=nav.find(n=>n[0]===page)?.[1]||"Dashboard"
 const allowedNav=visibleNavigation(role)
@@ -67,7 +69,7 @@ const resources=[...allowedNav.map(([id,label])=>({key:'nav-'+id,title:label,det
 const notices=[...alerts.map(a=>({key:'alert-'+a.id,title:a.title,detail:(a.site_name||'Unassigned')+' · '+a.severity})),...events.map(e=>({key:'event-'+e.id,title:e.message||e.title||e.event_type||'Monitoring event',detail:e.created_at?new Date(e.created_at).toLocaleString():'Timestamp unavailable'}))]
 return <Workspace nav={allowedNav} page={page} title={title} role={role} username={username} go={navigate} resources={resources} notifications={notices} busy={busy} lastLoaded={lastLoaded} error={msg} sync={sync} refresh={async()=>{setBusy(true);setMsg('');try{await load()}finally{setBusy(false)}}} signOut={async()=>{try{await logout();location.reload()}catch(e){setMsg((e as Error).message)}}}>
 {allowedNav.some(([id])=>id===page)?<>
-{page==="dashboard"&&<Overview dash={dash} monitoring={monitoring} events={events} alerts={alerts} sites={sites} links={links} devices={devices} incidents={incidents} go={navigate}/>}
+{page==="dashboard"&&<Overview dash={dash} monitoring={monitoring} events={events} alerts={alerts} sites={sites} links={links} devices={reachable} incidents={incidents} go={navigate}/>}
 {page==="operations"&&<Operations ops={ops} incidents={incidents} maintenance={maintenance} sites={sites} links={links} onIncident={()=>setModal("incident")} onMaintenance={()=>setModal("maintenance")}/>}
 {page==="incidents"&&<Incidents incidents={incidents} onAdd={()=>setModal("incident")} reload={load}/>}
 {page==="map"&&<NetworkMap sites={sites} links={links}/>}

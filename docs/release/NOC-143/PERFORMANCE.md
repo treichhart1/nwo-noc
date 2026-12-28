@@ -40,4 +40,4 @@ Storage delay was seen at the same time, but no controlled experiment proves it 
 
 ## To remove the blocker
 
-The owner approves and supplies one disposable machine as described in the [host procedure](QUALIFICATION-HOST.md) for about 25 hours of runs.
+The owner approves and supplies one disposable machine as described in the [host procedure](QUALIFICATION-HOST.md) for about 25 hours of runs. The procedure also measures the mixed-collector round there.

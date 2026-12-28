@@ -189,6 +189,8 @@ def main():
                     self.send_error(405);return
                 super().do_GET()
             do_GET=route;do_POST=route;do_PUT=route
+        # Parallel browsers overflow the default queue of 5; the kernel then delays their requests by a second or more.
+        http.server.ThreadingHTTPServer.request_queue_size=128
         server=http.server.ThreadingHTTPServer(('127.0.0.1',19181),functools.partial(Proxy,directory=str(ROOT/'frontend/dist')));servers.append(server);threading.Thread(target=server.serve_forever,daemon=True).start()
         for _ in range(100):
             try:

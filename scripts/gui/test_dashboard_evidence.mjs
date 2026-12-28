@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {checkedState,finite,formatAt,siteId,siteEvidenceState} from '../../frontend/src/ui/dashboardEvidence.ts'
+import {checkedDevices} from '../../frontend/src/ui/checkedDevices.ts'
 const now=Date.parse('2026-11-30T00:00:00Z')
 const device=(status,at,enabled=true)=>({monitor_status:status,monitor_last_checked_at:at,monitor_enabled:enabled})
 test('stale, missing, future and unknown telemetry cannot establish health',()=>{
@@ -25,4 +26,11 @@ test('partial inventory and unmonitored records never produce healthy site color
  assert.equal(siteEvidenceState(site,[up,{...up,monitor_enabled:false}],now),'unknown')
  assert.equal(siteEvidenceState({id:1},[up],now),'unknown')
  assert.equal(siteEvidenceState(site,[{...up,monitor_status:'down'}],now),'down')
+})
+
+test('an ICMP check answers only for devices without a TCP check',()=>{
+ const at='2026-11-29T23:59:00Z',icmp=state=>({...device('unknown',null,false),checked_by:'icmp',checked_state:state,checked_at:at})
+ const tcp={...device('down',at),checked_by:'tcp',checked_state:'down',checked_at:at},none={...device('unknown',null,false),checked_by:null}
+ assert.deepEqual(checkedDevices([icmp('up'),icmp('down'),icmp('unknown'),tcp,none]).map(d=>checkedState(d,now)),['up','down','unverified','down','disabled'])
+ assert.equal(checkedState(checkedDevices([{...icmp('up'),checked_at:'2026-11-29T23:00:00Z'}])[0],now),'unverified')
 })

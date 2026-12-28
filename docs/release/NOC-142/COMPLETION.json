@@ -2868,7 +2868,7 @@
       "feature": "ICMP-only devices counted as unchecked",
       "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
       "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
-      "missing_functionality": "The dashboard now counts TCP and ICMP checks. Customer Health, Equipment and RF Operations still use the TCP check for reachability.",
+      "missing_functionality": "The dashboard now counts TCP and ICMP checks. The approved NOC-137A dashboard files are unchanged; main.tsx passes them the ICMP result. Customer Health, Equipment and RF Operations still use the TCP check for reachability.",
       "external_dependencies": [],
       "required_corrections": [
         "Final exact-source CI, including the independent VM job"
@@ -2882,7 +2882,7 @@
           "exists": true
         },
         {
-          "path": "frontend/src/ui/dashboardEvidence.ts",
+          "path": "frontend/src/ui/checkedDevices.ts",
           "exists": true
         }
       ],
@@ -3035,6 +3035,33 @@
         {
           "kind": "actual_browser_postgresql",
           "scope": "all-modules-acceptance.mjs, with a negative run on the old source"
+        }
+      ]
+    },
+    {
+      "id": "D050",
+      "module": "GUI",
+      "feature": "Maintenance left a refused request open",
+      "implementation_status": "CORRECTED_ACTUAL_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "A reply refused by the per-minute limit was never read, so the browser kept it open and the page hid the reason. The page now reads it and shows the reason.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "Repeated page loads over the limit leave no open request"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/MaintenanceOps.tsx",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_browser_postgresql",
+          "scope": "CI run 52198463816 found it; 2 of 260 loads stalled before the change, 0 of 264 after"
         }
       ]
     }

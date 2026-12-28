@@ -19,6 +19,8 @@ A commit cannot contain its own results. For the commit that contains this file,
 
 | Commit | Run | Result |
 |---|---|---|
+| `22fc729` | [push 52198463816](https://github.com/treichhart1/nwo-noc/actions/runs/52198463816) | **Failed**: installation and database jobs, see below. VM job **passed** |
+| `22fc729` | [PR 52198469705](https://github.com/treichhart1/nwo-noc/actions/runs/52198469705) | **Failed**: same two jobs. VM job **passed** |
 | `fcb269e` | [push 52190545309](https://github.com/treichhart1/nwo-noc/actions/runs/52190545309) | **Failed**: independent VM job |
 | `fcb269e` | [PR 52190551348](https://github.com/treichhart1/nwo-noc/actions/runs/52190551348) | **Failed**: independent VM job |
 | `6d65f60` | [push 52182675173](https://github.com/treichhart1/nwo-noc/actions/runs/52182675173) | **Failed**: independent VM job |
@@ -26,13 +28,18 @@ A commit cannot contain its own results. For the commit that contains this file,
 
 **Cause of the repeated VM failure, now reproduced:** after the test VM restarts, the synthetic routers report a lower uptime. The alert engine then correctly waits for three new samples before confirming a problem again. The test looked too early. It had passed before only because one router was delayed, so its alert from before the restart was still showing. The test now waits for fresh confirmation, which is stricter. Alert behaviour was not changed. `test_restart_evidence_postgres.py` keeps this under test.
 
+**The two `22fc729` failures, both reproduced and corrected:**
+
+- *Installation job:* a guard locks the six dashboard files approved in NOC-137A, and the ICMP correction had edited three of them. Those files are restored byte for byte. `main.tsx` now hands the dashboard the ICMP result instead, so the count stays correct and the guard is unchanged.
+- *Database job:* the every-workspace browser check found that Maintenance left a request open when the per-minute limit refused it. The page never read the reply. It now reads it and shows the real reason.
+
 ## Done in NOC-143
 
 - **Signed host authorization** extended to SNMP, SNMPv2c by exception, ICMP, UPS, sensors, radio, microwave, extra UISP servers, Powercode and LibreQoS. Off by default.
 - **Every-workspace browser test:** all 32 workspaces in dark and light at three sizes, opening every tab and section. It is now part of CI.
 - **Empty pages fixed:** ten workspaces, among them FCC, planning, applications and field, showed an empty page when opened at the general workspace address, such as a bookmark. The menu always worked. The browser test first missed this; it now fails on the old source.
 - **Tower cards fixed:** tower names were broken in the middle of a word.
-- **Misleading status fixed:** a network monitored only by ICMP showed "0 of 0 devices". The dashboard now counts TCP and ICMP checks and names the method.
+- **Misleading status fixed:** a network monitored only by ICMP showed "0 of 0 devices". The dashboard now counts both TCP and ICMP checks.
 - **Missing guard fixed:** SNMP radio and microwave reads now recheck the authorization before every request.
 - **Route test:** fails if any new API route is open without a session.
 - **Private addresses removed** from the current documentation; see the [audit](SECURITY-AUDIT.md) for what remains.
@@ -59,5 +66,6 @@ No migration was added. The head is `0049_pushover_notifications`, and `0001` to
 | 13 | CI results | [Above](#workflow-results) |
 | 14 | Owner checklist | [OWNER-CHECKLIST.md](OWNER-CHECKLIST.md) |
 | 15 | GO / NO-GO | [Above](#go--no-go) |
+| 16 | Repository privacy and Actions usage | [REPOSITORY-PRIVACY.md](REPOSITORY-PRIVACY.md) |
 
 The candidate archive contains the exact source history, a commit and tree manifest, the migration list, dependency lists, SBOMs, image scan reports and checksums. It is marked as a controlled-test candidate, not production-approved.

@@ -18,12 +18,13 @@ async function pass(theme, size) {
   let where = 'start', limited = false; const report = (kind, detail) => problems.push({where, theme, size, kind, detail: String(detail).slice(0, 200)});
   page.on('pageerror', e => report('exception', e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) report('console', m.text()); });
+  const open = new Set(); page.on('request', r => open.add(r)); for (const e of ['requestfinished', 'requestfailed']) page.on(e, r => open.delete(r));
   page.on('request', r => { if (!r.url().startsWith(origin) && !/^(data|blob):/.test(r.url())) report('external', new URL(r.url()).host); });
   // A workspace may be told that something is not configured. It must never ask for something broken.
   page.on('response', r => { if (r.status() === 429) limited = true; if (r.url().startsWith(origin + '/api/') && (r.status() >= 500 || [400, 404, 405, 422].includes(r.status()))) report('api', r.status() + ' ' + r.request().method() + ' ' + new URL(r.url()).pathname); });
   await context.addInitScript(([t, v]) => { localStorage.setItem('nwo_token', t); localStorage.setItem('noc.ui.theme', JSON.stringify(v)); }, [token, theme]);
   const settle = async () => {
-    await page.waitForLoadState('networkidle', {timeout: 20000}).catch(() => report('settle', 'requests did not settle'));
+    await page.waitForLoadState('networkidle', {timeout: 20000}).catch(() => report('settle', 'open: ' + [...open].map(r => new URL(r.url()).pathname)));
     await expect(page.getByRole('status').filter({hasText: /^Loading/})).toHaveCount(0, {timeout: 20000}).catch(() => report('loading', 'still loading after 20 s'));
     const excess = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (excess > 0) report('overflow', excess + ' px');
     for (const text of ['undefined', 'NaN', '[object Object]', 'Invalid Date'])

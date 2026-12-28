@@ -1,95 +1,224 @@
 # Qualification host procedure
 
-For the combined and six-hour performance runs. **No virtual machine has been created or changed.** Creating one needs the owner's written approval. Use a separate disposable machine, not VM106.
+For the combined and six-hour performance runs. **No virtual machine has been created or changed.** This page is for the owner to run after giving written approval. It creates a separate, temporary machine and never touches VM106.
 
-## Why the available hosts do not qualify
+**Not yet tried on a real host.** The Proxmox commands follow the Proxmox manual but were not run. The benchmark commands and the phase script are covered by tests. Stop at the first error and keep its output.
 
-`qualification_preflight.py` was run on the development host on 2026-12-28 ([result](evidence/preflight-development-host.json)): Docker storage uses `nobarrier`, the enforced host profile and clock check failed, and no reviewed image scan was supplied. GitHub runners were rejected earlier for the same `nobarrier` storage, and one GitHub job cannot last six hours plus preparation.
+## Requirements
 
-## Machine
-
-| Item | Required | Recommended |
+| Item | Required by the checker | Use this |
 |---|---|---|
-| System | Ubuntu 24.04 amd64, disposable, no production data | Same |
-| CPU | 4 available, x86-64-v2 or newer | 8 dedicated |
-| Memory | 8 GiB | 16 GiB, no ballooning |
-| Disk | Persistent ext4, 80 GiB free, journal and write barriers on | 200 GiB SSD or NVMe with power-loss protection |
-| Containers | Docker 28 or newer, Compose 2.24 or newer, cgroup v2 with the systemd driver | Same |
-| Clock | NTP synchronized | Same |
-| Network | Outbound HTTPS, DNS and NTP for preparation; inbound SSH from the VPN only | No route to equipment, billing or customer networks |
+| System | Ubuntu 24.04 amd64, disposable, no real data | Official cloud image, checksum verified |
+| vCPUs | 4 | 8, CPU type `host` |
+| RAM | 8 GiB is the practical minimum | 16 GiB, ballooning off |
+| Disk | 80 GiB **free** on ext4 | 200 GiB |
+| Storage | Persistent ext4, journal and write barriers on. No `nobarrier`, tmpfs, overlay or loop file | SSD or NVMe with power-loss protection, `cache=none` |
+| Docker | Engine 28 or newer, Compose 2.24 or newer, local socket | Docker's own packages |
+| cgroup | Version 2, `systemd` or `cgroupfs` driver, limits really enforced | Ubuntu default: v2 and `systemd` |
+| Clock | NTP synchronized | Ubuntu default |
+| Time | See below | About 25 hours of runs, 30 reserved |
 
-The benchmark keeps its original limits whatever the machine size: application 2 CPUs and 768 MiB, PostgreSQL 2 CPUs and 1,024 MiB.
+The benchmark keeps its own limits whatever the machine size: application 2 CPUs and 768 MiB, PostgreSQL 2 CPUs and 1,024 MiB.
 
-## Time
+**Warning:** the runs write to disk constantly for a day. If the machine shares storage or CPU with VM106 or LibreNMS, it can slow them down, and they can spoil the result. Use a node or disk with nothing important on it. If a production system slows down, stop the test machine at once with `qm stop`.
+
+### Network
+
+Inbound: SSH from the management network only. No route to equipment, billing or customer networks.
+
+Outbound DNS and NTP, and HTTPS (HTTP too for Ubuntu packages) while preparing, to:
+
+| Purpose | Hosts |
+|---|---|
+| Ubuntu | `cloud-images.ubuntu.com` (from Proxmox), `archive.ubuntu.com`, `security.ubuntu.com` |
+| Docker | `download.docker.com`, `registry-1.docker.io`, `auth.docker.io`, and Docker's download servers |
+| Source and scanner | `github.com`, `ghcr.io`, `pkg-containers.githubusercontent.com` |
+| Image contents | `pypi.org`, `files.pythonhosted.org`, `proxy.golang.org`, `sum.golang.org`, `dl-cdn.alpinelinux.org` |
+
+The benchmark containers use their own internal network and need no internet. A scan before each phase does.
+
+### Time
 
 | Phase | Reserve at least | Content |
 |---|---:|---|
 | `original` | 4 h | Standard, sustained and mature-history profiles |
-| `combined` | 12 h (16 h advised) | 360 rounds: 2 runs × 500, 1,000 and 2,500 customers × 60 rounds |
+| `combined` | 12 h, better 16 h | 360 rounds: 2 runs x 500, 1,000 and 2,500 customers x 60 rounds |
 | `six-hour` | 8 h | 721 rounds in at least 21,600 measured seconds |
 
-About 25 hours in total, plus building and scanning. Run one phase at a time. Image scans must be under 24 hours old when a phase starts, so scan again for each.
+Run one phase at a time, in this order. Start the next only if the previous one passed.
 
-## Steps
+## 1. Create the machine on Proxmox
 
-Install Ubuntu and Docker as described in [the earlier runner guide](../NOC-140C/RUNNER-SETUP.md#ubuntu-preparation--authorized-empty-test-vm-only). Its image download section is out of date: CI no longer publishes those images, so build them as below.
-
-**1. Get the exact accepted source.** `COMMIT` is the commit named in the [completion report](README.md).
+Run as root on the Proxmox node. Set your own values first. `9143` must be an unused number; never use 106.
 
 ```bash
-git clone https://github.com/treichhart1/nwo-noc.git /srv/noc-qualification/source
+export VMID=9143 STORAGE=local-lvm BRIDGE=vmbr0 SSH_KEY=/root/qualification-key.pub
+```
+
+Look before creating. The storage needs 200 GiB really free, and the VM number must be reported as missing:
+
+```bash
+pvesm status; free -h; nproc; qm list; qm status "$VMID"
+```
+
+Download and verify the image. Continue only if it says `OK`:
+
+```bash
+mkdir -p /root/noc-qualification-image && cd /root/noc-qualification-image && wget -q https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img https://cloud-images.ubuntu.com/noble/current/SHA256SUMS && sha256sum --ignore-missing -c SHA256SUMS
+```
+
+Create, enlarge and start it:
+
+```bash
+qm create "$VMID" --name noc-qualification --ostype l26 --machine q35 --cpu host --sockets 1 --cores 8 \
+  --memory 16384 --balloon 0 --scsihw virtio-scsi-single --net0 "virtio,bridge=$BRIDGE" --onboot 0 \
+  --serial0 socket --vga serial0 \
+  --scsi0 "$STORAGE:0,import-from=/root/noc-qualification-image/noble-server-cloudimg-amd64.img,cache=none,iothread=1,discard=on,ssd=1,backup=0" \
+  --scsi1 "$STORAGE:cloudinit" --boot order=scsi0 \
+  --ciuser nocqual --sshkeys "$SSH_KEY" --ipconfig0 ip=dhcp
 ```
 
 ```bash
-cd /srv/noc-qualification/source && git checkout --detach "$COMMIT" && git status --porcelain && git rev-parse HEAD 'HEAD^{tree}'
+qm disk resize "$VMID" scsi0 200G && qm start "$VMID"
 ```
 
-**2. Build both images and record their exact identities.**
+If your network has no DHCP, use `--ipconfig0 ip=ADDRESS/PREFIX,gw=GATEWAY`. Find the address in your DHCP server, then connect with `ssh nocqual@ADDRESS`. Everything below runs **inside the new machine**.
+
+## 2. Prepare Ubuntu and Docker
+
+Update, stop automatic updates for the length of the test, and restart:
+
+```bash
+sudo apt-get update && sudo apt-get -y full-upgrade && sudo apt-get install -y ca-certificates curl gnupg git python3 python3-venv tmux && sudo systemctl disable --now apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service && sudo reboot
+```
+
+Reconnect. Install Docker from its own signed repository. The key check must match:
+
+```bash
+set -e
+curl -fsS --proto '=https' https://download.docker.com/linux/ubuntu/gpg -o /tmp/docker.asc
+test "$(gpg --show-keys --with-colons /tmp/docker.asc | awk -F: '$1=="fpr"{print $10; exit}')" = 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+sudo install -m 0755 -d /etc/apt/keyrings && sudo install -m 0644 /tmp/docker.asc /etc/apt/keyrings/docker.asc
+echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable' | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt-get update && sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker "$USER"
+sudo install -d -m 0700 -o "$USER" -g "$(id -gn)" /srv/noc-qualification /srv/noc-qualification/evidence
+set +e
+```
+
+Docker access equals root access, which is acceptable only because this machine is disposable. Log out and in again, then compare with the table above:
+
+```bash
+nproc; free -h; df -h /; findmnt -no FSTYPE,OPTIONS /; docker info --format '{{.ServerVersion}} cgroup v{{.CgroupVersion}} {{.CgroupDriver}} {{.Driver}}'; docker compose version; timedatectl show -p NTPSynchronized
+```
+
+## 3. Get the exact source and build the images
+
+`COMMIT` is the accepted commit named in the approval. While the repository is public:
+
+```bash
+export COMMIT=PASTE_THE_40_CHARACTER_COMMIT
+git clone https://github.com/treichhart1/nwo-noc.git /srv/noc-qualification/source && cd /srv/noc-qualification/source && git checkout --detach "$COMMIT" && git rev-parse HEAD 'HEAD^{tree}' && git status --porcelain
+```
+
+The first two lines must match the approved commit and tree, and nothing may follow them. After the repository becomes private, first add a **read-only** deploy key for this machine under the repository's Settings, Deploy keys, and clone from `git@github.com:treichhart1/nwo-noc.git` instead.
 
 ```bash
 docker build -t noc143-backend:test backend && docker build -t noc143-postgres:test -f deploy/Dockerfile.postgres .
 ```
 
+## 4. Check the host
+
+Use your approval reference and the real end of the reservation in UTC. Do not write a time you have not reserved.
+
 ```bash
-export BACKEND_IMAGE=$(docker image inspect --format '{{.Id}}' noc143-backend:test) POSTGRES_IMAGE=$(docker image inspect --format '{{.Id}}' noc143-postgres:test)
+export AUTH_REFERENCE='YOUR-APPROVAL-REFERENCE' LEASE_EXPIRES_AT='YYYY-MM-DDTHH:MM:SSZ'
 ```
 
-**3. Scan them.** Any high or critical finding stops here.
-
 ```bash
-python3 scripts/release/image_security.py --require-no-high --output /srv/noc-qualification/security-1 "$BACKEND_IMAGE" "$POSTGRES_IMAGE"
+scripts/release/qualify_phase.sh original
 ```
 
-**4. Write the input file.** Use your approval reference and the real end of the reservation in UTC.
+This scans both images, records their identities, checks the host and prints the plan. It runs no benchmark. Every check must say `PASS`. `BLOCKED` names the reason and the remedy; correct the machine, never the checker. Two small test containers are started and removed; one is stopped on purpose for using too much memory.
+
+## 5. Run the phases
+
+Work inside `tmux`, so a lost SSH connection does not end the run. Detach with Ctrl-B then D, and return with `tmux attach -t noc`.
 
 ```bash
-umask 077; python3 scripts/release/qualification_runner.py prepare --customers 1000 --backend "$BACKEND_IMAGE" --postgres "$POSTGRES_IMAGE" --security /srv/noc-qualification/security-1 --authorization-reference "REFERENCE" --lease-expires-at "YYYY-MM-DDTHH:MM:SSZ" --inputs /srv/noc-qualification/inputs-1.json
+tmux new -s noc
 ```
 
-**5. Check the host.** Every line must say `PASS`. The probe starts two small containers with no network and removes them.
+**Original profiles**
 
 ```bash
-install -d -m 0700 /srv/noc-qualification/evidence; python3 scripts/release/qualification_preflight.py --inputs /srv/noc-qualification/inputs-1.json --evidence /srv/noc-qualification/evidence --phase original --probe-runtime --output /srv/noc-qualification/preflight-original.json
+scripts/release/qualify_phase.sh original --execute
 ```
 
-**6. Run a phase.** Without `--execute` it only prints the plan. Repeat steps 3 to 6 with new file names for `combined`, then `six-hour`.
+**Combined workload**, only after the original phase passed
 
 ```bash
-python3 scripts/release/qualification_runner.py run --inputs /srv/noc-qualification/inputs-1.json --evidence /srv/noc-qualification/evidence --phase original --execute
+scripts/release/qualify_phase.sh combined --execute
+```
+
+**Genuine six-hour endurance run**, only after the combined phase passed
+
+```bash
+scripts/release/qualify_phase.sh six-hour --execute
+```
+
+Each command repeats the scan and host check first, because scans may be at most 24 hours old. If a reservation ends too soon, set a new real `LEASE_EXPIRES_AT`. During a run, do not reboot, update, snapshot, back up, migrate or suspend the machine.
+
+**Extra measurement of the new collectors.** This is information, not an acceptance gate, and it does not replace a phase. It shows whether the 18 to 20 second round seen on the development host also occurs on proper hardware. Run it after the phases:
+
+```bash
+cd /srv/noc-qualification/source && python3 -m venv /srv/noc-qualification/venv && /srv/noc-qualification/venv/bin/pip install -q --require-hashes --only-binary=:all: -r backend/requirements-test.lock
+docker run -d --rm --name noc143-collector-db -p 127.0.0.1:55499:5432 -e POSTGRES_DB=nwo_noc -e POSTGRES_USER=nwo_noc -e POSTGRES_PASSWORD=disposable-test-only noc143-postgres:test && sleep 10
+export DATABASE_URL=postgresql+psycopg://nwo_noc:disposable-test-only@127.0.0.1:55499/nwo_noc
+(cd backend && for run in 1 2 3; do RF_INTEGRATION_TEST_DATABASE_URL=$DATABASE_URL SECRET_KEY=disposable-test-only-disposable-test-only ADMIN_PASSWORD=disposable-test-only /srv/noc-qualification/venv/bin/python -m pytest -q -s tests/test_combined_collectors_postgres.py; done) 2>&1 | tee /srv/noc-qualification/evidence/collectors.log
+docker rm -f noc143-collector-db
 ```
 
 ## Accept or reject
 
-Accept only if the runner reports `PASS`, every round is at most 15 seconds, and samples and unique receipts are complete. One slow round fails the phase. Keep it; do not rerun unchanged software to get a better number. An interrupted six-hour run starts again from zero, and separate runs cannot be added together.
+Accept a phase only if the last line says `PASS`, every round is at most 15 seconds, and samples and unique receipts are complete. One slow round fails the phase. Keep it; do not rerun unchanged software to get a better number. An interrupted six-hour run starts again from zero, and separate runs cannot be added together.
 
-These runs keep the original workload. The new collectors are measured separately; see [performance](PERFORMANCE.md).
+## 6. Collect and upload the evidence
 
-## Evidence and cleanup
-
-Each run writes a private `run-<time>` directory under `/srv/noc-qualification/evidence` with the preflight, logs, raw JSON, `execution.json` and `SHA256SUMS`.
+Each run has a private `run-<time>` directory with the host check, logs, raw results, `execution.json` and `SHA256SUMS`. Include failed runs.
 
 ```bash
-tar -C /srv/noc-qualification -czf noc143-qualification-evidence.tar.gz evidence && sha256sum noc143-qualification-evidence.tar.gz
+cd /srv/noc-qualification/evidence && for d in run-*/; do (cd "$d" && sha256sum --quiet -c SHA256SUMS && echo "$d OK"); done
 ```
 
-Copy the archive to separate storage and check its hash there. Only then delete this disposable machine. Do not run `docker system prune` on a shared host.
+```bash
+cd /srv/noc-qualification && tar -czf noc143-qualification-evidence.tar.gz evidence attempts && sha256sum noc143-qualification-evidence.tar.gz && ls -lh noc143-qualification-evidence.tar.gz
+```
+
+On the **management computer**, copy it and compare the hash:
+
+```bash
+scp nocqual@ADDRESS:/srv/noc-qualification/noc143-qualification-evidence.tar.gz . && sha256sum noc143-qualification-evidence.tar.gz
+```
+
+Attach that file and its hash to the development session. It is then checked and summarized under `docs/release/NOC-143/evidence/`. Do not attach it to GitHub while the repository is public. The data is synthetic, but logs can name the machine.
+
+## 7. Clean up
+
+Only after the hash matches on the management computer and a second copy exists. If you used a deploy key, delete it on GitHub.
+
+On Proxmox, confirm that this is the right machine. The name must be `noc-qualification`:
+
+```bash
+qm config "$VMID" | grep '^name: noc-qualification$'
+```
+
+```bash
+qm stop "$VMID" && qm destroy "$VMID" --purge && rm -r /root/noc-qualification-image
+```
+
+This permanently deletes the test machine and its disk.
+
+## Why the available hosts do not qualify
+
+`qualification_preflight.py` was run on the development host on 2026-12-28 ([result](evidence/preflight-development-host.json)): Docker storage uses `nobarrier`, the enforced host profile and clock check failed, and no reviewed image scan was supplied. GitHub runners were rejected earlier for the same `nobarrier` storage, and one GitHub job cannot last six hours plus preparation.

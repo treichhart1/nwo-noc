@@ -5,7 +5,7 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 - **Updated:** 2026-12-28 UTC by Claude Code (NOC-143)
 - **Active executor:** none; released after the push that contains this entry
 - **Branch / pull request:** `feature/noc-142-production-completion`, [#156](https://github.com/treichhart1/nwo-noc/pull/156), draft and stacked
-- **Commit:** the one containing this entry; previous pushed commit `fcb269ec83d6e7ecd34575207bb2214bfa839bb4`
+- **Commit:** the one containing this entry; previous pushed commit `22fc7298a2269e0aac647611cef2bc4c82190435`
 - **Migration head:** `0049_pushover_notifications` (`0001`-`0048` unchanged; no new migration)
 - **Decisions:** installation, live monitoring, production and LibreNMS retirement are all NO-GO. See the [NOC-143 report](docs/release/NOC-143/README.md)
 - **Feature freeze:** only critical defects, missing security controls and existing acceptance requirements
@@ -18,9 +18,11 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 | `6d65f60` | [PR 52182681616](https://github.com/treichhart1/nwo-noc/actions/runs/52182681616) | **Failed**: independent VM job, service start limit |
 | `fcb269e` | [push 52190545309](https://github.com/treichhart1/nwo-noc/actions/runs/52190545309) | **Failed**: independent VM job, phase `customer_health_api` |
 | `fcb269e` | [PR 52190551348](https://github.com/treichhart1/nwo-noc/actions/runs/52190551348) | **Failed**: independent VM job, same phase; then the RF release job that depends on it |
+| `22fc729` | [push 52198463816](https://github.com/treichhart1/nwo-noc/actions/runs/52198463816) | **Failed**: installation job (approved dashboard lock) and database job (every-workspace browser check). Independent VM job **passed** |
+| `22fc729` | [PR 52198469705](https://github.com/treichhart1/nwo-noc/actions/runs/52198469705) | **Failed**: same two jobs, same causes. Independent VM job **passed** |
 | This commit | Look up by commit | Not known when written |
 
-No commit since `0c97fcb` has 26 of 26. One `fcb269e` push job was still running when this was written.
+No commit since `0c97fcb` has 26 of 26. The host package job of both `22fc729` runs was still running when this was written.
 
 ## Done in NOC-143
 
@@ -37,11 +39,19 @@ No commit since `0c97fcb` has 26 of 26. One `fcb269e` push job was still running
 | Default backend suite | 2,705 passed, 1,622 skipped (nearly all need PostgreSQL) |
 | PostgreSQL files, in four shards | 2,882 passed, 3 skipped (real ClamAV) |
 | PostgreSQL and packaging files outside the shards | 310 passed; a few files overlap with the shards |
-| Every-workspace browser check | 32 workspaces, 35 views, 8,867 control inspections, passed |
+| Every-workspace browser check | 32 workspaces, 35 views, 8,899 control inspections, passed |
 | Monitoring browser acceptance | 11 checks, 13 screenshots, passed |
 | Supply chain, `pip-audit`, `npm audit`, Bandit | Passed, 0 unreviewed |
 
 Not run locally: installer VM, container images and performance gates. This host cannot qualify them.
+
+## Corrected after `22fc729`
+
+- The six dashboard files approved in NOC-137A are byte-identical again. `ui/checkedDevices.ts` passes them the ICMP result (D044). The lock was not changed.
+- Maintenance reads refused replies, so no request stays open (D050). A first guess, the test server's short connection queue, was wrong as the cause; that queue did overflow and is now longer.
+- `qualify_phase.sh` chains scan, inputs, host check and run for one phase. The [host procedure](docs/release/NOC-143/QUALIFICATION-HOST.md) has the Proxmox commands.
+- The candidate packager prints the archive SHA-256 in the job log.
+- [Privacy and Actions assessment](docs/release/NOC-143/REPOSITORY-PRIVACY.md). Visibility unchanged. Standard private runners have 2 CPUs, so required gates will probably fail there.
 
 ## Failures kept
 
@@ -54,14 +64,19 @@ Not run locally: installer VM, container images and performance gates. This host
 
 ## Open
 
-1. All 26 jobs on one commit, including the VM job with the new signed-scope checks.
+1. All 26 jobs on one commit.
 2. A qualified host for combined 360-round and six-hour runs: [procedure](docs/release/NOC-143/QUALIFICATION-HOST.md).
 3. No outbound path for messages on the installed host (D048). Owner decision.
 4. Vendor documents: Aviat, RACOM RAy3, AF11, RouterOS 6.
-5. Everything in the [owner checklist](docs/release/NOC-143/OWNER-CHECKLIST.md).
+5. **Deadline 2027-02-21:** CI downloads seven artifacts of old runs, and GitHub then starts deleting them. Keep verified copies first: [details](docs/release/NOC-143/REPOSITORY-PRIVACY.md#artifacts-that-ci-still-needs).
+6. Everything in the [owner checklist](docs/release/NOC-143/OWNER-CHECKLIST.md).
 
 ## Next assignment
 
+Performance qualification, then controlled installation. No new features.
+
 1. Read the workflow results for this commit and record the run numbers here.
-2. If all pass, record the archive SHA-256 from `nwo-noc-test-installation-package` for the owner's installation decision.
-3. Do not add features.
+2. If all 26 pass, record the archive SHA-256 from the push run (job `RF offline release acceptance`). Use the push run: the pull request run packages a temporary merge commit.
+3. Owner: create the temporary machine and run `original`, `combined` and `six-hour`.
+4. Check the returned evidence and update the decisions.
+5. Owner: decide on installation on VM106.
