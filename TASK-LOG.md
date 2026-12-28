@@ -5,7 +5,7 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 - **Updated:** 2026-12-28 UTC by Claude Code (NOC-143)
 - **Active executor:** none; released after the push that contains this entry
 - **Branch / pull request:** `feature/noc-142-production-completion`, [#156](https://github.com/treichhart1/nwo-noc/pull/156), draft and stacked
-- **Commit:** the one containing this entry; previous pushed commit `e3db08bcbffa43bd15265a05825c64bcc8d69105`
+- **Commit:** the one containing this entry; previous pushed commit `0322c0430de25b8b549b8eec7f980e2a1b19cd0d`
 - **Migration head:** `0049_pushover_notifications` (`0001`-`0048` unchanged; no new migration)
 - **Decisions:** installation, live monitoring, production and LibreNMS retirement are all NO-GO. See the [NOC-143 report](docs/release/NOC-143/README.md)
 - **Feature freeze:** only critical defects, missing security controls and existing acceptance requirements
@@ -24,8 +24,10 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 | `011394d` | [PR 52203471649](https://github.com/treichhart1/nwo-noc/actions/runs/52203471649) | **Failed**: database job, three Powercode tests with a clock fault in their test data |
 | `6cd66fc` | [push 52210168386](https://github.com/treichhart1/nwo-noc/actions/runs/52210168386) | **Passed**, 13 of 13 |
 | `6cd66fc` | [PR 52210176512](https://github.com/treichhart1/nwo-noc/actions/runs/52210176512) | **Failed**: host package job, sustained round 25 took 15.421 s; then the RF release job that depends on it |
-| `e3db08b` | [push 52231135301](https://github.com/treichhart1/nwo-noc/actions/runs/52231135301) | Not complete when written, no failure so far |
-| `e3db08b` | [PR 52231140806](https://github.com/treichhart1/nwo-noc/actions/runs/52231140806) | **Failed**: host package job, standard rounds of 17.792 and 19.898 s on slow storage; other jobs not complete when written |
+| `e3db08b` | [push 52231135301](https://github.com/treichhart1/nwo-noc/actions/runs/52231135301) | **Failed**: sustained timing gate; figures not available when written |
+| `e3db08b` | [PR 52231140806](https://github.com/treichhart1/nwo-noc/actions/runs/52231140806) | **Failed**: host package job, standard rounds of 17.792 and 19.898 s on slow storage; then the RF release job. The other 11 passed |
+| `0322c04` | [push 52234494243](https://github.com/treichhart1/nwo-noc/actions/runs/52234494243) | **Failed**: host package job, one standard round of 16.225 s on slow storage; then the RF release job |
+| `0322c04` | [PR 52234503063](https://github.com/treichhart1/nwo-noc/actions/runs/52234503063) | **Passed**, 13 of 13 |
 | This commit | Look up by commit | Not known when written |
 
 No commit since `0c97fcb` has 26 of 26. The host package jobs of the `fcb269e`, `22fc729` and `011394d` push runs passed.
@@ -65,7 +67,7 @@ Not run locally: installer VM, container images and performance gates. This host
 
 ## Corrected after `6cd66fc`
 
-- The 15.421 s round was a storage pause. **Reproduced**; no code correction was made: [analysis](docs/release/NOC-143/PERFORMANCE.md#the-6cd66fc-failure-reproduced). A comparison of 51 runs shows that these misses follow slow storage on the machine GitHub assigns, not the source. The same can happen on any commit. Do not rerun the job: qualification accepts only first-attempt runs (`collect_qualification.py`).
+- The 15.421 s round was a storage pause. **Reproduced**; no code correction was made: [analysis](docs/release/NOC-143/PERFORMANCE.md#the-6cd66fc-failure-reproduced). A comparison of 53 runs shows that these misses follow slow storage on the machine GitHub assigns, not the source. The same can happen on any commit. Do not rerun the job: qualification accepts only first-attempt runs (`collect_qualification.py`).
 - The seven old artifacts that CI needs are now verified copies in `docs/release/retained-artifacts/`, read by `retained_evidence.py`. The 2027-02-21 deadline no longer applies.
 - The qualification host procedure starts from the CI package instead of a GitHub clone, and checks the disk first.
 
@@ -80,7 +82,7 @@ Not run locally: installer VM, container images and performance gates. This host
 
 ## Open
 
-1. All 26 jobs on one commit.
+1. All 26 jobs on one commit. Only the performance gate stands in the way, and it depends on the machine GitHub assigns. Do not push commits just to try again. If this commit misses too, the owner decides about a test machine with known storage.
 2. A qualified host for combined 360-round and six-hour runs: [procedure](docs/release/NOC-143/QUALIFICATION-HOST.md).
 3. No outbound path for messages on the installed host (D048). Owner decision.
 4. Vendor documents: Aviat, RACOM RAy3, AF11, RouterOS 6.

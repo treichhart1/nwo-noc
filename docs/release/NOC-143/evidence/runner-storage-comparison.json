@@ -170,6 +170,18 @@
    "rounds_over_15_s": 0
   },
   {
+   "started": "2026-12-28T05:49",
+   "source": "0322c04",
+   "run": "pull_request",
+   "region": "centralus",
+   "processor": "EPYC 9V45",
+   "required_1000_device_rounds": 78,
+   "mean_fsync_ms_median_round": 0.88,
+   "cpu_seconds_median_round": 8.5,
+   "slowest_round_seconds": 8.94,
+   "rounds_over_15_s": 0
+  },
+  {
    "started": "2026-12-27T01:46",
    "source": "12341c2",
    "run": "pull_request",
@@ -566,6 +578,18 @@
    "rounds_over_15_s": 1
   },
   {
+   "started": "2026-12-28T05:49",
+   "source": "0322c04",
+   "run": "push",
+   "region": "westus2",
+   "processor": "EPYC 9V74",
+   "required_1000_device_rounds": 18,
+   "mean_fsync_ms_median_round": 3.01,
+   "cpu_seconds_median_round": 11.0,
+   "slowest_round_seconds": 16.225,
+   "rounds_over_15_s": 1
+  },
+  {
    "started": "2026-12-26T17:17",
    "source": "45b6826",
    "run": "pull_request",
@@ -613,5 +637,18 @@
    "slowest_round_seconds": 17.63,
    "rounds_over_15_s": 4
   }
- ]
+ ],
+ "spool_file_sequence_experiment": {
+  "host": "development container, ext4, competing sync writer",
+  "deliveries": 1000,
+  "threads": 8,
+  "syncs_per_delivery": 3,
+  "median_wall_seconds": {
+   "current": 0.29,
+   "rename without replace": 0.28,
+   "unnamed temporary file": 0.26,
+   "current in 16 directories": 0.34,
+   "rename in 16 directories": 0.31
+  }
+ }
 }

@@ -149,7 +149,7 @@ Look at the disk before spending a day on it. This writes a small file for about
 docker volume create noc-disk-check && docker run --rm -v noc-disk-check:/probe --entrypoint pg_test_fsync noc143-postgres:test -s 10 -f /probe/test; docker volume rm noc-disk-check
 ```
 
-Read the `fdatasync` line under "one 8kB write". This is a warning, not a gate. In 51 CI runs, every one with an average sync of 1.88 ms or more under load missed the 15 second limit, and none up to 1.70 ms did ([figures](PERFORMANCE.md#same-source-different-test-machines)). An idle disk is faster than a loaded one. If this check already shows more than about 1,000 `usecs/op`, choose better storage first.
+Read the `fdatasync` line under "one 8kB write". This is a warning, not a gate. In 53 CI runs, every one with an average sync of 1.88 ms or more under load missed the 15 second limit, and none up to 1.70 ms did ([figures](PERFORMANCE.md#same-source-different-test-machines)). An idle disk is faster than a loaded one. If this check already shows more than about 1,000 `usecs/op`, choose better storage first.
 
 ## 4. Check the host
 
