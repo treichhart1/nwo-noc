@@ -201,6 +201,7 @@ class RadioCollector:
 
     async def collect(self, credentials):
         from app.services.integration_interlock import disabled
+        from app.core_readonly_worker import transport_guard
         if disabled():raise IntegrationFailure('disabled')
         address = self.policy.validate_connection()  # Before socket, sleep or credential use.
         oids = tuple(f.oid for f in self.mapping.fields.values())
@@ -211,6 +212,7 @@ class RadioCollector:
             for attempt in range(self.policy.retries + 1):
                 try:
                     if disabled():raise IntegrationFailure('disabled')
+                    transport_guard()
                     values = await asyncio.wait_for(self.transport.get(address, credentials, oids, self.policy.timeout_seconds),
                                                     timeout=self.policy.timeout_seconds + .5)
                     now = datetime.now(timezone.utc)

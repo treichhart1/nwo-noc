@@ -4,6 +4,7 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    host_scope_origins: str = Field('',max_length=8192,repr=False)
     libreqos_enabled: bool = False
     libreqos_allowed_origins: str = ''
     libreqos_retention_batches: int = Field(3,ge=1,le=10)

@@ -7,6 +7,7 @@ from pydantic import Field, field_validator
 from sqlalchemy import select, func, update
 from sqlalchemy.orm import Session
 from app.core.config import settings
+from app.core.host_scope import signed_source
 from app.customers.powercode_contracts import SafeModel, validate_origin
 from app.customers.powercode_models import PowercodeConnection, PowercodeObservation
 from app.customers.powercode_read import PROFILE, PowercodeReader, private_address
@@ -187,7 +188,7 @@ def state(db):
         'revision': connection.revision if connection else 0, 'source_key': connection.source_key if configured else None,
         'endpoint': connection.endpoint if configured else None, 'options': connection.native_options if configured else {},
         'emergency_disabled': connection.emergency_disabled if configured else True,
-        'host_enabled': settings.powercode_native_enabled, 'offline_mode': settings.offline_mode,
+        'host_enabled': settings.powercode_native_enabled or signed_source('powercode'), 'offline_mode': settings.offline_mode,
         'credential_configured': db.get(NotificationCredential, 'powercode') is not None,
         'state': connection.native_state if configured else {}, 'writes_supported': False,
         'paths': sorted(POWERCODE_READ_PATHS), 'evidence': 'offline software acceptance; live connectivity not verified'}
@@ -201,7 +202,8 @@ def configure(db, user, body):
         raise ValueError('Configuration changed; refresh')
     if not body.emergency_disabled:
         private_store_ready(db)
-        if not settings.powercode_native_enabled or settings.offline_mode or not settings.integrations_admin_approved:
+        direct = settings.powercode_native_enabled and not settings.offline_mode and settings.integrations_admin_approved
+        if not direct and not signed_source('powercode', body.endpoint, body.address):
             raise ValueError('Separately authorized host read-only activation required')
     address = private_address(body.address, [body.address])
     # Origin/IP changes never silently reuse reviewed source associations.

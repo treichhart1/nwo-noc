@@ -1,5 +1,7 @@
 # Isolated qualification runner — operator procedure
 
+> The image and kit downloads below are no longer published by CI. Use the current [qualification host procedure](../NOC-143/QUALIFICATION-HOST.md); this page remains the reference for Ubuntu and Docker preparation.
+
 This procedure creates a **disposable offline test executor**, not an AI NOC installation or production approval. Do not run it on an existing NWO/Proxmox production host. No production credentials, real customers, provider tokens, FCC Fabric or hardware access are needed. Synthetic fixtures only. Do not format an existing disk or change an existing network automatically.
 
 ## VM specification

@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select, func, and_, or_
 from app.models.entities import Device, Site, NetworkLink, MaintenanceWindow, TelemetrySample, Incident
 from app.services.rf_degradation import evaluate_rf_degradation
+from app.services.checked_state import describe
 from app.services.rf_metrics import normalize_rf_metrics
 
 
@@ -22,10 +23,11 @@ def snapshot(db, *, now=None):
         .where(ranked.c.rn<=41).order_by(TelemetrySample.sampled_at,TelemetrySample.id)))
     history={};by_id={d.id:d for d in devices}
     for sample in samples: history.setdefault(sample.device_id,[]).append(sample)
-    monitored=[d for d in devices if d.monitor_enabled]
-    fresh={d.id for d in monitored if d.monitor_last_checked_at and now-timedelta(minutes=15)<=d.monitor_last_checked_at<=now}
-    down={d.id for d in monitored if d.id in fresh and d.monitor_status=='down'}
-    up={d.id for d in monitored if d.id in fresh and d.monitor_status=='up' and d.monitor_consecutive_failures==0}
+    describe(db,devices)
+    monitored=[d for d in devices if d.checked_by]
+    fresh={d.id for d in monitored if d.checked_at and now-timedelta(minutes=15)<=d.checked_at<=now}
+    down={d.id for d in monitored if d.id in fresh and d.checked_state=='down'}
+    up={d.id for d in monitored if d.id in fresh and d.checked_state=='up' and (d.checked_by!='tcp' or d.monitor_consecutive_failures==0)}
     maintenance_sites={w.site_id for w in windows if w.site_id}
     maintenance_links={w.link_id for w in windows if w.link_id}
     global_maintenance=any(w.site_id is None and w.link_id is None for w in windows)
@@ -128,7 +130,7 @@ def snapshot(db, *, now=None):
     for device_id in sorted(roots):
         d=by_id[device_id]
         alerts.append(dict(key=f'device:{d.id}',kind='device_down',severity='critical',device_id=d.id,
-            site_id=d.wisp_site_id,name=d.name,observed_at=(d.monitor_last_down_at or d.monitor_last_checked_at).isoformat(),
+            site_id=d.wisp_site_id,name=d.name,observed_at=((d.monitor_last_down_at if d.checked_by=='tcp' else None) or d.checked_at).isoformat(),
             action='Check upstream reachability and site power before investigating downstream radios'))
     link_states=[]
     for link in links:
@@ -158,11 +160,11 @@ def snapshot(db, *, now=None):
         members=[d.id for d in monitored if d.wisp_site_id==site.id]
         state='unknown' if not members else 'down' if all(i in down for i in members) else 'degraded' if any(i in down or i in rf_degraded for i in members) else 'up' if all(i in up for i in members) else 'unknown'
         site_states.append(dict(id=site.id,name=site.name,state=state,maintenance=global_maintenance or site.id in maintenance_sites))
-    successful=[d.monitor_last_up_at for d in monitored if d.monitor_last_up_at and d.monitor_last_up_at<=now]
+    successful=[at for d in monitored for at in [d.monitor_last_up_at if d.checked_by=='tcp' else d.checked_at if d.checked_state=='up' else None] if at and at<=now]
     return dict(generated_at=now.isoformat(),correlation_confidence='probable_not_confirmed',mode='read_only',execution_enabled=False,
         total_devices=len(devices),synthetic_devices=sum(d.source=='synthetic' for d in devices),monitored_devices=len(monitored),fresh_up=len(up),fresh_down=len(down),
-        stale_checks=sum(d.id not in fresh and d.monitor_last_checked_at is not None for d in monitored),
-        missing_checks=sum(d.monitor_last_checked_at is None for d in monitored),
+        stale_checks=sum(d.id not in fresh and d.checked_at is not None for d in monitored),
+        missing_checks=sum(d.checked_at is None for d in monitored),
         rf_degraded=len(rf_degraded),rf_missing_or_stale=len(missing),
         last_successful_check=max(successful).isoformat() if successful else None,
         active_incidents=len(active),root_outages=len(roots),suppressed_downstream=len(set(suppressed)|(down & microwave_impacted)),

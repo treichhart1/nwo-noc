@@ -2826,6 +2826,217 @@
           "scope": "part of the D035 PostgreSQL suite"
         }
       ]
+    },
+    {
+      "id": "D043",
+      "module": "Host authorization",
+      "feature": "Signed scope for every collector type",
+      "implementation_status": "IMPLEMENTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "SNMP, SNMPv2c by exception, ICMP, UPS, sensors, radio, microwave, extra UISP servers, Powercode and LibreQoS. Off by default, at most 7 days.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "Only exact signed destinations are reachable; expiry, revocation, upgrade and foreign hosts stop collection"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/core_readonly_policy.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/core/host_scope.py",
+          "exists": true
+        },
+        {
+          "path": "scripts/host/core_monitoring.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "unit_and_postgresql",
+          "scope": "test_core_scope_collectors.py, test_host_scope_sources_postgres.py"
+        }
+      ]
+    },
+    {
+      "id": "D044",
+      "module": "Dashboard",
+      "feature": "ICMP-only devices counted as unchecked",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "The dashboard now counts TCP and ICMP checks. Customer Health, Equipment and RF Operations still use the TCP check for reachability.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "ICMP loss alone is unknown, never a confirmed outage"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/services/checked_state.py",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/ui/dashboardEvidence.ts",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "scope": "test_checked_state_postgres.py"
+        }
+      ]
+    },
+    {
+      "id": "D045",
+      "module": "Radio and microwave SNMP",
+      "feature": "Authorization rechecked before each request",
+      "implementation_status": "CORRECTED_FUNCTIONAL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "The two older SNMP transports checked it only at activation and on each worker tick.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "A revoked scope refuses the next request"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/radio_snmp.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/integrations/microwave_snmp.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "unit",
+          "scope": "test_core_scope_collectors.py"
+        }
+      ]
+    },
+    {
+      "id": "D046",
+      "module": "GUI",
+      "feature": "Every workspace, theme and size in a browser",
+      "implementation_status": "IMPLEMENTED_ACTUAL_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "32 workspaces. Most hold little data in this fixture; the existing module previews cover filled views. Extends D016.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "No exception, failed request, overflow, dead or unnamed control"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/tests/all-modules-acceptance.mjs",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_browser_postgresql",
+          "scope": "all-modules-acceptance.mjs"
+        }
+      ]
+    },
+    {
+      "id": "D047",
+      "module": "Security",
+      "feature": "New open API routes are refused by a test",
+      "implementation_status": "IMPLEMENTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "589 of 593 routes need a session; four are reviewed exceptions.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "Any other open route fails the test"
+      ],
+      "source_references": [
+        {
+          "path": "backend/tests/test_route_authentication.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "unit",
+          "passed": 2,
+          "scope": "test_route_authentication.py"
+        }
+      ]
+    },
+    {
+      "id": "D048",
+      "module": "Notifications",
+      "feature": "Outbound message path on the installed host",
+      "implementation_status": "MISSING",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "The signed scope covers equipment and data sources only. Provider addresses change, so exact addresses do not fit. Needs an owner decision.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "A reviewed outbound path with its own approval"
+      ],
+      "source_references": [
+        {
+          "path": "docs/release/NOC-143/ACTIVATION.md",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "none",
+          "passed": 0,
+          "scope": "none"
+        }
+      ]
+    },
+    {
+      "id": "D049",
+      "module": "GUI",
+      "feature": "Ten workspaces empty at the general address; broken tower names",
+      "implementation_status": "CORRECTED_ACTUAL_BROWSER_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Opening ?workspace= for a workspace with its own address showed an empty page. It now redirects. Tower names no longer break in mid-word.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "The every-workspace check fails on the old source and passes on this one"
+      ],
+      "source_references": [
+        {
+          "path": "frontend/src/main.tsx",
+          "exists": true
+        },
+        {
+          "path": "frontend/src/ui/modules.css",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "actual_browser_postgresql",
+          "scope": "all-modules-acceptance.mjs, with a negative run on the old source"
+        }
+      ]
     }
   ]
 }

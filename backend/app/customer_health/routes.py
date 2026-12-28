@@ -5,6 +5,7 @@ from sqlalchemy import select, func, text
 from app.api.deps import require_admin
 from app.core.database import get_db
 from app.core.config import settings
+from app.core.host_scope import signed_source
 from app.customers.routes import customer_operator
 from app.customers.models import CustomerService,CustomerAccount
 from app.models.entities import AuditLog
@@ -73,7 +74,7 @@ def server_get(db,server_id,*,lock=False):
 
 @router.get('/servers')
 def servers(db=Depends(get_db),user=Depends(require_admin)):
-    return {'servers':[server_view(r) for r in db.scalars(select(HealthServer).order_by(HealthServer.id).limit(10))],'live_collection_enabled':settings.libreqos_enabled and settings.integrations_admin_approved and not settings.offline_mode}
+    return {'servers':[server_view(r) for r in db.scalars(select(HealthServer).order_by(HealthServer.id).limit(10))],'live_collection_enabled':settings.libreqos_enabled and settings.integrations_admin_approved and not settings.offline_mode or signed_source('libreqos')}
 
 
 @router.put('/servers/{server_id}')
@@ -84,7 +85,7 @@ def configure(server_id:int,body:ServerInput,db=Depends(get_db),user=Depends(req
         if body.stale_seconds<body.interval_seconds:raise ValueError('Freshness bound must cover the polling interval')
         endpoint=origin(body.origin)
         allowed={origin(v) for v in settings.libreqos_allowed_origins.split(',') if v}
-        if endpoint not in allowed or not 0<=server_id<=1000000 or body.stale_seconds<body.interval_seconds:
+        if (endpoint not in allowed and not signed_source('libreqos',endpoint)) or not 0<=server_id<=1000000 or body.stale_seconds<body.interval_seconds:
             raise ValueError('Invalid approved endpoint or bounds')
         row=server_get(db,server_id,lock=True) if server_id else HealthServer()
         if server_id and body.enabled and db.scalar(select(func.count()).select_from(HealthBinding).where(HealthBinding.server_id==server_id))>body.reviewed_circuit_cap:

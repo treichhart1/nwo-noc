@@ -10,6 +10,7 @@ import re
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from sqlalchemy import select, func, text
 from app.core.config import settings
+from app.core.host_scope import signed_source
 from app.models.entities import UISPServer, Integration, IntegrationBinding, Site, AuditLog
 from app.notifications.models import NotificationCredential
 from app.notifications.secrets import seal, unseal
@@ -141,7 +142,7 @@ def host_enabled(endpoint=None):
 
 def approve(db,id,value,actor):
     admin(actor);row=get(db,id);body=ApprovalInput.model_validate(value)
-    if not body.confirm or body.reference!=body.reference.strip() or len(body.reference.strip())<3 or 'REPLACE' in body.reference or not host_enabled(row.origin) or not row.enabled or credential(db,id) is None:
+    if not body.confirm or body.reference!=body.reference.strip() or len(body.reference.strip())<3 or 'REPLACE' in body.reference or not (host_enabled(row.origin) or signed_source('uisp',row.origin)) or not row.enabled or credential(db,id) is None:
         raise ValueError('Separate host and exact-server read-only authorization required')
     current=fingerprint(db,row)
     if body.fingerprint!=current:raise ValueError('Configuration or credential changed; review the current fingerprint')
@@ -166,7 +167,7 @@ def view(db,row):
     return {k:getattr(row,k) for k in ('id','name','origin','enabled','interval_seconds','max_items','site_mappings','revision')} | {
         'source':namespace(row.id),'fingerprint':fingerprint(db,row),'credential_configured':credential(db,row.id) is not None,
         'authorized':bool(row.approved_fingerprint and row.approved_fingerprint==fingerprint(db,row)),
-        'host_enabled':host_enabled(row.origin),'read_only':True,'last_success_at':success,
+        'host_enabled':host_enabled(row.origin) or signed_source('uisp',row.origin),'read_only':True,'last_success_at':success,
         'last_attempt_at':health.last_attempt_at if health else None,'state':health.status if health else 'not_synchronized',
         'last_error':health.last_error if health and health.last_error in ERROR_CODES else 'sync_failed' if health and health.last_error else None,'imported_count':health.last_item_count if health else 0,
         'received_count':health.last_received_count if health else 0,'skipped_count':health.last_skipped_count if health else 0,
@@ -192,11 +193,11 @@ def sync_server(db,id,*,transport=None,now=None):
     return sync_uisp(db,transport=transport,now=now,evaluate_alerts=True,connection=connection,authorization_check=check)
 
 
-def sync_sources(db,*,now=None,transports=None,respect_intervals=False):
+def sync_sources(db,*,now=None,transports=None,respect_intervals=False,include_legacy=True):
     observation_clock=now
     now=now or datetime.now(timezone.utc);results=[]
     if settings.offline_mode or not settings.integrations_admin_approved:raise IntegrationFailure('disabled')
-    sources=['uisp'] if settings.uisp_enabled else []
+    sources=['uisp'] if settings.uisp_enabled and include_legacy else []
     if settings.uisp_servers_enabled:
         sources += [row.id for row in db.scalars(select(UISPServer).where(UISPServer.enabled.is_(True),UISPServer.approved_fingerprint.is_not(None)).order_by(UISPServer.id).limit(8))]
     for id in sources:

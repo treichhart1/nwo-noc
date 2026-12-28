@@ -1,5 +1,7 @@
 # Production readiness
 
+> Current status, owner checklist and activation steps are in [NOC-143](../NOC-143/README.md). This page is the earlier NOC-142 record.
+
 | Decision | Result |
 |---|---|
 | Continue offline development and review | **GO** |
@@ -21,7 +23,7 @@ Software being complete does not authorize production use. Current commit and wo
 
 ## Software still open
 
-- The signed read-only host worker refuses the new `snmp` and `reachability` kinds. Its signed scope, installer review file and VM acceptance need an extension.
+- An outbound path for messages on the installed host. The signed scope covers equipment and data sources only.
 - RouterOS 6 BGP and PSU fields, OSPFv3 and IPv6 BGP peers.
 - Aviat, RACOM and AF11 profiles, blocked by documentation.
 
@@ -30,7 +32,7 @@ Software being complete does not authorize production use. Current commit and wo
 | # | Action | Unblocks |
 |---:|---|---|
 | 1 | Vendor documents listed in the [matrix](powercode/LIBRENMS-READINESS.md#vendor-documents-the-owner-must-obtain) | Aviat, RACOM, AF11, RouterOS 6, UPS and sensor models |
-| 2 | Approve extending the signed read-only scope to SNMP and ICMP | New collectors on the installed host |
+| 2 | Done in NOC-143: the signed scope covers SNMP and ICMP | A signing key and approver are still needed |
 | 3 | A qualified test host: 4 or more CPUs, cgroup v2, persistent ext4 with working flush, enough space and time | Combined 360-round and six-hour runs |
 | 4 | Pushover application and recipient keys, and one supervised emergency test | On-call alerts |
 | 5 | One pilot device of each model with a read-only account | Live acceptance |

@@ -41,8 +41,10 @@ def main():
     parser.add_argument('--node-contract',action='store_true')
     parser.add_argument('--powercode-contract',action='store_true')
     parser.add_argument('--monitoring-contract',action='store_true')
+    parser.add_argument('--all-modules',action='store_true',help='open every workspace and view over the monitoring fixture')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
+    args.monitoring_contract=args.monitoring_contract or args.all_modules
     if args.node_contract+args.powercode_contract+args.monitoring_contract>1:
         parser.error('Choose one independently seeded native contract per execution')
     base=make_url(os.environ['SUPPORT_INTEGRATION_DB_URL'])
@@ -198,7 +200,7 @@ def main():
             time.sleep(.2)
         else:
             raise RuntimeError('Actual synthetic ASGI startup failed')
-        browser_script='frontend/tests/monitoring-acceptance.mjs' if args.monitoring_contract else 'frontend/tests/powercode-acceptance.mjs' if args.powercode_contract else ('frontend/tests/libreqos-acceptance.mjs' if args.node_contract else 'frontend/tests/health01-acceptance.mjs')
+        browser_script='frontend/tests/all-modules-acceptance.mjs' if args.all_modules else 'frontend/tests/monitoring-acceptance.mjs' if args.monitoring_contract else 'frontend/tests/powercode-acceptance.mjs' if args.powercode_contract else ('frontend/tests/libreqos-acceptance.mjs' if args.node_contract else 'frontend/tests/health01-acceptance.mjs')
         subprocess.run(['node',str(ROOT/browser_script)],cwd=ROOT/'frontend',env={**env,'HEALTH_PREVIEW_OUTPUT':str(output)},check=True)
         (output/'fixture-manifest.json').write_text(json.dumps({'synthetic_only':True,'services':493 if args.powercode_contract else 64,'sites':4,'powercode_contract_fixture':args.powercode_contract,'monitoring_contract_fixture':args.monitoring_contract,'history_samples':1281 if args.powercode_contract else (1890 if args.node_contract else 1280),'native_contract_fixture':args.node_contract,'additional_server_history_samples':10 if args.node_contract else 0,'native_providers_enabled':False,'database':'disposable PostgreSQL','source_revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'source_worktree_dirty':bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())},indent=2))
         success=True

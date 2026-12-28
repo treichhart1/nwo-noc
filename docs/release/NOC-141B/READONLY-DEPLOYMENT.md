@@ -1,5 +1,9 @@
 # NOC-141B read-only operational worker
 
+> Format 1 of the authorization is described here and still works. SNMP, ICMP, UPS, sensors,
+> radio, microwave, extra UISP servers, Powercode and LibreQoS use format 2:
+> [signed host authorization](../NOC-143/SIGNED-HOST-SCOPE.md).
+
 Implementation candidate. Independent exact-archive Ubuntu activation, browser,
 reboot and recovery results must be accepted before operator activation. This
 document grants no live-network or production authorization. Keep PR155 draft.

@@ -103,5 +103,12 @@ These entries need final exact-source CI. None has live acceptance.
 | D040 | Customer support diagnostics: Evidence categories | IMPLEMENTED_POSTGRESQL_TESTED | Nine categories, each supported, not supported or insufficient evidence. Never a confirmed cause; human review required. |
 | D041 | Host installer: Managed start refused after rapid upgrade cycles | CORRECTED_FUNCTIONAL_TESTED | Stop/start cycles of an upgrade could use up the systemd start limit, so the private ingress refused to start. Found in PR run 52182681616. The manager now waits for the unchanged limit window; limits and counters are not reset. |
 | D042 | Monitoring durability: New collector readings rejected by the durable spool | CORRECTED_POSTGRESQL_TESTED | The spool accepted only the earlier job kinds. Found by the new tests before release. |
+| D043 | Host authorization: Signed scope for every collector type | IMPLEMENTED_POSTGRESQL_TESTED | SNMP, SNMPv2c by exception, ICMP, UPS, sensors, radio, microwave, extra UISP servers, Powercode and LibreQoS. Off by default, at most 7 days. |
+| D044 | Dashboard: ICMP-only devices counted as unchecked | CORRECTED_POSTGRESQL_TESTED | The dashboard now counts TCP and ICMP checks. Customer Health, Equipment and RF Operations still use the TCP check for reachability. |
+| D045 | Radio and microwave SNMP: Authorization rechecked before each request | CORRECTED_FUNCTIONAL_TESTED | The two older SNMP transports checked it only at activation and on each worker tick. |
+| D046 | GUI: Every workspace, theme and size in a browser | IMPLEMENTED_ACTUAL_BROWSER_TESTED | 32 workspaces. Most hold little data in this fixture; the existing module previews cover filled views. Extends D016. |
+| D047 | Security: New open API routes are refused by a test | IMPLEMENTED_POSTGRESQL_TESTED | 589 of 593 routes need a session; four are reviewed exceptions. |
+| D048 | Notifications: Outbound message path on the installed host | MISSING | The signed scope covers equipment and data sources only. Provider addresses change, so exact addresses do not fit. Needs an owner decision. |
+| D049 | GUI: Ten workspaces empty at the general address; broken tower names | CORRECTED_ACTUAL_BROWSER_TESTED | Opening ?workspace= for a workspace with its own address showed an empty page. It now redirects. Tower names no longer break in mid-word. |
 
-See the [LibreNMS replacement matrix](powercode/LIBRENMS-READINESS.md), [RouterOS lanes](monitoring/ROUTER-LANES.md) and [production readiness](PRODUCTION-READINESS.md).
+See the [LibreNMS replacement matrix](powercode/LIBRENMS-READINESS.md), [RouterOS lanes](monitoring/ROUTER-LANES.md) [production readiness](PRODUCTION-READINESS.md) and the [NOC-143 report](../NOC-143/README.md).

@@ -4,7 +4,7 @@
 
 Of 22 capabilities, 15 are implemented in software, 4 are partial and 3 are blocked by missing vendor documentation. "Implemented" means source plus passing synthetic tests. The first audit of this file covered `e0176a8`; its statuses are kept in the "Was" column.
 
-**Activation gap:** the signed read-only host worker accepts only its existing collector kinds. Standard SNMP, UPS, sensors and ICMP are refused there until that signed scope is extended and reviewed.
+**Activation:** the signed read-only host authorization now covers standard SNMP, UPS, sensors, ICMP, radio and microwave collectors, off by default. See [signed host authorization](../../NOC-143/SIGNED-HOST-SCOPE.md). Performance qualification and live acceptance are still open.
 
 ## Status
 

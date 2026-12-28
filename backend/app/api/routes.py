@@ -107,13 +107,15 @@ def devices(q: str | None = Query(default=None), status: str | None = None, auth
     if status: stmt = stmt.where(Device.status == status)
     if authorized is not None: stmt = stmt.where(Device.authorized.is_(authorized))
     if site: stmt = stmt.where(or_(Device.site_name == site, Device.wisp_site_id == int(site) if site.isdigit() else False))
-    return list(db.scalars(stmt.order_by(Device.name).limit(limit)))
+    from app.services.checked_state import describe
+    return describe(db, list(db.scalars(stmt.order_by(Device.name).limit(limit))))
 
 @router.get("/devices/{device_id}", response_model=DeviceOut)
 def device(device_id: int, db: Session = Depends(get_db), _=Depends(current_user)):
     item = db.get(Device, device_id)
     if not item: raise HTTPException(status_code=404, detail="Device not found")
-    return item
+    from app.services.checked_state import describe
+    return describe(db, [item])[0]
 
 @router.patch("/devices/{device_id}", response_model=DeviceOut)
 def patch_device(device_id: int, payload: DevicePatch, request: Request, db: Session = Depends(get_db), user: User = Depends(require_operator)):
@@ -460,19 +462,16 @@ def device_telemetry(device_id:int,hours:int=Query(24,ge=1,le=720),limit:int=Que
 
 @router.get("/monitoring/summary", response_model=MonitoringSummary)
 def monitoring_summary(db: Session = Depends(get_db), _=Depends(current_user)):
-    # A single device aggregate replaces five separate device queries.
+    # One aggregate over every checked device: a TCP check, or ICMP without one.
+    from app.services.checked_state import checked
     stale_before = datetime.now(timezone.utc) - timedelta(minutes=15)
+    seen = checked().subquery()
+    count = func.count(seen.c.device_id)
+    is_up, is_down, recent = seen.c.state == "up", seen.c.state == "down", seen.c.at >= stale_before
     enabled, up, down, avg, last, stale, fresh_up, fresh_down, never_checked = db.execute(select(
-        func.count(Device.id).filter(Device.monitor_enabled.is_(True)),
-        func.count(Device.id).filter(Device.monitor_enabled.is_(True), Device.monitor_status == "up"),
-        func.count(Device.id).filter(Device.monitor_enabled.is_(True), Device.monitor_status == "down"),
-        func.avg(Device.monitor_latency_ms).filter(Device.monitor_enabled.is_(True), Device.monitor_status == "up"),
-        func.max(Device.monitor_last_checked_at).filter(Device.monitor_enabled.is_(True)),
-        func.count(Device.id).filter(Device.monitor_enabled.is_(True), or_(
-            Device.monitor_last_checked_at.is_(None), Device.monitor_last_checked_at < stale_before)),
-        func.count(Device.id).filter(Device.monitor_enabled.is_(True), Device.monitor_status == "up", Device.monitor_last_checked_at >= stale_before),
-        func.count(Device.id).filter(Device.monitor_enabled.is_(True), Device.monitor_status == "down", Device.monitor_last_checked_at >= stale_before),
-        func.count(Device.id).filter(Device.monitor_enabled.is_(True), Device.monitor_last_checked_at.is_(None)),
+        count, count.filter(is_up), count.filter(is_down), func.avg(seen.c.latency).filter(is_up), func.max(seen.c.at),
+        count.filter(or_(seen.c.at.is_(None), seen.c.at < stale_before)), count.filter(is_up, recent), count.filter(is_down, recent),
+        count.filter(seen.c.at.is_(None)),
     )).one()
     enabled, up, down = int(enabled or 0), int(up or 0), int(down or 0)
     unknown = max(enabled - up - down, 0)

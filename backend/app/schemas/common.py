@@ -65,6 +65,10 @@ class DeviceOut(ORMModel):
     install_height_ft: float | None
     azimuth: float | None
     last_seen: datetime | None
+    # Which check answers for reachability (TCP or ICMP) and its last result.
+    checked_by: str | None = None
+    checked_state: str | None = None
+    checked_at: datetime | None = None
     monitor_enabled: bool
     monitor_host: str | None
     monitor_port: int

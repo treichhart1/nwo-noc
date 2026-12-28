@@ -57,3 +57,5 @@ Customer Health, tower/AP entry points and private support diagnostics reuse can
 Emergency disable the integration, revoke host collection authorization and stop the existing optional worker/timer using the supported host manager. Do not delete mappings, keys or history to stop polling. Backups must preserve the vault key separately. Existing encrypted recovery tests include the profile, retention, failure state, bindings and history. Restore with live integrations disabled; inspect uncertain external notification attempts before any authorization. A disposable recovery test is not physical off-site disaster recovery.
 
 All previous NOC-142 Pushover, Powercode, radio-write, security/licensing and qualified combined/six-hour performance blockers remain open. Offline contract acceptance is not live connectivity, post-trial entitlement, hardware compatibility or production authorization.
+
+On an installed host, the [signed host authorization](../../NOC-143/SIGNED-HOST-SCOPE.md) names each node with the `telemetry` operation. A node can be approved in the private screen only while its exact origin and address are in the active signed file.

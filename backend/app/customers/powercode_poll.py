@@ -19,7 +19,7 @@ def due(state, field, seconds, at):
         return False  # Corrupt scheduling state requires review, never a tight loop.
 
 
-def cycle(db):
+def cycle(db, *, operations=None):
     from app.customers.powercode_routes import native_operation
     if not settings.powercode_native_enabled or settings.offline_mode or not settings.integrations_admin_approved:
         return {'status': 'disabled'}
@@ -31,6 +31,9 @@ def cycle(db):
         return {'status': 'credential_rotation_required'}
     failures=state.get('operation_failures',{})
     def permitted(operation):
+        # A signed host scope may allow fewer reads than the saved connection.
+        if operations is not None and operation not in operations:
+            return False
         return not failures.get(operation,{}).get('review_required',False)
     at = datetime.now(timezone.utc)
     if state.get('next_attempt'):

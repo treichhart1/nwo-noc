@@ -1,0 +1,66 @@
+{
+  "status": "BLOCKED",
+  "phase": "six-hour",
+  "checks": [
+    {
+      "check": "docker_cgroup_host",
+      "status": "PASS",
+      "evidence": {
+        "cgroup_version": "1",
+        "cgroup_driver": "cgroupfs",
+        "cpus": 4,
+        "storage_driver": "overlayfs"
+      }
+    },
+    {
+      "check": "enforced_host_profile",
+      "status": "BLOCKED",
+      "reason": "Qualified executor requires enforced cgroup v2 limits and at least four CPUs",
+      "remediation": "Use cgroupv2/systemd or cgroupfs,>=4CPUs. The current Cloud is not qualified."
+    },
+    {
+      "check": "ubuntu_cpu_time",
+      "status": "BLOCKED",
+      "reason": "CalledProcessError",
+      "remediation": "UseUbuntu24.04/amd64,at least4availableCPUs andapprovedNTP. Do not fake clock synchronization."
+    },
+    {
+      "check": "runtime_versions",
+      "status": "PASS",
+      "evidence": {
+        "docker": "29.10.2",
+        "compose": "5.8.1"
+      }
+    },
+    {
+      "check": "persistent_storage",
+      "status": "BLOCKED",
+      "reason": "Storage qualification blocked by mount options nobarrier; use an isolated ext4 mount with journal recovery and write barriers enabled. No verified battery-backed/flush-ordering exception is implemented; never remount an existing host automatically.",
+      "remediation": "Prepare private evidence and Docker data on persistentext4 with write barriers/recovery enabled; recommend200GiBSSD/NVMe. Never format/remount an unreviewed device. Obtain independent backing-storage flush evidence."
+    },
+    {
+      "check": "reviewed_inputs_and_lifetime",
+      "status": "BLOCKED",
+      "reason": "Reviewed full scan checksum mismatch",
+      "remediation": "Review source/image/scans,authorize only the isolated test,and attest an execution lease long enough for preparation+measurements+collection. Future uptime is attested,not guaranteed."
+    },
+    {
+      "check": "kernel_runtime_enforcement",
+      "status": "BLOCKED",
+      "remediation": "Explicit --probe-runtime is required for execution; inspection alone cannot qualify the host."
+    }
+  ],
+  "six_hour_executed": false,
+  "lifetime_scope": "Lease is an operator attestation,not a guarantee. Actual measured elapsed time and every runtime proof remain mandatory.",
+  "workload": {
+    "devices": 1000,
+    "pops": 40,
+    "threads": 8,
+    "pool": 10,
+    "backend_cpu": 2,
+    "backend_mib": 768,
+    "postgres_cpu": 2,
+    "postgres_mib": 1024,
+    "max_seconds": 15
+  }
+}

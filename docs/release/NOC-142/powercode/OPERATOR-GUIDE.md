@@ -35,7 +35,7 @@ Incremental timestamps are inclusive, server-local and have no timezone suffix. 
 
 Use the existing private Customer Impact / Powercode workspace. The installed-profile section configures the origin, explicitly approved private backend address, server timezone, polling intervals and reviewed units/status mappings. The existing credential form stores a new raw API key encrypted and never returns it.
 
-The owner's proposed eventual values are origin `https://billing.nwohiobb.com:444`, backend `10.210.0.252`, paths under `/uapi/`, and AI NOC source `10.210.0.245`. Enter the origin without `/uapi/`; paths are fixed in code. These are configuration proposals, not evidence that this application has connected. Authelia/public ingress is unchanged.
+The owner's actual origin, private backend address and AI NOC source address are kept in private records, not in this repository. Example values: origin `https://billing.example.com:444`, backend `203.0.113.41`, source `203.0.113.10`, paths under `/uapi/`. Enter the origin without `/uapi/`; paths are fixed in code. Authelia/public ingress is unchanged.
 
 The transport connects to the exact independently allowlisted private IP, preserves the DNS hostname for Host/SNI/certificate validation, requires certificate verification/TLS1.2+, and rejects redirects, literal-IP HTTPS identities, link-local/loopback/metadata destinations, wildcard origins and unapproved parameters. There is no DNS fallback or certificate bypass.
 
@@ -47,7 +47,7 @@ Server-controlled settings, disabled by default:
 - CUSTOMER_PII_ENCRYPTION_ENABLED: required before native imports
 - Existing INTEGRATIONS_ADMIN_APPROVED and offline/stop-latch controls
 
-Saving GUI configuration does not grant host egress. The packaged offline host policy continues to reject live activation. The optional worker template is not a signed production activation grant. Do not hand-edit policy guards, connect the internal installation network externally or bypass the existing host authorization workflow. Supported live host scope/egress and actual VM106 acceptance must be separately reviewed before activation; this increment does not authorize that change.
+Saving GUI configuration does not grant host egress. Only the signed host authorization described at the end of this page can. The optional worker template is not a signed production activation grant. Do not hand-edit policy guards, connect the internal installation network externally or bypass the existing host authorization workflow. Actual VM106 acceptance still needs separate review and approval.
 
 ## Canonical privacy migration
 
@@ -121,3 +121,7 @@ No credentials or real customer records are needed for development. Before event
 6. Continued LibreQoS entitlement/connectivity and the separate documented /urgent/status capability. The owner's /urgent_status404 is not substituted with a guessed route.
 
 Keep PR156 draft. Do not merge, deploy, notify customers, submit FCC filings, change billing/shaping/equipment or retire LibreNMS. Consult LIBRENMS-READINESS.md and the consolidated NOC-142 matrix; offline software acceptance, controlled installation, live integration acceptance and production authorization are separate decisions.
+
+## Installed host authorization
+
+The [signed host authorization](../../NOC-143/SIGNED-HOST-SCOPE.md) names the server with the `synchronize`, `tickets` and `customer_equipment` operations, each approved separately. Live reads can be enabled in the private screen only while the exact origin and address are in the active signed file.

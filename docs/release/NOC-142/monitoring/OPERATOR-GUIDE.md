@@ -2,7 +2,7 @@
 
 For administrators of the NOC host. Everything here is **off by default** and read-only. No step below is authorized on production equipment yet.
 
-> The signed read-only host worker refuses these collector kinds today. Use them only on a separate approved test host until that signed scope is extended and reviewed.
+> On an installed NOC host, use the [signed host authorization](../../NOC-143/SIGNED-HOST-SCOPE.md) instead of steps 2 to 6 below. It seals the credentials and writes these files itself. The manual steps are for a separate approved test host.
 
 ## What each collector reads
 

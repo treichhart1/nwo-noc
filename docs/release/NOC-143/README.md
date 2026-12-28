@@ -1,0 +1,63 @@
+# NOC-143 completion report
+
+Final qualification and deployment preparation. Development is frozen except for critical defects.
+
+## GO / NO-GO
+
+| Decision | Result | Why |
+|---|---|---|
+| Installation on VM106 | **NO-GO** | 26 of 26 CI jobs must pass on one commit, and written approval is needed |
+| Live monitoring | **NO-GO** | Needs an accepted installation, a signing key and approver, read-only accounts and written approval |
+| Production operation | **NO-GO** | No six-hour qualification, no live acceptance, no production signing, no off-site restore |
+| LibreNMS retirement | **NO-GO** | Three microwave profiles are missing, and there is no live comparison |
+
+If all 26 jobs pass on this commit, only written approval remains for a **controlled-test** installation with every integration off.
+
+## Workflow results
+
+A commit cannot contain its own results. For the commit that contains this file, see the latest runs on [pull request 156](https://github.com/treichhart1/nwo-noc/pull/156) and [TASK-LOG.md](../../../TASK-LOG.md).
+
+| Commit | Run | Result |
+|---|---|---|
+| `fcb269e` | [push 52190545309](https://github.com/treichhart1/nwo-noc/actions/runs/52190545309) | **Failed**: independent VM job |
+| `fcb269e` | [PR 52190551348](https://github.com/treichhart1/nwo-noc/actions/runs/52190551348) | **Failed**: independent VM job |
+| `6d65f60` | [push 52182675173](https://github.com/treichhart1/nwo-noc/actions/runs/52182675173) | **Failed**: independent VM job |
+| `6d65f60` | [PR 52182681616](https://github.com/treichhart1/nwo-noc/actions/runs/52182681616) | **Failed**: independent VM job, for another reason: a service start limit, corrected in `fcb269e` |
+
+**Cause of the repeated VM failure, now reproduced:** after the test VM restarts, the synthetic routers report a lower uptime. The alert engine then correctly waits for three new samples before confirming a problem again. The test looked too early. It had passed before only because one router was delayed, so its alert from before the restart was still showing. The test now waits for fresh confirmation, which is stricter. Alert behaviour was not changed. `test_restart_evidence_postgres.py` keeps this under test.
+
+## Done in NOC-143
+
+- **Signed host authorization** extended to SNMP, SNMPv2c by exception, ICMP, UPS, sensors, radio, microwave, extra UISP servers, Powercode and LibreQoS. Off by default.
+- **Every-workspace browser test:** all 32 workspaces in dark and light at three sizes, opening every tab and section. It is now part of CI.
+- **Empty pages fixed:** ten workspaces, among them FCC, planning, applications and field, showed an empty page when opened at the general workspace address, such as a bookmark. The menu always worked. The browser test first missed this; it now fails on the old source.
+- **Tower cards fixed:** tower names were broken in the middle of a word.
+- **Misleading status fixed:** a network monitored only by ICMP showed "0 of 0 devices". The dashboard now counts TCP and ICMP checks and names the method.
+- **Missing guard fixed:** SNMP radio and microwave reads now recheck the authorization before every request.
+- **Route test:** fails if any new API route is open without a session.
+- **Private addresses removed** from the current documentation; see the [audit](SECURITY-AUDIT.md) for what remains.
+- **Combined workload test** with all collectors, imports, Customer Health, tickets, notifications and dashboard together.
+
+No migration was added. The head is `0049_pushover_notifications`, and `0001` to `0048` are unchanged.
+
+## Deliverables
+
+| # | Deliverable | Where |
+|---:|---|---|
+| 1 | Completion report | This page and the [NOC-142 matrix](../NOC-142/COMPLETION.md) |
+| 2 | Production readiness matrix | [READINESS-MATRIX.md](READINESS-MATRIX.md) |
+| 3 | Screenshot gallery | CI artifact `nwo-noc-all-modules-preview`, plus the existing module previews |
+| 4 | Security and privacy audit | [SECURITY-AUDIT.md](SECURITY-AUDIT.md) |
+| 5 | Vendor dependencies | [Vendor documents](READINESS-MATRIX.md#vendor-documents) |
+| 6 | LibreNMS readiness | [LIBRENMS-READINESS.md](../NOC-142/powercode/LIBRENMS-READINESS.md) |
+| 7 | Performance results | [PERFORMANCE.md](PERFORMANCE.md) |
+| 8 | Six-hour run | Not performed. [Blocker and host procedure](QUALIFICATION-HOST.md) |
+| 9 | Installation candidate and checksums | CI artifact `nwo-noc-test-installation-package`; published only if the jobs before it pass |
+| 10 | VM106 installation guide | [INSTALL-VM106.md](INSTALL-VM106.md) |
+| 11 | Live activation guide | [ACTIVATION.md](ACTIVATION.md) |
+| 12 | Backup and rollback guide | [BACKUP-ROLLBACK.md](BACKUP-ROLLBACK.md) |
+| 13 | CI results | [Above](#workflow-results) |
+| 14 | Owner checklist | [OWNER-CHECKLIST.md](OWNER-CHECKLIST.md) |
+| 15 | GO / NO-GO | [Above](#go--no-go) |
+
+The candidate archive contains the exact source history, a commit and tree manifest, the migration list, dependency lists, SBOMs, image scan reports and checksums. It is marked as a controlled-test candidate, not production-approved.

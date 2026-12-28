@@ -59,6 +59,107 @@ def fixture_diagnostics(run, names):
     return result
 
 
+def second_format(work, passed, *, host, state, release, run, entry, execute, folder, network, image, runtime,
+                  address, routers, uisp_address, site_id, key, authority, ca_input, first_answers):
+    """Signed SNMPv3 and ICMP collection through the real kernel boundary."""
+    import core_monitoring as core
+    from terminal_driver import interact
+    agent = state["project"] + "-switch"
+    run(["docker", "run", "-d", "--name", agent, "--restart=unless-stopped", "--network", network, "--ip", address,
+         "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges:true", "--user=10001:10001",
+         "--tmpfs=/tmp:rw,noexec,nosuid,size=1m", "--health-cmd=test -f /tmp/core-fixture-ready",
+         "--health-interval=1s", "--health-timeout=2s", "--health-retries=60",
+         "--memory=128m", "--cpus=.25", "--sysctl=net.ipv4.ip_unprivileged_port_start=0",
+         "--env=NOC_CORE_FIXTURE=synthetic-only", "--env=PYTHONDONTWRITEBYTECODE=1",
+         "--env=SECRET_KEY=synthetic-core-fixture-32-characters-secret", "--env=ADMIN_PASSWORD=synthetic-fixture-password",
+         "--env=DATABASE_URL=sqlite://", "--env=OFFLINE_MODE=true", "--env=APP_ENV=staging",
+         "--mount", f"type=bind,src={runtime},dst=/fixtures,readonly", "--entrypoint=python", image, "/fixtures/server.py", "snmp"])
+    deadline = time.monotonic() + 60
+    while json.loads(run(["docker", "inspect", agent]).stdout)[0]["State"].get("Health", {}).get("Status") != "healthy":
+        if time.monotonic() > deadline: raise RuntimeError("SNMP fixture did not become ready")
+        time.sleep(1)
+    switch = json.loads(execute(f'''from app.core.database import SessionLocal
+from app.models.entities import Device
+import json
+with SessionLocal() as db:
+ d=Device(source='manual',external_id='core-synthetic-switch',name='Synthetic core switch',vendor='Synthetic',ip_address={address!r},wisp_site_id={site_id!r},enabled=True,authorized=True)
+ db.add(d);db.commit();print(json.dumps(d.id))
+'''))
+    router, router_address = routers[0]
+    collectors = {"snmpv2c_approved": False, "enrolled": [
+        {"kind": "snmp", "device_id": switch, "address": address, "interval_seconds": 60, "credential": "fixture-switch",
+         "config": {"profile": "synthetic-switch", "model": "Synthetic", "firmware": "1.0", "interfaces": [{"index": 7, "name": "uplink-fixture"}]}},
+        *({"kind": "reachability", "device_id": i, "address": a, "interval_seconds": 60, "credential": None, "config": {}}
+          for i, a in ((switch, address), (router, router_address)))],
+        # Named for administrator review only; no shaper is configured, so nothing polls it.
+        "sources": [{"provider": "libreqos", "origin": "https://shaper.core.invalid", "address": uisp_address, "operations": ["telemetry"]}]}
+    enrollment = folder / "collectors.json"; core.write(enrollment, json.dumps(collectors))
+    # The first scope's routers and UISP source stay enrolled; this only adds to them.
+    answers = [*first_answers, ("SNMPv3 read-only user for fixture-switch", "fixture-snmp"),
+               ("authentication key for fixture-switch (hidden): ", "synthetic-snmp-auth-key"),
+               ("privacy key for fixture-switch (hidden): ", "synthetic-snmp-priv-key"),
+               ("Separate read-only pilot authorization reference", "disposable offline SNMP and ICMP fixtures")]
+    inputs = folder / "scope-two"
+    prepared = interact(["python3", release / "scripts/host/core_monitoring.py", "prepare", "--scope-directory", inputs, "--ca-file", ca_input,
+                         "--authority-file", authority, "--controlled-fixture", "--poll-interval-seconds", "60", "--collectors-file", enrollment],
+                        answers, secrets=("synthetic-core-only-password", "synthetic-uisp-read-token", "synthetic-snmp-auth-key", "synthetic-snmp-priv-key"),
+                        timeout=240, evidence=work / "core-collectors-terminal")
+    if prepared.returncode: raise RuntimeError("Collector preparation dialog failed; protected transcript retained")
+    if b"synthetic-snmp" in (inputs / "authorization.json").read_bytes(): raise RuntimeError("Credential entered the reviewed scope")
+    unsigned = run([*entry, "activate", "--scope-directory", str(inputs)], check=False)
+    if unsigned.returncode == 0: raise RuntimeError("Unsigned scope was accepted")
+    run(["openssl", "pkeyutl", "-sign", "-inkey", str(key), "-rawin", "-in", str(inputs / "authorization.json"), "-out", str(inputs / "authorization.sig")])
+    os.chown(inputs / "authorization.sig", 10001, 10001); (inputs / "authorization.sig").chmod(0o400)
+    run([*entry, "disable"])
+    run([*entry, "activate", "--scope-directory", str(inputs)])
+    proof = json.loads((host.lib / "core-readonly/enforcement.json").read_bytes())
+    if proof.get("scope_denied_unapproved_icmp") is not True: raise RuntimeError("Actual ICMP enforcement evidence absent")
+    passed("core_signed_snmp_and_icmp_scope_kernel_enforced")
+    query = f'''from app.core.database import SessionLocal
+from app.models.entities import TelemetrySample,MonitoringJob
+from sqlalchemy import select
+import json
+with SessionLocal() as db:
+ rows=[r for i in {[switch, router]!r} for r in db.scalars(select(TelemetrySample).where(TelemetrySample.device_id==i))]
+ snmp=[r.raw_data['standard_v1'] for r in rows if 'standard_v1' in (r.raw_data or {{}})]
+ echo=[(r.device_id,r.raw_data['reachability_v1']['received']) for r in rows if 'reachability_v1' in (r.raw_data or {{}})]
+ jobs=[{{'key':j.key,'state':j.state,'failures':j.failures,'successes':j.successes}} for j in db.scalars(select(MonitoringJob).where(MonitoringJob.kind.in_(('snmp','reachability'))))]
+ print(json.dumps({{'snmp':len(snmp),'security':sorted({{s['security'] for s in snmp}}),'up':all(s['interfaces'][0]['oper']=='up' for s in snmp),'echo':echo,'jobs':jobs}}))
+'''
+    deadline = time.monotonic() + 240
+    while True:
+        latest = json.loads(execute(query))
+        answered = [[i for i, received in latest["echo"] if i == device and received] for device in (switch, router)]
+        if latest["snmp"] >= 2 and latest["up"] and min(map(len, answered)) >= 2: break
+        if time.monotonic() > deadline: raise RuntimeError("Signed SNMP/ICMP collection deadline: " + json.dumps(latest))
+        time.sleep(4)
+    if latest["security"] != ["snmpv3_authpriv"]: raise RuntimeError("Unexpected SNMP security level")
+    passed("core_actual_snmpv3_and_icmp_samples_through_existing_scheduler")
+    ids = {name: host.compose(release, state, "ps", "-q", name).stdout.decode().strip() for name in ("worker", "backend")}
+    networks = json.loads(run(["docker", "inspect", ids["backend"]]).stdout)[0]["NetworkSettings"]["Networks"]
+    peer = next(iter(networks.values()))["IPAddress"]
+    probe = f"import socket;s=socket.socket();s.settimeout(3);print(s.connect_ex(({peer!r},8000)))"
+    if len(networks) != 1 or run(["docker", "exec", ids["backend"], "python", "-c", probe]).stdout.strip() != b"0":
+        raise RuntimeError("Unsigned destination control did not answer")
+    if run(["docker", "exec", ids["worker"], "python", "-c", probe]).stdout.strip() == b"0":
+        raise RuntimeError("Actual worker reached a destination outside its signed scope")
+    passed("core_actual_worker_rejects_unsigned_destination")
+    known = json.loads(execute('''from app.core.config import settings
+from app.core.host_scope import signed_source
+import json
+print(json.dumps([settings.offline_mode,settings.libreqos_enabled,signed_source('libreqos','https://shaper.core.invalid'),signed_source('libreqos','https://other.core.invalid'),signed_source('powercode')]))
+'''))
+    if known != [True, False, True, False, False]: raise RuntimeError("Offline API scope declaration mismatch")
+    passed("core_api_stays_offline_and_lists_only_signed_sources")
+    records = [json.loads(line) for line in run(["docker", "logs", agent]).stdout.splitlines() if line.startswith(b"{")]
+    if not records or any(not r["accepted"] for r in records): raise RuntimeError("Unexpected SNMP fixture operation")
+    check = run(["docker", "inspect", *host.compose(release, state, "ps", "-q").stdout.decode().split()]).stdout
+    if b"synthetic-snmp" in check: raise RuntimeError("SNMP credential escaped into container metadata")
+    if host.verify() != 0: raise RuntimeError("Installation verification failed with the signed collectors active")
+    passed("core_signed_collectors_verified_with_no_plaintext_credential")
+    return {"snmp_samples": latest["snmp"], "echo_samples": len(latest["echo"]), "security": latest["security"], "kernel": proof}
+
+
 def acceptance(work, passed):
     import manager
     import core_monitoring as core
@@ -290,7 +391,10 @@ print(json.dumps({'protected_etc_read_only':True}))
     if planner['State']['Running'] or planner['HostConfig']['RestartPolicy']['Name']!='no':
         raise RuntimeError('Excluded planning worker retained a restart-capable configuration')
     passed('core_excluded_planning_worker_has_no_restart_policy')
-    result = {"status": "PASS", "controlled_internal_fixtures_only": True, "simultaneous_native_devices": 2,
+    additions = second_format(work, passed, host=host, state=state, release=release, run=run, entry=entry, execute=execute, folder=folder,
+        network=network, image=image, runtime=runtime, address=str(subnet.network_address + 13), routers=list(zip(ids, addresses)),
+        uisp_address=addresses[2], site_id=seeded["site_id"], key=key, authority=authority, ca_input=ca_input, first_answers=answers[:-1])
+    result = {"status": "PASS", "signed_collectors": additions, "controlled_internal_fixtures_only": True, "simultaneous_native_devices": 2,
               "native_samples": latest["counts"], "receipts": latest["receipts"], "degradation_alerts": latest["alerts"],
               "customer_health": health, "private_endpoint_rebinding": True, "production_authorized": False}
     (work / "core-acceptance.json").write_text(json.dumps(result, indent=2))

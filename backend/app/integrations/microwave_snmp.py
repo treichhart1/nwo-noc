@@ -117,6 +117,7 @@ class MicrowaveCollector(RadioCollector):
 
     async def collect(self,credentials):
         from app.services.integration_interlock import disabled
+        from app.core_readonly_worker import transport_guard
         if disabled():raise IntegrationFailure('disabled')
         address=self.policy.validate_connection()
         oids=tuple(f.oid for f in self.mapping.fields.values())
@@ -128,6 +129,7 @@ class MicrowaveCollector(RadioCollector):
                 for attempt in range(self.policy.retries+1):
                     try:
                         if disabled():raise IntegrationFailure('disabled')
+                        transport_guard()
                         result=await asyncio.wait_for(self.transport.get(address,credentials,selected,self.policy.timeout_seconds),self.policy.timeout_seconds+.5)
                         if not isinstance(result,dict) or set(result)-set(selected):raise IntegrationFailure('invalid_response')
                         values.update(result);break
