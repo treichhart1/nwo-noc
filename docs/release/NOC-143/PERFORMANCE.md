@@ -35,7 +35,8 @@ This is not a pass. The host is unqualified, the device delays are invented, and
 | Baseline, extended, round 96 | 15.447 s | Unknown |
 | Baseline, extended, round 118 | 15.035 s | Unknown |
 | `62e0e19`, extended, round 6 | 15.968 s | Unknown |
-| `6cd66fc`, PR run, **required sustained gate**, round 25 | 15.421 s | Storage pause; its origin is unknown. See below |
+| `6cd66fc`, PR run, **required sustained gate**, round 25 | 15.421 s | Storage pause. See below |
+| `e3db08b`, [PR run](https://github.com/treichhart1/nwo-noc/actions/runs/52231140806), **required standard gate**, rounds 1 and 2 | 17.792 s, 19.898 s | Slow storage on the test machine. See below |
 
 For the first five, storage delay was seen at the same time, but no controlled experiment proves it as the cause. See [the full record](../NOC-142/PERFORMANCE-BLOCKERS.md).
 
@@ -46,9 +47,23 @@ For the first five, storage delay was seen at the same time, but no controlled e
 - **What happened:** all threads together waited 18.0 s for disk syncs, against about 6 s normally. Processor time (10.2 s) and the application's own writes (4.1 MB) were normal. All samples and receipts arrived.
 - **Why it shows:** a normal round is already limited by the processor, at about 10 s. A pause in which every thread waits for the disk is added on top. About 5 s of pauses is enough to pass 15 s.
 - **Reproduced:** pausing storage for 5 s in total, with the workload unchanged, raised rounds from 11.2-12.1 s to 15.4-17.0 s, with a similar sync wait (17.5-25.1 s) and no lost sample.
-- **Not known:** what paused the disk. PostgreSQL checkpoint syncs did not; they took 71 ms in the whole run. The GitHub runner's shared disk is possible, but not proven.
+- **Not known:** what paused the disk inside that machine. PostgreSQL checkpoint syncs did not; they took 71 ms in the whole run.
 - **No code correction was made.** Changing the thread switch interval did not help. The avoidable processor work that remains is roughly 5%, too little to absorb such a pause. Fewer syncs, weaker durability or a higher limit are not allowed.
-- **How often:** 5 of the 44 earlier CI runs that were checked missed the 15 s limit in a required gate. In four of them storage waits were high; in `ed7c7af` processor time was high instead.
+- **It follows the test machine, not the source:** see the comparison below.
+
+### Same source, different test machines
+
+GitHub assigns a different machine to each run. The required 1,000-device rounds of 51 runs were [compared](evidence/runner-storage-comparison.json). Workload and limits were the same in all of them.
+
+| Average disk sync in the run | Runs | Over 15 s |
+|---|---:|---:|
+| Up to 1.70 ms | 44 | 0 |
+| 1.71 ms, slow processor (`ed7c7af`) | 1 | 1 |
+| 1.88 ms and more | 6 | 6 |
+
+- All six storage misses ran on machines with an EPYC 9V74 processor in `eastus2` or `westus2`. Seven other runs on that processor type passed.
+- For five of the six commits, the other run finished the same gate on another machine and passed. For `e3db08b` it was still running when this was written.
+- This shows that these misses came from the assigned machine's storage. It does not turn a failed run into a pass, and the limit stays.
 
 **Consequence for the owner:** steady, fast storage is a real requirement of this software, for the test machine and for VM106.
 

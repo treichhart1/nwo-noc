@@ -19,7 +19,9 @@ A commit cannot contain its own results. For the commit that contains this file,
 
 | Commit | Run | Result |
 |---|---|---|
-| `6cd66fc` | [push 52210168386](https://github.com/treichhart1/nwo-noc/actions/runs/52210168386) | 11 jobs passed, none failed; host package job still in its long diagnostics when written. Its required timing gates passed |
+| `e3db08b` | [push 52231135301](https://github.com/treichhart1/nwo-noc/actions/runs/52231135301) | Not complete when written, no failure so far |
+| `e3db08b` | [PR 52231140806](https://github.com/treichhart1/nwo-noc/actions/runs/52231140806) | **Failed**: two standard rounds took 17.8 and 19.9 s on a test machine with slow storage. [Comparison](PERFORMANCE.md#same-source-different-test-machines) |
+| `6cd66fc` | [push 52210168386](https://github.com/treichhart1/nwo-noc/actions/runs/52210168386) | **Passed**, 13 of 13 |
 | `6cd66fc` | [PR 52210176512](https://github.com/treichhart1/nwo-noc/actions/runs/52210176512) | **Failed**: one sustained round took 15.421 s; then the release job that depends on it. [Analysis](PERFORMANCE.md#the-6cd66fc-failure-reproduced) |
 | `011394d` | [push 52203467068](https://github.com/treichhart1/nwo-noc/actions/runs/52203467068) | **Passed**, 13 of 13 |
 | `011394d` | [PR 52203471649](https://github.com/treichhart1/nwo-noc/actions/runs/52203471649) | **Failed**: three Powercode tests whose test data went out of date on a slow runner. Test data corrected; the product was right |
