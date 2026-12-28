@@ -1,6 +1,6 @@
 # Qualification host procedure
 
-For the combined and six-hour performance runs. **No virtual machine has been created or changed.** This page is for the owner to run after giving written approval. It creates a separate, temporary machine and never touches VM106.
+For all performance runs: original, combined and six-hour. This machine alone decides whether the 15-second limit is met: [policy](../PERFORMANCE-POLICY.md). **No virtual machine has been created or changed.** This page is for the owner to run. It creates a separate, temporary machine and never touches VM106.
 
 **Not yet tried on a real host.** The Proxmox commands follow the Proxmox manual but were not run. The candidate check in section 3 was run with a real CI package. The phase script and the benchmark checks are covered by tests. Stop at the first error and keep its output.
 
@@ -114,7 +114,7 @@ nproc; free -h; df -h /; findmnt -no FSTYPE,OPTIONS /; docker info --format '{{.
 
 ## 3. Check the candidate and build the images
 
-Use the package from the accepted **push** run. The approval names its commit, tree and archive SHA-256. Sign in to GitHub on the management computer, open that run, download the artifact `nwo-noc-test-installation-package` and unzip it. GitHub keeps it for 30 days. Copy the `.tar.gz` inside it to the machine:
+Use the package from the accepted **push** run, and the commit, tree and archive SHA-256 handed over with it. The package says `NOT QUALIFIED`; that is correct until these runs are accepted. Sign in to GitHub on the management computer, open that run, download the artifact `nwo-noc-test-installation-package` and unzip it. GitHub keeps it for 30 days. Copy the `.tar.gz` inside it to the machine:
 
 ```bash
 scp nwo-noc-*.tar.gz nocqual@ADDRESS:/srv/noc-qualification/candidate.tar.gz
@@ -163,7 +163,7 @@ export AUTH_REFERENCE='YOUR-APPROVAL-REFERENCE' LEASE_EXPIRES_AT='YYYY-MM-DDTHH:
 scripts/release/qualify_phase.sh original
 ```
 
-This scans both images, records their identities, checks the host and prints the plan. It runs no benchmark. Every check must say `PASS`. `BLOCKED` names the reason and the remedy; correct the machine, never the checker. Two small test containers are started and removed; one is stopped on purpose for using too much memory.
+This scans both images, records their identities, contents and source, checks the host and prints the plan. It runs no benchmark. Every check must say `PASS`. `BLOCKED` names the reason and the remedy; correct the machine, never the checker. Two small test containers are started and removed; one is stopped on purpose for using too much memory.
 
 ## 5. Run the phases
 
@@ -205,7 +205,7 @@ docker rm -f noc143-collector-db
 
 ## Accept or reject
 
-Accept a phase only if the last line says `PASS`, every round is at most 15 seconds, and samples and unique receipts are complete. One slow round fails the phase. Keep it; do not rerun unchanged software to get a better number. An interrupted six-hour run starts again from zero, and separate runs cannot be added together.
+Accept a phase only if the last line says `"status": "PASS"`. That line appears only when every round took at most 15 seconds and all samples and unique receipts are complete. One slow round fails the phase. Keep it; do not rerun unchanged software to get a better number. The [final acceptance criteria](../PERFORMANCE-POLICY.md#final-acceptance-criteria) cover all phases together. An interrupted six-hour run starts again from zero, and separate runs cannot be added together.
 
 ## 6. Collect and upload the evidence
 
@@ -225,7 +225,7 @@ On the **management computer**, copy it and compare the hash:
 scp nocqual@ADDRESS:/srv/noc-qualification/noc143-qualification-evidence.tar.gz . && sha256sum noc143-qualification-evidence.tar.gz
 ```
 
-Attach that file and its hash to the development session. It is then checked and summarized under `docs/release/NOC-143/evidence/`. Do not attach it to GitHub while the repository is public. The data is synthetic, but logs can name the machine.
+Attach that file and its hash to the development session. There `collect_qualification.py` checks every file, the host checks, the source, the images and all rounds, together with both CI runs. The result is summarized under `docs/release/NOC-143/evidence/`. Do not attach it to GitHub while the repository is public. The data is synthetic, but logs can name the machine.
 
 ## 7. Clean up
 

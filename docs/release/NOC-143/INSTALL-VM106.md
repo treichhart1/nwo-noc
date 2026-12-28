@@ -7,6 +7,7 @@ Stay with the existing design: Ubuntu 24.04, Docker, private loopback HTTPS on p
 ## Before you start
 
 - [ ] All 26 CI jobs passed on that commit ([results](README.md#workflow-results)).
+- [ ] The owner reviewed and accepted the host qualification of that commit ([criteria](../PERFORMANCE-POLICY.md#final-acceptance-criteria)).
 - [ ] VM106 has 4 or more CPUs, 8 GiB memory, 120 GiB free disk and a CPU type of x86-64-v2 or newer. The Proxmox default `qemu64` type fails.
 - [ ] Persistent ext4 storage and a synchronized clock.
 - [ ] A Proxmox snapshot, and a named person who can restore it.

@@ -1,12 +1,17 @@
-"""Authenticated, read-only final CI evidence collection. Never release approval."""
+"""Authenticated, read-only final evidence collection. Never release approval.
+
+CI proves everything except round time. Performance comes only from the three phases that
+qualification_runner.py executed on the dedicated host (docs/release/PERFORMANCE-POLICY.md).
+"""
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
 from pathlib import Path
 from qualified_environment import validate as validate_environment
-from pilot_benchmark import require_combined,require_six_hour
+from pilot_benchmark import require_acceptance,require_combined,require_mature,require_six_hour,require_soak
 
 REPOSITORY = "treichhart1/nwo-noc"
 JOBS = {
@@ -24,24 +29,121 @@ JOBS = {
     "Independent Ubuntu VM reboot and second-host recovery",
     "RF offline release acceptance",
 }
+# Every report the dedicated host must supply, with the phase and file it comes from.
+REPORTS = {
+    "standard": ("original", "standard.json"),
+    "sustained": ("original", "sustained.json"),
+    "mature": ("original", "mature.json"),
+    "combined": ("combined", "combined-1.json"),
+    "combined_repeat": ("combined", "combined-2.json"),
+    "long_duration": ("six-hour", "six-hour.json"),
+}
+# Results per phase, including the mature check and the two reconciliations of the combined phase.
+PHASES = {"original": 4, "combined": 8, "six-hour": 1}
+HOST_CHECKS = {
+    "docker_cgroup_host",
+    "enforced_host_profile",
+    "ubuntu_cpu_time",
+    "runtime_versions",
+    "persistent_storage",
+    "reviewed_inputs_and_lifetime",
+    "source_image_identity",
+    "kernel_runtime_enforcement",
+}
+
+
+def host_run(directory, phase):
+    """Read one run directory of qualification_runner.py and verify every retained file."""
+    files = {}
+    for line in (directory / "SHA256SUMS").read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        files[name] = digest
+    present = {
+        p.relative_to(directory).as_posix()
+        for p in directory.rglob("*")
+        if p.is_symlink() or not p.is_dir()
+    } - {"SHA256SUMS"}
+    if present != set(files):
+        raise ValueError("Missing or unlisted host evidence file")
+    for name, digest in files.items():
+        path = directory / name
+        if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError("Altered host evidence file")
+    reports = {
+        key: json.loads((directory / name).read_text())
+        for key, (owner, name) in REPORTS.items()
+        if owner == phase
+    }
+    return reports, {
+        "execution": json.loads((directory / "execution.json").read_text()),
+        "preflight": json.loads((directory / "preflight.json").read_text()),
+        "files": files,
+    }
+
+
+def require_host_runs(proof, commit):
+    """Every performance report must come from a complete phase on a qualified host."""
+    runs = proof["host_runs"]
+    if set(runs) != set(PHASES):
+        raise ValueError("All three dedicated-host phases required")
+    images = {role: proof["standard"][role] for role in ("backend", "postgres")}
+    trees = set()
+    for phase, commands in PHASES.items():
+        execution, preflight = runs[phase]["execution"], runs[phase]["preflight"]
+        results = execution.get("results", [])
+        if (
+            execution.get("status") != "PASS"
+            or execution.get("phase") != phase
+            or execution.get("source_commit") != commit
+            or len(results) != commands
+            or any(row.get("return_code") != 0 for row in results)
+        ):
+            raise ValueError("Complete passed dedicated-host phase required: " + phase)
+        trees.add(execution.get("source_tree"))
+        checks = {row.get("check"): row for row in preflight.get("checks", [])}
+        if (
+            preflight.get("status") != "PASS"
+            or preflight.get("phase") != phase
+            or set(checks) != HOST_CHECKS
+            or any(row.get("status") != "PASS" for row in checks.values())
+        ):
+            raise ValueError("Passed dedicated-host preflight required: " + phase)
+        inputs = checks["reviewed_inputs_and_lifetime"]["evidence"]
+        if inputs.get("source_commit") != commit or any(
+            inputs[role]["image_id"] != images[role] for role in images
+        ):
+            raise ValueError("Host inputs do not match the measured source and images")
+    for mode in REPORTS:
+        report = proof[mode]
+        if report.get("source_commit") != commit or report.get("verified_backend_source") is not True:
+            raise ValueError("Exact-source host report required: " + mode)
+        if any(report[role] != images[role] for role in images):
+            raise ValueError("Every host report must measure the same images")
+        trees.add(report.get("source_tree"))
+    if len(trees) != 1:
+        raise ValueError("One exact source tree required for every host report")
 
 
 def validate(proof, commit):
-    if not isinstance(proof, dict) or set(proof) != {
-        "workflows",
-        "long_duration",
-        "mature",
-        "combined",
-    }:
-        raise ValueError("Two CI workflows, combined workload and completed six-hour diagnostic required")
-    for mode in ("long_duration", "mature", "combined"):
+    if not isinstance(proof, dict) or set(proof) != {"workflows", "host_runs", *REPORTS}:
+        raise ValueError("Two CI workflows and every dedicated-host report required")
+    for mode in REPORTS:
         for role in ("backend", "postgres"):
             if not re.fullmatch(r"sha256:[a-f0-9]{64}", str(proof[mode].get(role, ""))):
                 raise ValueError("Immutable diagnostic image identities required")
-    combined=proof["combined"]
-    if combined.get("source_commit")!=commit or combined.get("verified_backend_source") is not True:
-        raise ValueError("Exact-source combined workload evidence required")
-    require_combined(combined)
+    for mode, gate in (("standard", require_acceptance), ("sustained", require_soak)):
+        if "support_load_limits" not in proof[mode]:
+            raise ValueError("Original workload with concurrent support load required")
+        gate(proof[mode])
+    inputs = []
+    for mode in ("combined", "combined_repeat"):
+        combined = proof[mode]
+        if combined.get("source_commit") != commit or combined.get("verified_backend_source") is not True:
+            raise ValueError("Exact-source combined workload evidence required")
+        require_combined(combined)
+        inputs += [row.get("input_sha256") for row in combined.get("combined_execution_proofs") or []]
+    if len(inputs) != 6 or len(set(inputs)) != 6 or None in inputs:
+        raise ValueError("Two independent combined runs, 360 rounds in total, required")
     mature = proof["mature"]
     if (
         mature.get("source_commit") != commit
@@ -50,41 +152,7 @@ def validate(proof, commit):
         or not mature.get("mature_diagnostic")
     ):
         raise ValueError("Exact-source complete mature diagnostic required")
-    profiles = mature.get("records", [])
-    if [r.get("seed_samples_per_device") for r in profiles] != [0, 60, 100, 1000, 2000]:
-        raise ValueError("Every mature dataset profile required")
-    for profile in profiles:
-        depth = profile["seed_samples_per_device"]
-        rows = profile.get("rounds", [])
-        if (
-            len(rows) != 6
-            or profile.get("devices") != 1000
-            or profile.get("sites") != 40
-        ):
-            raise ValueError("Complete mature workload required")
-        for n, row in enumerate(rows, 1):
-            state = row.get("stability", {})
-            if (
-                row.get("round") != n
-                or not 0 < row.get("elapsed_seconds", 0) <= 15
-                or row.get("samples") != 1000
-                or state.get("samples") != (depth + n) * 1000
-                or state.get("receipts") != (depth + n) * 1000
-                or any(
-                    state.get(k) != 0
-                    for k in [
-                        "leased",
-                        "due",
-                        "outbox",
-                        "incorrect_device_counts",
-                        "duplicate_sample_slots",
-                        "incorrect_receipt_devices",
-                    ]
-                )
-            ):
-                raise ValueError(
-                    "Mature performance/integrity remains unresolved; no rc.2"
-                )
+    require_mature(mature)
     longrun = proof["long_duration"]
     require_six_hour(longrun)
     if (
@@ -163,6 +231,7 @@ def validate(proof, commit):
             raise ValueError(
                 "Long-duration performance/integrity remains unresolved; no rc.2"
             )
+    require_host_runs(proof, commit)
     proof = proof["workflows"]
     if not isinstance(proof, list) or len(proof) != 2:
         raise ValueError("Two independent workflow records required")
@@ -226,21 +295,19 @@ if __name__ == "__main__":
     p.add_argument("--commit", required=True)
     p.add_argument("--push-run", type=int, required=True)
     p.add_argument("--pr-run", type=int, required=True)
-    p.add_argument("--long-report", type=Path, required=True)
-    p.add_argument("--mature-report", type=Path, required=True)
-    p.add_argument("--combined-report", type=Path, required=True)
+    for phase in PHASES:
+        p.add_argument(f"--{phase}-run", type=Path, required=True, help="Unpacked run directory of this phase")
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
-    proof = {
-        "workflows": [collect(a.push_run), collect(a.pr_run)],
-        "long_duration": json.loads(a.long_report.read_text()),
-        "mature": json.loads(a.mature_report.read_text()),
-        "combined": json.loads(a.combined_report.read_text()),
-    }
+    proof = {"host_runs": {}}
+    for phase in PHASES:
+        reports, proof["host_runs"][phase] = host_run(getattr(a, phase.replace("-", "_") + "_run"), phase)
+        proof.update(reports)
+    proof["workflows"] = [collect(a.push_run), collect(a.pr_run)]
     validate(proof, a.commit)
     with a.output.open("x") as f:
         json.dump(proof, f, indent=2)
         f.write("\n")
     print(
-        "Both exact-head workflows passed; evidence recorded. Production remains unauthorized."
+        "Both exact-head workflows and all three host phases passed; evidence recorded. Production remains unauthorized."
     )

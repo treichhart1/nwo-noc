@@ -31,7 +31,7 @@ jobs:
           ruff check backend/app scripts --select F821,F822,F823
           bandit -r backend/app -f json -o bandit.json --exit-zero
           python scripts/release/check_audit_findings.py bandit.json
-          bandit -r scripts/host scripts/release/package_candidate.py scripts/release/collect_qualification.py scripts/release/qualified_environment.py scripts/release/qualification_preflight.py scripts/release/qualification_runner.py scripts/release/summarize_matched.py scripts/release/package_qualification_runner.py -f json -o installer-bandit.json --exit-zero
+          bandit -r scripts/host scripts/release/package_candidate.py scripts/release/collect_qualification.py scripts/release/qualified_environment.py scripts/release/qualification_preflight.py scripts/release/qualification_runner.py scripts/release/summarize_matched.py scripts/release/package_qualification_runner.py scripts/release/shared_runner_timing.py -f json -o installer-bandit.json --exit-zero
           python scripts/release/check_audit_findings.py installer-bandit.json docs/audits/NOC-113-installer-bandit-review.json
       - name: Audit npm dependencies and preserve complete findings
         working-directory: frontend
@@ -805,25 +805,19 @@ jobs:
           python3 scripts/release/monitoring_control.py --output pilot-performance-evidence/control-source.json --candidate-image noc113-backend:base
           python3 scripts/release/pilot_benchmark.py --backend noc138a-monitoring-control --postgres noc117-postgres:rc --output pilot-performance-evidence/control-sampling.json --diagnostic-stacks
           python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/candidate-sampling.json --diagnostic-stacks
-      - name: Repeat polling with explicit CPU and memory limits on an internal-only network
-        run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/benchmark.json --require-target --support-load
-      - name: Sustained thirty-minute durable monitoring acceptance
+      # Both runs keep the original commands, workload and 15-second check. On shared runners a slow
+      # round is recorded as a diagnostic; every other failure still fails this job. Performance is
+      # qualified only on the dedicated host: docs/release/PERFORMANCE-POLICY.md.
+      - name: "Standard monitoring profile: integrity required, shared-runner timing recorded"
         run: |
-          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/soak.json --soak --require-target --support-load
-          python3 - <<'PY'
-          import hashlib,json
-          from pathlib import Path
-          source=Path('docs/release/NOC-140/PRODUCTION-BLOCKERS.json')
-          evidence=Path('pilot-performance-evidence/soak.json')
-          matrix=json.loads(source.read_text())
-          matrix['template_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()
-          for row in matrix['rows']:
-              if row['id']=='Monitoring soak':
-                  row['status']='PASS'
-                  row['evidence']='Strict real-clock gate passed; soak.json SHA256 '+hashlib.sha256(evidence.read_bytes()).hexdigest()
-          matrix['decision']='NO-GO'
-          Path('pilot-performance-evidence/readiness.json').write_text(json.dumps(matrix,indent=2)+'\n')
-          PY
+          status=0
+          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/benchmark.json --require-target --support-load || status=$?
+          python3 scripts/release/shared_runner_timing.py --profile standard --directory pilot-performance-evidence --benchmark-exit "$status"
+      - name: "Sustained thirty-minute monitoring profile: integrity required, shared-runner timing recorded"
+        run: |
+          status=0
+          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/soak.json --soak --require-target --support-load || status=$?
+          python3 scripts/release/shared_runner_timing.py --profile sustained --directory pilot-performance-evidence --benchmark-exit "$status" --readiness-template docs/release/NOC-140/PRODUCTION-BLOCKERS.json
       - name: Separate mature retained-history diagnostic, not acceptance
         if: always() && github.event_name == 'push'
         run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/mature.json --mature-diagnostic --verify-source
@@ -940,12 +934,13 @@ jobs:
               exit 1
             fi
           done
-          echo "RF offline CI acceptance passed; staging and production are NOT approved."
+          echo "RF offline CI acceptance passed; performance is NOT qualified; staging and production are NOT approved."
           {
             echo "## RF offline acceptance"
             echo "All required backend, database migration, RF PostgreSQL, and Compose checks passed."
             echo ""
             echo "**Scope:** synthetic/disposable CI only. No live UISP/MikroTik integration or staging validation."
+            echo "**Performance:** not qualified. Shared-runner timings are diagnostics; the dedicated host decides."
             echo "**Release status:** not approved for production."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -993,7 +988,7 @@ jobs:
           name: pilot-performance-evidence
           path: ${{ runner.temp }}/candidate-evidence/monitoring
       - name: Assemble versioned source-history package without production approval
-        run: python3 scripts/release/package_candidate.py --evidence "$RUNNER_TEMP/candidate-evidence" --output "$RUNNER_TEMP/nwo-noc-test-candidate"
+        run: python3 scripts/release/package_candidate.py --evidence "$RUNNER_TEMP/candidate-evidence" --shared-runner-timing "$RUNNER_TEMP/candidate-evidence/monitoring" --output "$RUNNER_TEMP/nwo-noc-test-candidate"
       - name: Publish downloadable test candidate and checksums
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

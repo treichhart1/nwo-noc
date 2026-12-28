@@ -2,12 +2,13 @@
 
 **Result: NOT QUALIFIED.** The six-hour run was not performed. Its blocker is a missing qualified host, not missing software.
 
-Limits are unchanged: 1,000 devices, 40 sites, every round at most 15 seconds, application 2 CPUs / 768 MiB, PostgreSQL 2 CPUs / 1,024 MiB, full durability, complete samples and unique receipts.
+Round time is judged only on the dedicated host: [policy](../PERFORMANCE-POLICY.md). Limits are unchanged: 1,000 devices, 40 sites, every round at most 15 seconds, application 2 CPUs / 768 MiB, PostgreSQL 2 CPUs / 1,024 MiB, full durability, complete samples and unique receipts.
 
 | Profile | Status | Where |
 |---|---|---|
-| Standard, 18 rounds | Runs in CI for each commit | [Workflow results](README.md#workflow-results) |
-| Sustained, 60 rounds | Runs in CI for each commit | Same |
+| Standard, 18 rounds | **Not run on the dedicated host.** CI records a diagnostic for each commit | [Workflow results](README.md#workflow-results) |
+| Sustained, 60 rounds | Same | Same |
+| Mature history, 30 rounds | Same | Same |
 | Worker check, 210 seconds | Runs in CI for each commit | Same |
 | Combined, 360 rounds | **Blocked**, needs the qualified host | [Host procedure](QUALIFICATION-HOST.md) |
 | Six hours, 721 rounds | **Blocked**, needs the qualified host | [Host procedure](QUALIFICATION-HOST.md) |

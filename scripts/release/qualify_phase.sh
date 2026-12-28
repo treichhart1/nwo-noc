@@ -17,6 +17,8 @@ attempt="$root/attempts/$(date -u +%Y%m%dT%H%M%SZ)-$phase"
 mkdir -p "$root/evidence" "$root/attempts"; mkdir "$attempt"
 echo "Attempt: $attempt"
 python3 scripts/release/image_security.py --require-no-high --output "$attempt/security" "$backend" "$postgres"
+python3 scripts/release/image_sbom.py "$attempt/security" > /dev/null
+python3 scripts/release/build_provenance.py "$attempt/security"
 python3 scripts/release/qualification_runner.py prepare --customers 1000 --backend "$backend" --postgres "$postgres" \
   --security "$attempt/security" --authorization-reference "$AUTH_REFERENCE" --lease-expires-at "$LEASE_EXPIRES_AT" --inputs "$attempt/inputs.json"
 python3 scripts/release/qualification_preflight.py --inputs "$attempt/inputs.json" --evidence "$root/evidence" --phase "$phase" \

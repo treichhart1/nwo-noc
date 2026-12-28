@@ -6,8 +6,8 @@ The single list of what is still needed. Items that are already recorded are not
 
 1. [ ] Wait until one commit passes all 26 CI jobs. No action needed.
 2. [ ] Decide on repository privacy and how CI runs afterwards: [assessment](REPOSITORY-PRIVACY.md).
-3. [ ] Approve and create the temporary qualification machine, then run the three phases: [procedure](QUALIFICATION-HOST.md).
-4. [ ] Decide on the controlled installation on VM106 (section 10).
+3. [ ] Create the temporary qualification machine and run the three phases: [procedure](QUALIFICATION-HOST.md). Moving the timing decision there is approved ([policy](../PERFORMANCE-POLICY.md)); return the evidence for review.
+4. [ ] Review and accept the results in writing, then decide on the controlled installation on VM106 (section 10).
 
 5. [x] Lasting copies of the [old artifacts CI needs](REPOSITORY-PRIVACY.md#artifacts-that-ci-still-needs) are in the repository. Nothing to do.
 

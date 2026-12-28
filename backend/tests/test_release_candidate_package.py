@@ -62,6 +62,9 @@ def test_reproducible_package_and_exact_history_restore(fixture):
     git(clone,'checkout','--detach',a['commit'])
     assert git(clone,'rev-parse','HEAD^{tree}')==a['tree'] and not git(clone,'status','--porcelain')
     assert not a['production_authorized'] and not a['images_included']
+    performance=a['performance_qualification']
+    assert performance['status']=='NOT QUALIFIED' and performance['outstanding']==['original','combined','six-hour']
+    assert performance['shared_runner_diagnostics']=='NOT PROVIDED'
 
 
 def test_real_package_launcher_is_syntax_valid_and_refuses_noninteractive_use(tmp_path):

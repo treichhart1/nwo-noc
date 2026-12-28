@@ -166,7 +166,7 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
               'diagnostic_scope':'Additional read-only observations outside timed rounds; PG counters are cluster-wide/cumulative and may lag; disabled I/O timings are null',
               'controller_boot_id_sha256':__import__('hashlib').sha256(Path('/proc/sys/kernel/random/boot_id').read_bytes()).hexdigest(),
               'records':records,'target_seconds':15,'target_status':'NOT TESTED'}
-    if longrun or (mature and verify_source):report.update(verified_longrun_source(backend,full_clean=longrun))
+    if longrun or verify_source:report.update(verified_longrun_source(backend,full_clean=longrun))
     def controller_progress(phase, event):
         if not storage_profile:return
         from datetime import datetime,timezone
@@ -499,6 +499,46 @@ def require_soak(report):
         raise ValueError('Sustained summary incomplete')
 
 
+def require_mature(report):
+    """Every retained-history depth, complete and within the unchanged 15-second target."""
+    profiles = report.get("records", [])
+    if [r.get("seed_samples_per_device") for r in profiles] != [0, 60, 100, 1000, 2000]:
+        raise ValueError("Every mature dataset profile required")
+    for profile in profiles:
+        depth = profile["seed_samples_per_device"]
+        rows = profile.get("rounds", [])
+        if (
+            len(rows) != 6
+            or profile.get("devices") != 1000
+            or profile.get("sites") != 40
+        ):
+            raise ValueError("Complete mature workload required")
+        for n, row in enumerate(rows, 1):
+            state = row.get("stability", {})
+            if (
+                row.get("round") != n
+                or not 0 < row.get("elapsed_seconds", 0) <= 15
+                or row.get("samples") != 1000
+                or state.get("samples") != (depth + n) * 1000
+                or state.get("receipts") != (depth + n) * 1000
+                or any(
+                    state.get(k) != 0
+                    for k in [
+                        "leased",
+                        "due",
+                        "outbox",
+                        "incorrect_device_counts",
+                        "duplicate_sample_slots",
+                        "incorrect_receipt_devices",
+                    ]
+                )
+            ):
+                raise ValueError(
+                    "Mature performance/integrity remains unresolved; no rc.2"
+                )
+    return True
+
+
 def require_isolation(companion):
     resources=companion.get('resources',{})
     quota=str(resources.get('cpu_max','')).split()
@@ -591,7 +631,7 @@ def main(argv=None):
                    help='Fail after retaining evidence unless every full-durable round meets the unchanged target')
     p.add_argument('--soak',action='store_true',help='Additional 60-round real-clock durable soak; does not replace original benchmark')
     p.add_argument('--diagnostic-stacks',action='store_true',help='One separately labelled diagnostic repeat; cannot certify acceptance')
-    p.add_argument('--verify-source',action='store_true',help='Bind mature diagnostic to exact committed backend source before rc.2 qualification')
+    p.add_argument('--verify-source',action='store_true',help='Bind mature or original profiles to exact committed backend source before rc.2 qualification')
     p.add_argument('--mature-diagnostic',action='store_true',help='Separate0/60/100/1000/2000 retained-samples/device diagnostics')
     p.add_argument('--six-hour-diagnostic',action='store_true',help='Separate721-round six-hour diagnostic; never acceptance')
     p.add_argument('--extended-diagnostic',action='store_true',help='Separate120-round60-minute diagnostic; never an acceptance substitute')
@@ -626,6 +666,7 @@ def main(argv=None):
     elif a.soak:options={'soak':True}
     elif a.diagnostic_stacks:options={'stack_profile':True}
     if a.support_load:options['support_load']=True
+    if a.verify_source and a.require_target:options['verify_source']=True
     report=measure(a.backend,a.postgres,a.output,**options)
 
     if a.longrun_customers:require_six_hour(report)

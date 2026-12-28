@@ -5,9 +5,10 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 - **Updated:** 2026-12-28 UTC by Claude Code (NOC-143)
 - **Active executor:** none; released after the push that contains this entry
 - **Branch / pull request:** `feature/noc-142-production-completion`, [#156](https://github.com/treichhart1/nwo-noc/pull/156), draft and stacked
-- **Commit:** the one containing this entry; previous pushed commit `cd0b0996bbf1a2b9e3623bf25b023da120bc3319`
+- **Commit:** the one containing this entry; previous pushed commit `915407fbf447453cf82b4aa5bfcd182512e85959`
 - **Migration head:** `0049_pushover_notifications` (`0001`-`0048` unchanged; no new migration)
 - **Decisions:** installation, live monitoring, production and LibreNMS retirement are all NO-GO. See the [NOC-143 report](docs/release/NOC-143/README.md)
+- **Performance:** NOT QUALIFIED. Round time is judged only on the dedicated host ([policy](docs/release/PERFORMANCE-POLICY.md))
 - **Feature freeze:** only critical defects, missing security controls and existing acceptance requirements
 
 ## Workflow results
@@ -30,6 +31,8 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 | `0322c04` | [PR 52234503063](https://github.com/treichhart1/nwo-noc/actions/runs/52234503063) | **Passed**, 13 of 13 |
 | `cd0b099` | [push 52260568531](https://github.com/treichhart1/nwo-noc/actions/runs/52260568531) | **Failed**: host package job, sustained rounds of 15.020 and 15.101 s on a slow processor; then the RF release job |
 | `cd0b099` | [PR 52260575106](https://github.com/treichhart1/nwo-noc/actions/runs/52260575106) | **Passed**, 13 of 13 |
+| `915407f` | [push 52300698731](https://github.com/treichhart1/nwo-noc/actions/runs/52300698731) | Still running when written, but **will fail**: host package job, sustained timing step. Its log was not available yet, so the round time is not confirmed |
+| `915407f` | [PR 52300710565](https://github.com/treichhart1/nwo-noc/actions/runs/52300710565) | **Passed**, 13 of 13 |
 | This commit | Look up by commit | Not known when written |
 
 No commit since `0c97fcb` has 26 of 26. The host package jobs of the `fcb269e`, `22fc729` and `011394d` push runs passed.
@@ -73,6 +76,17 @@ Not run locally: installer VM, container images and performance gates. This host
 - The seven old artifacts that CI needs are now verified copies in `docs/release/retained-artifacts/`, read by `retained_evidence.py`. The 2027-02-21 deadline no longer applies.
 - The qualification host procedure starts from the CI package instead of a GitHub clone, and checks the disk first.
 
+## Changed after `915407f`: where round time is judged
+
+The owner approved this in writing on 2026-12-28. No limit, workload, quota, durability setting or history depth changed, and earlier failures stay failures.
+
+- **GitHub:** both timing profiles still run with the same commands. `shared_runner_timing.py` records a slow round as a diagnostic; any other failure, and any round over 30 seconds, fails the job. Checked against the real reports of `011394d`, `e3db08b`, `0322c04` and `cd0b099`: only their slow rounds were recorded.
+- **Candidate:** `CANDIDATE.json` and `START-HERE.md` say `NOT QUALIFIED` and carry both diagnostics. `readiness.json` no longer claims that the monitoring soak passed.
+- **Dedicated host:** the original phase now binds its standard and sustained reports to the exact source, and each phase keeps image contents and provenance.
+- **Final evidence:** `collect_qualification.py` now needs all three host phases with passed host checks. It used to accept a release without the host's standard and sustained runs, and with only one of the two combined runs. Both gaps are closed.
+- **Original phase:** it now fails when a mature-history round is over 15 seconds. Before, only the later evidence check would have noticed.
+- **Verified locally:** default backend suite 2,880 passed, 1,622 skipped; Bandit, ruff, supply chain and dashboard lock passed. Not run here: the changed CI steps and the host phases themselves.
+
 ## Failures kept
 
 - `6d65f60` push, `fcb269e` push and PR, VM job, browser step after reboot. **Cause found and reproduced.** The restarted routers report a lower uptime, so alerts correctly need three new samples; the test looked too early. It now waits for new confirmation. Test: `test_restart_evidence_postgres.py`.
@@ -84,8 +98,8 @@ Not run locally: installer VM, container images and performance gates. This host
 
 ## Open
 
-1. All 26 jobs on one commit. Only the performance gate stands in the way, and it depends on the machine GitHub assigns. Do not push commits just to try again. This commit only records results. **Waiting for the owner:** may the two 15 second timing gates count on the qualification machine instead of GitHub's shared machines? The `original` phase runs the same two tests with the same limits. Until the owner agrees in writing, the rule stays: 26 of 26 on GitHub.
-2. A qualified host for combined 360-round and six-hour runs: [procedure](docs/release/NOC-143/QUALIFICATION-HOST.md).
+1. All 26 jobs on one commit, on the first attempt. Slow rounds on GitHub no longer block this. Do not push unchanged or documentation-only commits to get a faster runner.
+2. **The dedicated host** for the original, combined 360-round and six-hour runs: [procedure](docs/release/NOC-143/QUALIFICATION-HOST.md).
 3. No outbound path for messages on the installed host (D048). Owner decision.
 4. Vendor documents: Aviat, RACOM RAy3, AF11, RouterOS 6.
 5. Everything in the [owner checklist](docs/release/NOC-143/OWNER-CHECKLIST.md).
@@ -95,7 +109,7 @@ Not run locally: installer VM, container images and performance gates. This host
 Performance qualification, then controlled installation. No new features.
 
 1. Read the workflow results for this commit and record the run numbers here.
-2. If all 26 pass, record the archive SHA-256 from the push run (job `RF offline release acceptance`). Use the push run: the pull request run packages a temporary merge commit. The accepted commit stays the one that passed; a later log-only commit does not replace it.
+2. If all 26 pass, this commit is the unqualified test candidate. Record the archive SHA-256 from the push run (job `RF offline release acceptance`). Use the push run: the pull request run packages a temporary merge commit. The accepted commit stays the one that passed; a later log-only commit does not replace it.
 3. Owner: create the temporary machine and run `original`, `combined` and `six-hour`.
-4. Check the returned evidence and update the decisions.
-5. Owner: decide on installation on VM106.
+4. Check the returned evidence with `collect_qualification.py` and update the decisions.
+5. Owner: review and accept the results in writing, then decide on installation on VM106.

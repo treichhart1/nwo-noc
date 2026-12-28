@@ -130,3 +130,24 @@ def test_execution_creates_private_command_log_and_preserves_failure(tmp_path,mo
     assert 'failed diagnostic retained' in log.read_text()
     assert json.loads((directory/'execution.json').read_text())['status']=='FAIL'
     assert 'command-0.log' in (directory/'SHA256SUMS').read_text()
+
+
+@pytest.mark.parametrize('slowest,code',[(15.0,0),(15.001,1),(None,1)])
+def test_original_phase_fails_on_a_slow_or_missing_mature_result(tmp_path,monkeypatch,slowest,code):
+    import qualification_runner as runner
+    from collect_qualification import PHASES
+    from types import SimpleNamespace
+    data={'backend':{'image_id':'sha256:'+'a'*64},'postgres':{'image_id':'sha256:'+'b'*64},
+          'customer_profile':500,'source_commit':'c'*40,'source_tree':'d'*40,
+          'lease_expires_at':(datetime.now(timezone.utc)+timedelta(hours=24)).isoformat()}
+    monkeypatch.setattr(runner,'inputs',lambda *a,**k:data)
+    monkeypatch.setattr(runner,'preflight',lambda *a,**k:{'status':'PASS'})
+    def execute(command,**kwargs):
+        target=Path(command[command.index('--output')+1])
+        if target.name=='mature.json' and slowest is not None:
+            report=proof()['mature'];report['records'][-1]['rounds'][0]['elapsed_seconds']=slowest;target.write_text(json.dumps(report))
+        return SimpleNamespace(returncode=0)
+    monkeypatch.setattr(runner.subprocess,'run',execute)
+    assert runner.run(SimpleNamespace(inputs=tmp_path/'inputs.json',phase='original',evidence=tmp_path,execute=True))==code
+    summary=json.loads(next(tmp_path.glob('run-*/execution.json')).read_text())
+    assert len(summary['results'])==PHASES['original'] and summary['status']==('FAIL' if code else 'PASS')

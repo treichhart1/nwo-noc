@@ -6,12 +6,12 @@ Final qualification and deployment preparation. Development is frozen except for
 
 | Decision | Result | Why |
 |---|---|---|
-| Installation on VM106 | **NO-GO** | 26 of 26 CI jobs must pass on one commit, and written approval is needed |
+| Installation on VM106 | **NO-GO** | The host qualification results must be reviewed and accepted first, then written approval is needed |
 | Live monitoring | **NO-GO** | Needs an accepted installation, a signing key and approver, read-only accounts and written approval |
 | Production operation | **NO-GO** | No six-hour qualification, no live acceptance, no production signing, no off-site restore |
 | LibreNMS retirement | **NO-GO** | Three microwave profiles are missing, and there is no live comparison |
 
-If all 26 jobs pass on this commit, only written approval remains for a **controlled-test** installation with every integration off.
+Since the owner's approval of 2026-12-28, round time is judged only on a dedicated host: [performance policy](../PERFORMANCE-POLICY.md). GitHub still must pass all 26 jobs for everything else.
 
 ## Workflow results
 
@@ -19,6 +19,8 @@ A commit cannot contain its own results. For the commit that contains this file,
 
 | Commit | Run | Result |
 |---|---|---|
+| `915407f` | [push 52300698731](https://github.com/treichhart1/nwo-noc/actions/runs/52300698731) | Still running when written, but **will fail**: host package job, sustained timing step. Its log was not available yet, so the round time is not confirmed |
+| `915407f` | [PR 52300710565](https://github.com/treichhart1/nwo-noc/actions/runs/52300710565) | **Passed**, 13 of 13 |
 | `cd0b099` | [push 52260568531](https://github.com/treichhart1/nwo-noc/actions/runs/52260568531) | **Failed**: two sustained rounds took 15.020 and 15.101 s on a slow processor; then the release job. [Analysis](PERFORMANCE.md#same-source-different-test-machines) |
 | `cd0b099` | [PR 52260575106](https://github.com/treichhart1/nwo-noc/actions/runs/52260575106) | **Passed**, 13 of 13 |
 | `0322c04` | [push 52234494243](https://github.com/treichhart1/nwo-noc/actions/runs/52234494243) | **Failed**: one standard round took 16.225 s on slow storage; then the release job that depends on it |
@@ -67,7 +69,7 @@ No migration was added. The head is `0049_pushover_notifications`, and `0001` to
 | 4 | Security and privacy audit | [SECURITY-AUDIT.md](SECURITY-AUDIT.md) |
 | 5 | Vendor dependencies | [Vendor documents](READINESS-MATRIX.md#vendor-documents) |
 | 6 | LibreNMS readiness | [LIBRENMS-READINESS.md](../NOC-142/powercode/LIBRENMS-READINESS.md) |
-| 7 | Performance results | [PERFORMANCE.md](PERFORMANCE.md) |
+| 7 | Performance results | [PERFORMANCE.md](PERFORMANCE.md) and the [acceptance policy](../PERFORMANCE-POLICY.md) |
 | 8 | Six-hour run | Not performed. [Blocker and host procedure](QUALIFICATION-HOST.md) |
 | 9 | Installation candidate and checksums | CI artifact `nwo-noc-test-installation-package`; published only if the jobs before it pass |
 | 10 | VM106 installation guide | [INSTALL-VM106.md](INSTALL-VM106.md) |
@@ -78,4 +80,4 @@ No migration was added. The head is `0049_pushover_notifications`, and `0001` to
 | 15 | GO / NO-GO | [Above](#go--no-go) |
 | 16 | Repository privacy and Actions usage | [REPOSITORY-PRIVACY.md](REPOSITORY-PRIVACY.md) |
 
-The candidate archive contains the exact source history, a commit and tree manifest, the migration list, dependency lists, SBOMs, image scan reports and checksums. It is marked as a controlled-test candidate, not production-approved.
+The candidate archive contains the exact source history, a commit and tree manifest, the migration list, dependency lists, SBOMs, image scan reports and checksums. It is marked as a controlled-test candidate, performance `NOT QUALIFIED`, not production-approved.

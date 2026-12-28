@@ -33,8 +33,11 @@ def test_review_kit_is_deterministic_and_bound_to_clean_source(tmp_path,monkeypa
     with pytest.raises(ValueError,match='Clean'):package.build(tmp_path/'unsafe')
 
 
-@pytest.mark.parametrize('blocked,mode,ran', [(False, [], ['image_security.py', 'prepare', 'qualification_preflight.py', 'plan']),
-    (False, ['--execute'], ['image_security.py', 'prepare', 'qualification_preflight.py', 'execute']), (True, ['--execute'], ['image_security.py', 'prepare', 'qualification_preflight.py'])])
+SCANNED = ['image_security.py', 'image_sbom.py', 'build_provenance.py']
+
+
+@pytest.mark.parametrize('blocked,mode,ran', [(False, [], [*SCANNED, 'prepare', 'qualification_preflight.py', 'plan']),
+    (False, ['--execute'], [*SCANNED, 'prepare', 'qualification_preflight.py', 'execute']), (True, ['--execute'], [*SCANNED, 'prepare', 'qualification_preflight.py'])])
 def test_phase_script_checks_the_host_first_and_runs_only_when_told(tmp_path, blocked, mode, ran):
     source = tmp_path/'source'; (source/'scripts/release').mkdir(parents=True); tools = tmp_path/'bin'; tools.mkdir()
     script = source/'scripts/release/qualify_phase.sh'; script.write_bytes((Path(__file__).resolve().parents[2]/'scripts/release/qualify_phase.sh').read_bytes())

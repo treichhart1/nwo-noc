@@ -30,7 +30,7 @@ def prepare(args):
 def plan(data,phase,directory):
     common=[sys.executable,str(ROOT/'scripts/release/pilot_benchmark.py'),'--backend',data['backend']['image_id'],'--postgres',data['postgres']['image_id']]
     if phase=='six-hour':return [common+['--output',str(directory/'six-hour.json'),'--six-hour-diagnostic','--longrun-customers',str(data['customer_profile'])]]
-    if phase=='original':return [common+['--output',str(directory/'standard.json'),'--require-target','--support-load'],common+['--output',str(directory/'sustained.json'),'--soak','--require-target','--support-load'],common+['--output',str(directory/'mature.json'),'--mature-diagnostic','--verify-source']]
+    if phase=='original':return [common+['--output',str(directory/'standard.json'),'--require-target','--support-load','--verify-source'],common+['--output',str(directory/'sustained.json'),'--soak','--require-target','--support-load','--verify-source'],common+['--output',str(directory/'mature.json'),'--mature-diagnostic','--verify-source']]
     if phase=='matched':return [common+['--output',str(directory/('matched-'+layout+'.json')),'--matched-layout',layout] for layout in ['inline','process']]
     if phase=='combined':return [common+['--output',str(directory/f'combined-{run}-{cap}.json'),'--combined-diagnostic','--combined-profile',str(cap)] for run in [1,2] for cap in [500,1000,2500]]
     raise ValueError('Unknown phase')
@@ -55,6 +55,12 @@ def run(args):
                 result=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=False,timeout=28000)
             results.append({'command_index':n,'return_code':result.returncode})
         # No approved release or signing operation is performed here.
+        if args.phase=='original':
+            # The mature profile records its rounds without judging them; the phase must judge them.
+            from pilot_benchmark import require_mature
+            try:require_mature(json.loads((directory/'mature.json').read_text()));code=0
+            except (OSError,ValueError) as error:code=1;print(json.dumps({'mature_check':str(error)}))
+            results.append({'check':'mature','return_code':code})
         if args.phase=='combined':
             for run in [1,2]:
                 paths=[str(directory/f'combined-{run}-{cap}.json') for cap in [500,1000,2500]]

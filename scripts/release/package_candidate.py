@@ -101,7 +101,27 @@ def evidence_files(folder, commit, tree, *, required_images=frozenset()):
     return files,sorted(sboms),summaries
 
 
-def assemble(root, evidence, output, *, qualification=None):
+def performance_status(proof, timing):
+    """State plainly what the package proves about speed. Shared runners never qualify it."""
+    status={'status':'NOT QUALIFIED','authority':'Dedicated Ubuntu 24.04 host that passes qualification_preflight.py',
+            'policy':'docs/release/PERFORMANCE-POLICY.md','outstanding':['original','combined','six-hour'],
+            'shared_runner_diagnostics':timing or 'NOT PROVIDED'}
+    if proof is not None:status.update(status='HOST RESULTS VERIFIED; OWNER REVIEW REQUIRED',outstanding=['owner review and acceptance'])
+    return status
+
+
+def timing_diagnostics(folder):
+    """Recompute both recorded shared-runner results from their raw reports; failures stay included."""
+    from shared_runner_timing import GATES,OVER,REPORTS,record
+    rows=[]
+    for profile in GATES:
+        stored=json.loads((folder/f'timing-{profile}.json').read_text())
+        if stored!=record(folder/REPORTS[profile],profile,1 if stored['timing']==OVER else 0):raise ValueError('Shared-runner diagnostic does not match its report')
+        rows.append(stored)
+    return rows
+
+
+def assemble(root, evidence, output, *, qualification=None, timing=None):
     root=root.resolve()
     if git(root,'rev-parse','--is-shallow-repository').strip()!=b'false':raise ValueError('Full source history required; shallow checkout rejected')
     try:git(root,'merge-base','--is-ancestor',BASELINE,'HEAD')
@@ -117,15 +137,18 @@ def assemble(root, evidence, output, *, qualification=None):
     version=VERSION
     proof=None
     if qualification is not None:
-        from collect_qualification import validate
+        from collect_qualification import REPORTS,validate
         proof=json.loads(qualification.read_text());validate(proof,commit)
-        if any(proof[k].get('source_tree')!=tree for k in ['long_duration','mature','combined']):raise ValueError('Long-duration source tree mismatch')
+        if any(proof[k].get('source_tree')!=tree for k in REPORTS):raise ValueError('Host evidence source tree mismatch')
         version='noc-140-rc.2'
-    required_images={proof[mode][role] for mode in ("long_duration","mature","combined") for role in ("backend","postgres")} if proof is not None else frozenset()
+    required_images={proof[mode][role] for mode in REPORTS for role in ("backend","postgres")} if proof is not None else set()
+    diagnostics=timing_diagnostics(timing) if timing is not None else None
+    required_images|={row[role] for row in diagnostics or [] for role in ("backend","postgres")}
     files,sboms,summaries=evidence_files(evidence,commit,tree,required_images=required_images)
     if proof is not None:
         files['qualification.json']=(json.dumps(proof,indent=2,sort_keys=True)+'\n').encode()
     manifest={'format':1,'version':version,'archive':f'nwo-noc-{version}-{commit[:12]}.tar.gz','purpose':'controlled-test candidate','production_authorized':False,
+              'performance_qualification':performance_status(proof,diagnostics),
               'repository':'treichhart1/nwo-noc','commit':commit,'tree':tree,'migration_head':head,
               'build_material_image_references':json.loads((root/'deploy/image-lock.json').read_text()),
               'tested_runtime_image_identities':[{'image_id':r['image_id'],'high':r['high'],'critical':r['critical'],'total':r['total']} for r in summaries],
@@ -149,6 +172,7 @@ def assemble(root, evidence, output, *, qualification=None):
     files['START-HERE.md']=f'''# {version} — controlled test only
 
 Source: {commit}\nTree: {tree}\nProduction authorization: NO.
+Performance: {manifest['performance_qualification']['status']}. Timings from shared CI runners are diagnostics only; see docs/release/PERFORMANCE-POLICY.md.
 
 Verify the independently reviewed outer SHA256 first, extract without root, then:
 
@@ -194,5 +218,6 @@ if __name__=='__main__':
     parser.add_argument('--evidence',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--qualification',type=Path,help='Authenticated two-workflow first-attempt13/13 evidence; only then prepare rc.2')
-    a=parser.parse_args();m=assemble(a.source,a.evidence,a.output,qualification=a.qualification)
-    print(json.dumps({'version':m['version'],'commit':m['commit'],'tree':m['tree'],'production_authorized':False,'archive_sha256':(a.output/'SHA256SUMS').read_text().split()[0]}))
+    parser.add_argument('--shared-runner-timing',type=Path,help='Folder with both CI monitoring reports and their recorded diagnostics; required by the CI release job')
+    a=parser.parse_args();m=assemble(a.source,a.evidence,a.output,qualification=a.qualification,timing=a.shared_runner_timing)
+    print(json.dumps({'version':m['version'],'commit':m['commit'],'tree':m['tree'],'production_authorized':False,'performance':m['performance_qualification']['status'],'archive_sha256':(a.output/'SHA256SUMS').read_text().split()[0]}))
