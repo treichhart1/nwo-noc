@@ -9,7 +9,7 @@ For the combined and six-hour performance runs. **No virtual machine has been cr
 | Item | Required by the checker | Use this |
 |---|---|---|
 | System | Ubuntu 24.04 amd64, disposable, no real data | Official cloud image, checksum verified |
-| vCPUs | 4 | 8, CPU type `host` |
+| vCPUs | 4 | 8, CPU type `host`, on a recent, fast processor |
 | RAM | 8 GiB is the practical minimum | 16 GiB, ballooning off |
 | Disk | 80 GiB **free** on ext4 | 200 GiB |
 | Storage | Persistent ext4, journal and write barriers on. No `nobarrier`, tmpfs, overlay or loop file | SSD or NVMe with power-loss protection, `cache=none` |
@@ -149,7 +149,7 @@ Look at the disk before spending a day on it. This writes a small file for about
 docker volume create noc-disk-check && docker run --rm -v noc-disk-check:/probe --entrypoint pg_test_fsync noc143-postgres:test -s 10 -f /probe/test; docker volume rm noc-disk-check
 ```
 
-Read the `fdatasync` line under "one 8kB write". This is a warning, not a gate. In 53 CI runs, every one with an average sync of 1.88 ms or more under load missed the 15 second limit, and none up to 1.70 ms did ([figures](PERFORMANCE.md#same-source-different-test-machines)). An idle disk is faster than a loaded one. If this check already shows more than about 1,000 `usecs/op`, choose better storage first.
+Read the `fdatasync` line under "one 8kB write". This is a warning, not a gate. In 56 CI runs, every one with an average sync of 1.88 ms or more under load missed the 15 second limit. Below that, only 3 of 49 did, because of a slow processor ([figures](PERFORMANCE.md#same-source-different-test-machines)). An idle disk is faster than a loaded one. If this check already shows more than about 1,000 `usecs/op`, choose better storage first.
 
 ## 4. Check the host
 

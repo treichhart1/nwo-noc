@@ -19,9 +19,11 @@ A commit cannot contain its own results. For the commit that contains this file,
 
 | Commit | Run | Result |
 |---|---|---|
+| `cd0b099` | [push 52260568531](https://github.com/treichhart1/nwo-noc/actions/runs/52260568531) | **Failed**: two sustained rounds took 15.020 and 15.101 s on a slow processor; then the release job. [Analysis](PERFORMANCE.md#same-source-different-test-machines) |
+| `cd0b099` | [PR 52260575106](https://github.com/treichhart1/nwo-noc/actions/runs/52260575106) | **Passed**, 13 of 13 |
 | `0322c04` | [push 52234494243](https://github.com/treichhart1/nwo-noc/actions/runs/52234494243) | **Failed**: one standard round took 16.225 s on slow storage; then the release job that depends on it |
 | `0322c04` | [PR 52234503063](https://github.com/treichhart1/nwo-noc/actions/runs/52234503063) | **Passed**, 13 of 13 |
-| `e3db08b` | [push 52231135301](https://github.com/treichhart1/nwo-noc/actions/runs/52231135301) | **Failed**: sustained timing gate; figures not available when written |
+| `e3db08b` | [push 52231135301](https://github.com/treichhart1/nwo-noc/actions/runs/52231135301) | **Failed**: one sustained round took 15.234 s on a slowed processor; then the release job |
 | `e3db08b` | [PR 52231140806](https://github.com/treichhart1/nwo-noc/actions/runs/52231140806) | **Failed**: two standard rounds took 17.8 and 19.9 s on a test machine with slow storage. [Comparison](PERFORMANCE.md#same-source-different-test-machines) |
 | `6cd66fc` | [push 52210168386](https://github.com/treichhart1/nwo-noc/actions/runs/52210168386) | **Passed**, 13 of 13 |
 | `6cd66fc` | [PR 52210176512](https://github.com/treichhart1/nwo-noc/actions/runs/52210176512) | **Failed**: one sustained round took 15.421 s; then the release job that depends on it. [Analysis](PERFORMANCE.md#the-6cd66fc-failure-reproduced) |

@@ -206,6 +206,18 @@
    "rounds_over_15_s": 0
   },
   {
+   "started": "2026-12-28T08:53",
+   "source": "cd0b099",
+   "run": "pull_request",
+   "region": "centralus",
+   "processor": "EPYC 9V45",
+   "required_1000_device_rounds": 78,
+   "mean_fsync_ms_median_round": 0.92,
+   "cpu_seconds_median_round": 8.7,
+   "slowest_round_seconds": 9.732,
+   "rounds_over_15_s": 0
+  },
+  {
    "started": "2026-12-27T22:40",
    "source": "6d65f60",
    "run": "push",
@@ -312,6 +324,18 @@
    "cpu_seconds_median_round": 13.1,
    "slowest_round_seconds": 12.195,
    "rounds_over_15_s": 0
+  },
+  {
+   "started": "2026-12-28T05:23",
+   "source": "e3db08b",
+   "run": "push",
+   "region": "eastus",
+   "processor": "EPYC 7763",
+   "required_1000_device_rounds": 78,
+   "mean_fsync_ms_median_round": 1.2,
+   "cpu_seconds_median_round": 13.5,
+   "slowest_round_seconds": 15.234,
+   "rounds_over_15_s": 1
   },
   {
    "started": "2026-12-22T16:29",
@@ -518,6 +542,18 @@
    "rounds_over_15_s": 0
   },
   {
+   "started": "2026-12-28T08:53",
+   "source": "cd0b099",
+   "run": "push",
+   "region": "westus3",
+   "processor": "Xeon Platinum 8370C",
+   "required_1000_device_rounds": 78,
+   "mean_fsync_ms_median_round": 1.55,
+   "cpu_seconds_median_round": 14.7,
+   "slowest_round_seconds": 15.101,
+   "rounds_over_15_s": 2
+  },
+  {
    "started": "2026-12-27T02:12",
    "source": "e0176a8",
    "run": "pull_request",
@@ -650,5 +686,43 @@
    "current in 16 directories": 0.34,
    "rename in 16 directories": 0.31
   }
- }
+ },
+ "history_reader_experiment": {
+  "host": "development container, unqualified",
+  "method": "Old and new history reader alternated poll by poll inside one unchanged run; 3,000 polls each, 100 samples of history per device",
+  "alert_processing_cpu_ms_per_poll": {
+   "with benchmark stopwatch": {
+    "old": 4.066,
+    "new": 3.801
+   },
+   "without benchmark stopwatch": {
+    "old": 3.524,
+    "new": 3.577
+   }
+  },
+  "decision": "Withdrawn: it reduced only measuring overhead"
+ },
+ "growth_during_sustained_test": [
+  {
+   "run": "e3db08b push",
+   "process_cpu_seconds_rounds_4_to_10": 12.83,
+   "process_cpu_seconds_rounds_49_to_59": 14.64,
+   "elapsed_rounds_4_to_10": 10.64,
+   "elapsed_rounds_49_to_59": 12.45
+  },
+  {
+   "run": "cd0b099 push",
+   "process_cpu_seconds_rounds_4_to_10": 13.86,
+   "process_cpu_seconds_rounds_49_to_59": 15.71,
+   "elapsed_rounds_4_to_10": 12.38,
+   "elapsed_rounds_49_to_59": 14.18
+  },
+  {
+   "run": "0322c04 pull_request",
+   "process_cpu_seconds_rounds_4_to_10": 8.13,
+   "process_cpu_seconds_rounds_49_to_59": 8.9,
+   "elapsed_rounds_4_to_10": 7.03,
+   "elapsed_rounds_49_to_59": 7.67
+  }
+ ]
 }

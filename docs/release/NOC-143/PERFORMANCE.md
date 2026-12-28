@@ -37,8 +37,9 @@ This is not a pass. The host is unqualified, the device delays are invented, and
 | `62e0e19`, extended, round 6 | 15.968 s | Unknown |
 | `6cd66fc`, PR run, **required sustained gate**, round 25 | 15.421 s | Storage pause. See below |
 | `e3db08b`, [PR run](https://github.com/treichhart1/nwo-noc/actions/runs/52231140806), **required standard gate**, rounds 1 and 2 | 17.792 s, 19.898 s | Slow storage on the test machine. See below |
-| `e3db08b`, [push run](https://github.com/treichhart1/nwo-noc/actions/runs/52231135301), **required sustained gate** | Not known yet; the job was still running | Not examined yet |
+| `e3db08b`, [push run](https://github.com/treichhart1/nwo-noc/actions/runs/52231135301), **required sustained gate**, round 48 | 15.234 s | Processor slowdown on the test machine. See below |
 | `0322c04`, [push run](https://github.com/treichhart1/nwo-noc/actions/runs/52234494243), **required standard gate**, last round | 16.225 s | Slow storage on the test machine. See below |
+| `cd0b099`, [push run](https://github.com/treichhart1/nwo-noc/actions/runs/52260568531), **required sustained gate**, rounds 48 and 54 | 15.020 s, 15.101 s | Slow processor on the test machine. See below |
 
 For the first five, storage delay was seen at the same time, but no controlled experiment proves it as the cause. See [the full record](../NOC-142/PERFORMANCE-BLOCKERS.md).
 
@@ -51,25 +52,27 @@ For the first five, storage delay was seen at the same time, but no controlled e
 - **Reproduced:** pausing storage for 5 s in total, with the workload unchanged, raised rounds from 11.2-12.1 s to 15.4-17.0 s, with a similar sync wait (17.5-25.1 s) and no lost sample.
 - **Not known:** what paused the disk inside that machine. PostgreSQL checkpoint syncs did not; they took 71 ms in the whole run.
 - **No code correction was made.** Changing the thread switch interval did not help. The avoidable processor work that remains is roughly 5%, too little to absorb such a pause. Fewer syncs, weaker durability or a higher limit are not allowed.
-- **It follows the test machine, not the source:** see the comparison below.
+- **The same source passes on other machines:** see the comparison below.
 
 ### Same source, different test machines
 
-GitHub assigns a different machine to each run. The required 1,000-device rounds of 53 runs were [compared](evidence/runner-storage-comparison.json). Workload and limits were the same in all of them.
+GitHub assigns a different machine to each run. The required 1,000-device rounds of 56 runs were [compared](evidence/runner-storage-comparison.json). Workload and limits were the same in all of them.
 
 | Average disk sync in the run | Runs | Over 15 s |
 |---|---:|---:|
-| Up to 1.70 ms | 45 | 0 |
-| 1.71 ms, slow processor (`ed7c7af`) | 1 | 1 |
+| Up to 1.71 ms | 49 | 3, all with high processor time |
 | 1.88 ms and more | 7 | 7 |
 
 - All seven storage misses ran on machines with an EPYC 9V74 processor in `eastus2` or `westus2`. Seven other runs on that processor type passed.
-- For six of the seven commits, the other run passed the same gate on another machine. For `e3db08b` the other run failed too; its figures are not in this comparison yet.
-- This shows that these misses came from the assigned machine's storage. It does not turn a failed run into a pass, and the limit stays.
+- For six of the seven commits, the other run passed the same gate on another machine. For `e3db08b` the other run failed too, because of its processor.
+- **The three processor misses** (`ed7c7af`, `e3db08b` push, `cd0b099` push) had normal storage. In round 48 of `e3db08b` every step took about 25% longer with the same work. `cd0b099` ran on an older processor and missed by 0.02 and 0.10 s. An earlier version of this page wrongly put all recent misses down to storage.
+- These misses came from the assigned machine. That does not turn a failed run into a pass, and the limit stays.
 - **Code checked again for a correction.** In the slow rounds the extra time is disk syncs, commits, and file operations waiting for the disk. Other file sequences for the delivery spool that keep all three syncs per sample saved at most 0.03 s per 1,000 samples in a test. Even without any extra file handling, the 19.898 s round would miss the limit.
-- **New commits are not a way around this.** Pushing until two fast machines come up would be choosing favorable results. A lasting answer needs a test machine with known storage.
+- **Rounds slow down during the sustained test**, by about 0.6 to 1.8 s from the first ten rounds to the last ten. Each poll reads up to the last 100 samples of its device, so the growth stops at 100.
+- **A faster history reader was built, tested and withdrawn.** Its results were identical, but it saved processor time only in the benchmark's own stopwatch (4.07 to 3.80 ms per poll). Without the stopwatch there was no gain (3.52 against 3.58 ms). Shipping it would have improved the test figure, not the product.
+- **New commits are not a way around this.** Pushing until two fast machines come up would be choosing favorable results. A lasting answer needs a test machine with known storage and processor.
 
-**Consequence for the owner:** steady, fast storage is a real requirement of this software, for the test machine and for VM106.
+**Consequence for the owner:** fast processor cores and steady, fast storage are real requirements of this software, for the test machine and for VM106.
 
 ## To remove the blocker
 
