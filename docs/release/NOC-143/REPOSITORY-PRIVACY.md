@@ -85,14 +85,14 @@ Choice A is a separate machine from the performance host. That one is temporary 
 
 ## Artifacts that CI still needs
 
-Two CI jobs download seven small artifacts from November runs and compare them with recorded hashes. **GitHub deletes the first of them on 2027-02-21.** From then on those jobs fail on every commit, public or private.
+**Resolved.** Two CI jobs compare new results with seven small artifacts from old runs. GitHub starts deleting the originals on 2027-02-21. All seven were downloaded on 2026-12-28 and matched their recorded size and SHA-256. The copies are now in [`docs/release/retained-artifacts/`](../retained-artifacts/README.md). CI reads those copies and refuses any that is missing or changed. The 13 required jobs no longer download anything from old runs.
 
 | Artifact numbers | Job |
 |---|---|
 | 14796573071, 14796364310, 14796347060, 14795878462, 14795434717, 15220008578 | `dependency-security` |
 | 15450265206 | `Ubuntu 24.04 approved host package` |
 
-- [ ] Before 2027-02-21, keep verified copies in lasting storage and let CI read those, with the same hash checks. This needs a reviewed workflow change. The checks must not be removed.
+The copies contain scan reports, benchmark figures and logs of disposable test machines. They were searched for credentials and private addresses; only `10.0.2.2`, the fixed internal address of the test virtual machines, was found.
 
 Do not delete any old artifact to save storage before its evidence has been checked and kept.
 

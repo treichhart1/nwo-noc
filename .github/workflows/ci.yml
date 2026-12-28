@@ -48,8 +48,6 @@ jobs:
           node -e 'console.log(JSON.stringify(require(process.env.GITHUB_WORKSPACE+"/npm-audit.json").metadata))'
           exit "$result"
       - name: Independently hash and reconcile final NOC119 run730 artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -m 700 "$RUNNER_TEMP/noc119-artifacts"
           python3 - <<'PY' > "$RUNNER_TEMP/noc119-artifact-ids"
@@ -59,14 +57,12 @@ jobs:
           for item in data['artifacts']: print(item['id'])
           PY
           while read -r artifact; do
-            python3 scripts/release/download_evidence.py --artifact "$artifact" --output "$RUNNER_TEMP/noc119-artifacts/$artifact.zip"
+            python3 scripts/release/retained_evidence.py --artifact "$artifact" --output "$RUNNER_TEMP/noc119-artifacts/$artifact.zip"
           done < "$RUNNER_TEMP/noc119-artifact-ids"
           python3 scripts/release/reconcile_evidence.py --directory "$RUNNER_TEMP/noc119-artifacts" --output noc119-reconciled-evidence.json
       - name: Verify original NOC128 failed performance artifact without discarding its evidence
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 scripts/release/download_evidence.py --artifact 15220008578 --output "$RUNNER_TEMP/noc128-failed-performance.zip"
+          python3 scripts/release/retained_evidence.py --artifact 15220008578 --output "$RUNNER_TEMP/noc128-failed-performance.zip"
           python3 - <<'PYTHON'
           import json, os
           from scripts.release.reconcile_evidence import inspect_archive
@@ -758,10 +754,8 @@ jobs:
           python3 scripts/release/sbom.py | sudo tee host-runtime-image-security-evidence/source-locks.spdx.json > /dev/null
           sudo python3 scripts/release/license_inventory.py host-runtime-image-security-evidence --output host-runtime-image-security-evidence/license-inventory.json
       - name: Compare original NOC137B raw findings without losing historical risk
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/treichhart1/nwo-noc/actions/artifacts/15450265206/zip > "$RUNNER_TEMP/noc137b-runtime.zip"
+          python3 scripts/release/retained_evidence.py --artifact 15450265206 --output "$RUNNER_TEMP/noc137b-runtime.zip"
           sudo python3 scripts/release/security_inventory.py --before "$RUNNER_TEMP/noc137b-runtime.zip" --after host-runtime-image-security-evidence --output host-runtime-image-security-evidence/noc138-before-after.json
       - name: Bind complete NOC138 security and licensing reports to source provenance
         run: sudo python3 scripts/release/build_provenance.py host-runtime-image-security-evidence

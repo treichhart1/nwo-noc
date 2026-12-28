@@ -9,7 +9,7 @@ The single list of what is still needed. Items that are already recorded are not
 3. [ ] Approve and create the temporary qualification machine, then run the three phases: [procedure](QUALIFICATION-HOST.md).
 4. [ ] Decide on the controlled installation on VM106 (section 10).
 
-5. [ ] Before 2027-02-21: approve lasting copies of the [old artifacts CI needs](REPOSITORY-PRIVACY.md#artifacts-that-ci-still-needs).
+5. [x] Lasting copies of the [old artifacts CI needs](REPOSITORY-PRIVACY.md#artifacts-that-ci-still-needs) are in the repository. Nothing to do.
 
 Everything else can be collected meanwhile.
 

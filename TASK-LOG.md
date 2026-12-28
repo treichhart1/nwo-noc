@@ -5,7 +5,7 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 - **Updated:** 2026-12-28 UTC by Claude Code (NOC-143)
 - **Active executor:** none; released after the push that contains this entry
 - **Branch / pull request:** `feature/noc-142-production-completion`, [#156](https://github.com/treichhart1/nwo-noc/pull/156), draft and stacked
-- **Commit:** the one containing this entry; previous pushed commit `011394d83322399c60bfef0c0f751e1fb4f18d5a`
+- **Commit:** the one containing this entry; previous pushed commit `6cd66fce06a2ff25b77fe63936878140fa1dff80`
 - **Migration head:** `0049_pushover_notifications` (`0001`-`0048` unchanged; no new migration)
 - **Decisions:** installation, live monitoring, production and LibreNMS retirement are all NO-GO. See the [NOC-143 report](docs/release/NOC-143/README.md)
 - **Feature freeze:** only critical defects, missing security controls and existing acceptance requirements
@@ -20,11 +20,13 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 | `fcb269e` | [PR 52190551348](https://github.com/treichhart1/nwo-noc/actions/runs/52190551348) | **Failed**: independent VM job, same phase; then the RF release job that depends on it |
 | `22fc729` | [push 52198463816](https://github.com/treichhart1/nwo-noc/actions/runs/52198463816) | **Failed**: installation job (approved dashboard lock) and database job (every-workspace browser check). Independent VM job **passed** |
 | `22fc729` | [PR 52198469705](https://github.com/treichhart1/nwo-noc/actions/runs/52198469705) | **Failed**: same two jobs, same causes. Independent VM job **passed** |
-| `011394d` | [push 52203467068](https://github.com/treichhart1/nwo-noc/actions/runs/52203467068) | Not complete when written: host package job running, no failure so far |
+| `011394d` | [push 52203467068](https://github.com/treichhart1/nwo-noc/actions/runs/52203467068) | **Passed**, 13 of 13 |
 | `011394d` | [PR 52203471649](https://github.com/treichhart1/nwo-noc/actions/runs/52203471649) | **Failed**: database job, three Powercode tests with a clock fault in their test data |
+| `6cd66fc` | [push 52210168386](https://github.com/treichhart1/nwo-noc/actions/runs/52210168386) | 11 passed, none failed; host package job in its long diagnostics when written |
+| `6cd66fc` | [PR 52210176512](https://github.com/treichhart1/nwo-noc/actions/runs/52210176512) | **Failed**: host package job, sustained round 25 took 15.421 s; then the RF release job that depends on it |
 | This commit | Look up by commit | Not known when written |
 
-No commit since `0c97fcb` has 26 of 26. The host package jobs of the `fcb269e`, `22fc729` and `011394d` push runs were still running when this was written.
+No commit since `0c97fcb` has 26 of 26. The host package jobs of the `fcb269e`, `22fc729` and `011394d` push runs passed.
 
 ## Done in NOC-143
 
@@ -59,6 +61,12 @@ Not run locally: installer VM, container images and performance gates. This host
 
 - Three tests in `test_powercode_integration.py` failed whenever they ran more than 10 minutes after the suite was loaded. The export time was fixed at load, but the package time followed the clock, so the package became newer than its export. The product was right to refuse it. The PR suite took 17:42 and failed; the push suite took 9:41 and passed. Reproduced by ageing the clock 40 minutes; only the test data changed. Every other test file that uses a load-time clock was run the same way.
 
+## Corrected after `6cd66fc`
+
+- The 15.421 s round was a storage pause. **Reproduced**, but the origin of the pause is unknown, and no code correction was made: [analysis](docs/release/NOC-143/PERFORMANCE.md#the-6cd66fc-failure-reproduced). The same can happen on any commit. Do not rerun the job: qualification accepts only first-attempt runs (`collect_qualification.py`).
+- The seven old artifacts that CI needs are now verified copies in `docs/release/retained-artifacts/`, read by `retained_evidence.py`. The 2027-02-21 deadline no longer applies.
+- The qualification host procedure starts from the CI package instead of a GitHub clone, and checks the disk first.
+
 ## Failures kept
 
 - `6d65f60` push, `fcb269e` push and PR, VM job, browser step after reboot. **Cause found and reproduced.** The restarted routers report a lower uptime, so alerts correctly need three new samples; the test looked too early. It now waits for new confirmation. Test: `test_restart_evidence_postgres.py`.
@@ -74,15 +82,14 @@ Not run locally: installer VM, container images and performance gates. This host
 2. A qualified host for combined 360-round and six-hour runs: [procedure](docs/release/NOC-143/QUALIFICATION-HOST.md).
 3. No outbound path for messages on the installed host (D048). Owner decision.
 4. Vendor documents: Aviat, RACOM RAy3, AF11, RouterOS 6.
-5. **Deadline 2027-02-21:** CI downloads seven artifacts of old runs, and GitHub then starts deleting them. Keep verified copies first: [details](docs/release/NOC-143/REPOSITORY-PRIVACY.md#artifacts-that-ci-still-needs).
-6. Everything in the [owner checklist](docs/release/NOC-143/OWNER-CHECKLIST.md).
+5. Everything in the [owner checklist](docs/release/NOC-143/OWNER-CHECKLIST.md).
 
 ## Next assignment
 
 Performance qualification, then controlled installation. No new features.
 
 1. Read the workflow results for this commit and record the run numbers here.
-2. If all 26 pass, record the archive SHA-256 from the push run (job `RF offline release acceptance`). Use the push run: the pull request run packages a temporary merge commit.
+2. If all 26 pass, record the archive SHA-256 from the push run (job `RF offline release acceptance`). Use the push run: the pull request run packages a temporary merge commit. The accepted commit stays the one that passed; a later log-only commit does not replace it.
 3. Owner: create the temporary machine and run `original`, `combined` and `six-hour`.
 4. Check the returned evidence and update the decisions.
 5. Owner: decide on installation on VM106.

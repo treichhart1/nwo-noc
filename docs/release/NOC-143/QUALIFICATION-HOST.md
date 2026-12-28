@@ -2,7 +2,7 @@
 
 For the combined and six-hour performance runs. **No virtual machine has been created or changed.** This page is for the owner to run after giving written approval. It creates a separate, temporary machine and never touches VM106.
 
-**Not yet tried on a real host.** The Proxmox commands follow the Proxmox manual but were not run. The benchmark commands and the phase script are covered by tests. Stop at the first error and keep its output.
+**Not yet tried on a real host.** The Proxmox commands follow the Proxmox manual but were not run. The candidate check in section 3 was run with a real CI package. The phase script and the benchmark checks are covered by tests. Stop at the first error and keep its output.
 
 ## Requirements
 
@@ -32,7 +32,7 @@ Outbound DNS and NTP, and HTTPS (HTTP too for Ubuntu packages) while preparing, 
 |---|---|
 | Ubuntu | `cloud-images.ubuntu.com` (from Proxmox), `archive.ubuntu.com`, `security.ubuntu.com` |
 | Docker | `download.docker.com`, `registry-1.docker.io`, `auth.docker.io`, and Docker's download servers |
-| Source and scanner | `github.com`, `ghcr.io`, `pkg-containers.githubusercontent.com` |
+| Scanner | `github.com`, `ghcr.io`, `pkg-containers.githubusercontent.com` |
 | Image contents | `pypi.org`, `files.pythonhosted.org`, `proxy.golang.org`, `sum.golang.org`, `dl-cdn.alpinelinux.org` |
 
 The benchmark containers use their own internal network and need no internet. A scan before each phase does.
@@ -112,20 +112,44 @@ Docker access equals root access, which is acceptable only because this machine 
 nproc; free -h; df -h /; findmnt -no FSTYPE,OPTIONS /; docker info --format '{{.ServerVersion}} cgroup v{{.CgroupVersion}} {{.CgroupDriver}} {{.Driver}}'; docker compose version; timedatectl show -p NTPSynchronized
 ```
 
-## 3. Get the exact source and build the images
+## 3. Check the candidate and build the images
 
-`COMMIT` is the accepted commit named in the approval. While the repository is public:
+Use the package from the accepted **push** run. The approval names its commit, tree and archive SHA-256. Sign in to GitHub on the management computer, open that run, download the artifact `nwo-noc-test-installation-package` and unzip it. GitHub keeps it for 30 days. Copy the `.tar.gz` inside it to the machine:
 
 ```bash
-export COMMIT=PASTE_THE_40_CHARACTER_COMMIT
-git clone https://github.com/treichhart1/nwo-noc.git /srv/noc-qualification/source && cd /srv/noc-qualification/source && git checkout --detach "$COMMIT" && git rev-parse HEAD 'HEAD^{tree}' && git status --porcelain
+scp nwo-noc-*.tar.gz nocqual@ADDRESS:/srv/noc-qualification/candidate.tar.gz
 ```
 
-The first two lines must match the approved commit and tree, and nothing may follow them. After the repository becomes private, first add a **read-only** deploy key for this machine under the repository's Settings, Deploy keys, and clone from `git@github.com:treichhart1/nwo-noc.git` instead.
+On the machine, set the three approved values:
+
+```bash
+export COMMIT=PASTE_THE_COMMIT TREE=PASTE_THE_TREE ARCHIVE_SHA256=PASTE_THE_ARCHIVE_SHA256
+```
+
+Check the archive, its contents and the source inside it. Continue only if the last line says `Source verified`:
+
+```bash
+cd /srv/noc-qualification && echo "$ARCHIVE_SHA256  candidate.tar.gz" | sha256sum -c - \
+  && mkdir candidate && tar -xzf candidate.tar.gz -C candidate --strip-components=1 \
+  && (cd candidate && sha256sum --quiet -c CONTENTS.sha256) \
+  && git clone -q --no-checkout candidate/source.bundle source && git -C source checkout -q --detach "$COMMIT" \
+  && test "$(git -C source rev-parse HEAD) $(git -C source rev-parse 'HEAD^{tree}')" = "$COMMIT $TREE" \
+  && test -z "$(git -C source status --porcelain)" && cd source && echo "Source verified"
+```
+
+The machine needs no GitHub account or key, so this also works after the repository becomes private.
 
 ```bash
 docker build -t noc143-backend:test backend && docker build -t noc143-postgres:test -f deploy/Dockerfile.postgres .
 ```
+
+Look at the disk before spending a day on it. This writes a small file for about two minutes and removes it:
+
+```bash
+docker volume create noc-disk-check && docker run --rm -v noc-disk-check:/probe --entrypoint pg_test_fsync noc143-postgres:test -s 10 -f /probe/test; docker volume rm noc-disk-check
+```
+
+Read the `fdatasync` line under "one 8kB write". This is a warning, not a gate. In CI, a sync under load took about 2 ms on average in normal rounds and mostly 5 ms or more in failed ones. If this idle disk already needs more than about 2,000 `usecs/op`, choose better storage first.
 
 ## 4. Check the host
 
@@ -205,7 +229,7 @@ Attach that file and its hash to the development session. It is then checked and
 
 ## 7. Clean up
 
-Only after the hash matches on the management computer and a second copy exists. If you used a deploy key, delete it on GitHub.
+Only after the hash matches on the management computer and a second copy exists.
 
 On Proxmox, confirm that this is the right machine. The name must be `noc-qualification`:
 

@@ -35,8 +35,22 @@ This is not a pass. The host is unqualified, the device delays are invented, and
 | Baseline, extended, round 96 | 15.447 s | Unknown |
 | Baseline, extended, round 118 | 15.035 s | Unknown |
 | `62e0e19`, extended, round 6 | 15.968 s | Unknown |
+| `6cd66fc`, PR run, **required sustained gate**, round 25 | 15.421 s | Storage pause; its origin is unknown. See below |
 
-Storage delay was seen at the same time, but no controlled experiment proves it as the cause. See [the full record](../NOC-142/PERFORMANCE-BLOCKERS.md).
+For the first five, storage delay was seen at the same time, but no controlled experiment proves it as the cause. See [the full record](../NOC-142/PERFORMANCE-BLOCKERS.md).
+
+## The `6cd66fc` failure, reproduced
+
+[PR run 52210176512](https://github.com/treichhart1/nwo-noc/actions/runs/52210176512) failed the 30-minute gate on one round of 60. The [push run](https://github.com/treichhart1/nwo-noc/actions/runs/52210168386) passed the same gate on the same source. [Figures for every round](evidence/round25-6cd66fc.json).
+
+- **What happened:** all threads together waited 18.0 s for disk syncs, against about 6 s normally. Processor time (10.2 s) and the application's own writes (4.1 MB) were normal. All samples and receipts arrived.
+- **Why it shows:** a normal round is already limited by the processor, at about 10 s. A pause in which every thread waits for the disk is added on top. About 5 s of pauses is enough to pass 15 s.
+- **Reproduced:** pausing storage for 5 s in total, with the workload unchanged, raised rounds from 11.2-12.1 s to 15.4-17.0 s, with a similar sync wait (17.5-25.1 s) and no lost sample.
+- **Not known:** what paused the disk. PostgreSQL checkpoint syncs did not; they took 71 ms in the whole run. The GitHub runner's shared disk is possible, but not proven.
+- **No code correction was made.** Changing the thread switch interval did not help. The avoidable processor work that remains is roughly 5%, too little to absorb such a pause. Fewer syncs, weaker durability or a higher limit are not allowed.
+- **How often:** 5 of the 44 earlier CI runs that were checked missed the 15 s limit in a required gate. In four of them storage waits were high; in `ed7c7af` processor time was high instead.
+
+**Consequence for the owner:** steady, fast storage is a real requirement of this software, for the test machine and for VM106.
 
 ## To remove the blocker
 
