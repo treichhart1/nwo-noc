@@ -4,8 +4,10 @@ from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    host_scope_origins: str = Field('',max_length=8192,repr=False)
     libreqos_enabled: bool = False
     libreqos_allowed_origins: str = ''
+    libreqos_retention_batches: int = Field(3,ge=1,le=10)
     customer_status_rate_key_file: str = Field("", repr=False)
     grafana_allowed_origins: str = ''
     grafana_live_health_enabled: bool = False
@@ -20,6 +22,10 @@ class Settings(BaseSettings):
     synthetic_monitoring_enabled: bool = False
     powercode_fixture_enabled: bool = False
     powercode_live_enabled: bool = False
+    powercode_native_enabled: bool = False
+    powercode_allowed_origins: str = ''
+    powercode_allowed_addresses: str = ''
+    customer_pii_encryption_enabled: bool = False
     ipam_discovery_enabled: bool = False
     signup_pii_key_file: str = Field(default='',repr=False,exclude=True)
     signup_public_origin: str = ''
@@ -95,6 +101,10 @@ class Settings(BaseSettings):
     slack_interaction_gateway_enabled: bool = False
     slack_egress_approved: bool = False
     slack_worker_interval_seconds: int = Field(5, ge=5, le=300)
+    pushover_native_transport_enabled: bool = False
+    pushover_native_worker_enabled: bool = False
+    pushover_egress_approved: bool = False
+    pushover_worker_interval_seconds: int = Field(10, ge=5, le=300)
     sms_callback_key_file: str = Field(default="", repr=False, exclude=True)
     email_callback_key_file: str = Field(default="",repr=False,exclude=True)
     email_native_transport_enabled: bool = False
@@ -123,6 +133,10 @@ class Settings(BaseSettings):
             raise ValueError("Native Slack requires explicit online egress approval")
         if self.slack_native_worker_enabled and (not self.slack_native_transport_enabled or self.notifications_worker_enabled):
             raise ValueError("Native Slack worker requires authorized exclusive native queue ownership")
+        if self.pushover_native_transport_enabled and (self.offline_mode or not self.pushover_egress_approved):
+            raise ValueError("Native Pushover requires explicit online egress approval")
+        if self.pushover_native_worker_enabled and (not self.pushover_native_transport_enabled or self.notifications_worker_enabled):
+            raise ValueError("Native Pushover worker requires authorized exclusive native queue ownership")
         if self.sms_native_worker_enabled and (not self.sms_native_transport_enabled or not self.sms_egress_approved or self.offline_mode or self.notifications_worker_enabled):
             raise ValueError('Native SMS worker requires explicit host/egress approval, online mode and exclusive queue ownership')
         if self.sms_native_transport_enabled and (self.offline_mode or not self.sms_egress_approved):
@@ -140,6 +154,10 @@ class Settings(BaseSettings):
             raise ValueError("Live Powercode requires separately validated API/schema mappings; unavailable in NOC-95")
         if self.powercode_fixture_enabled and (not self.offline_mode or self.app_env != "staging"):
             raise ValueError("Powercode fixtures require offline staging")
+        if self.powercode_native_enabled and (self.offline_mode or not self.integrations_admin_approved
+            or not self.customer_pii_encryption_enabled or not self.powercode_allowed_origins.strip()
+            or not self.powercode_allowed_addresses.strip()):
+            raise ValueError("Native read-only Powercode requires explicit online authorization, origin/IP allowlists and canonical encryption")
         return self
 
     secret_key: str = Field(repr=False,exclude=True)
@@ -154,6 +172,7 @@ class Settings(BaseSettings):
     uisp_token_file: str = Field(default="",repr=False,exclude=True)
     mikrotik_password_file: str = Field(default="",repr=False,exclude=True)
     uisp_enabled: bool = False
+    uisp_servers_enabled: bool = False
     uisp_allowed_origins: str = ""
     integrations_admin_approved: bool = False
     mikrotik_enabled: bool = False
@@ -172,6 +191,15 @@ class Settings(BaseSettings):
     rf_scheduler_manifest_file: str = Field(default='',repr=False,exclude=True)
     rf_scheduler_concurrency: int = Field(8,ge=1,le=16)
     rf_scheduler_batch_size: int = Field(32,ge=1,le=100)
+    # RouterOS sessions at once across all workers; every router still has at most one.
+    rf_scheduler_router_lanes: int = Field(1,ge=1,le=4)
+    # Equipment polled one by one. 500 is the largest class the owner approved for
+    # qualification on the production host; raise it only after a larger one is qualified.
+    rf_scheduler_max_devices: int = Field(500,ge=1,le=1000)
+    snmp_standard_enabled: bool = False
+    snmp_legacy_v2c_enabled: bool = False
+    snmp_legacy_v2c_approved: bool = False
+    reachability_icmp_enabled: bool = False
     rf_reliability_policy: dict = Field(default_factory=dict)
     rf_collection_enabled: bool = False
     rf_snmp_enabled: bool = False
@@ -202,6 +230,14 @@ class Settings(BaseSettings):
         import os,stat
         from app.services.monitoring_policy import ReliabilityPolicy
         ReliabilityPolicy(**self.rf_reliability_policy)
+        if self.rf_scheduler_router_lanes>=self.rf_scheduler_concurrency and self.rf_scheduler_router_lanes>1:
+            raise ValueError('RouterOS lanes must leave scheduler capacity for other collectors')
+        if (self.snmp_standard_enabled or self.reachability_icmp_enabled) and (self.offline_mode or not self.integrations_admin_approved or not self.rf_scheduler_manifest_file):
+            raise ValueError('Standard SNMP and ICMP collectors require explicit online administrator approval and a private manifest')
+        if self.snmp_standard_enabled and not self.notifications_vault_key_file:
+            raise ValueError('Standard SNMP credentials require the private credential vault key')
+        if (self.snmp_legacy_v2c_enabled or self.snmp_legacy_v2c_approved) and not self.snmp_standard_enabled:
+            raise ValueError('Legacy SNMPv2c requires the approved standard SNMP collector')
         if self.rf_scheduler_enabled and not ((self.offline_mode and self.app_env=='staging' and self.synthetic_monitoring_enabled) or (not self.offline_mode and self.integrations_admin_approved)):
             raise ValueError('Monitoring scheduler requires offline synthetic staging or explicit online administrator approval')
         from app.services.radio_policy import RadioThresholds
@@ -233,8 +269,16 @@ class Settings(BaseSettings):
         if self.synthetic_monitoring_enabled and (not self.offline_mode or self.app_env != "staging"):
             raise ValueError("Synthetic monitoring requires offline staging")
         if self.offline_mode:
-            if self.uisp_base_url or self.uisp_token.get_secret_value() or self.uisp_enabled or self.mikrotik_enabled or self.mikrotik_native_config_file or self.mikrotik_native_registry_file or self.mikrotik_base_url or self.mikrotik_password.get_secret_value() or self.rf_collection_enabled or self.rf_history_pruning_enabled:
+            if self.uisp_base_url or self.uisp_token.get_secret_value() or self.uisp_enabled or self.uisp_servers_enabled or self.mikrotik_enabled or self.mikrotik_native_config_file or self.mikrotik_native_registry_file or self.mikrotik_base_url or self.mikrotik_password.get_secret_value() or self.rf_collection_enabled or self.rf_history_pruning_enabled:
                 raise ValueError("OFFLINE_MODE requires empty UISP settings and RF collection/pruning disabled")
+        if self.uisp_servers_enabled and (not self.integrations_admin_approved or not self.uisp_verify_tls or not self.notifications_vault_key_file):
+            raise ValueError('UISP servers require host read-only approval, TLS verification and the private existing credential vault')
+        if self.uisp_servers_enabled:
+            from app.integrations.read_only import origin, IntegrationFailure
+            try:origins=[origin(v) for v in self.uisp_allowed_origins.split(',') if v]
+            except IntegrationFailure:raise ValueError('Invalid host-approved UISP origin') from None
+            if not origins or len(origins)>9 or len(origins)!=len(set(origins)):
+                raise ValueError('Explicit unique host-approved UISP origins required')
         if self.uisp_enabled or self.mikrotik_enabled:
             from app.integrations.read_only import ReadPolicy, UISP_PATHS, MIKROTIK_PATHS
             if not self.integrations_admin_approved:

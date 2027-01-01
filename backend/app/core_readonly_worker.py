@@ -10,7 +10,7 @@ import signal
 import tempfile
 import time
 
-from app.core_readonly_policy import digest, validate_scope
+from app.core_readonly_policy import MAX_SCOPE_BYTES, collectors, digest, origins, validate_scope
 
 
 def private(path, maximum=131072):
@@ -26,7 +26,7 @@ def private(path, maximum=131072):
 def scope_at(root):
     from cryptography.hazmat.primitives.serialization import load_pem_public_key
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-    raw = private(root / "authorization.json")
+    raw = private(root / "authorization.json", MAX_SCOPE_BYTES)
     if digest(raw) != os.environ.get("CORE_AUTHORIZATION_SHA256"):
         raise ValueError("Activation scope changed; explicit reactivation required")
     key = load_pem_public_key(private(root / "authority.pem"))
@@ -36,7 +36,7 @@ def scope_at(root):
     machine = digest(Path("/run/nwo-noc-machine-id").read_bytes().strip())
     scope = validate_scope(raw, commit=os.environ["CORE_SOURCE_COMMIT"],
                            tree=os.environ["CORE_SOURCE_TREE"], machine=machine)
-    if digest(private(root / "credentials.enc")) != scope["credentials_sha256"] or digest(private(root / "ca.pem")) != scope["ca_sha256"]:
+    if digest(private(root / "credentials.enc", 262144)) != scope["credentials_sha256"] or digest(private(root / "ca.pem")) != scope["ca_sha256"]:
         raise ValueError("Scope input identity mismatch")
     return scope
 
@@ -51,10 +51,61 @@ def transport_guard():
             raise IntegrationFailure("disabled") from None
 
 
+def enrolled_document(entry, credentials_file):
+    """The private file one existing collector reads. Destination and approval come
+    only from the signed fields; the collector's own model validates the rest."""
+    grant = {"enabled": True, "admin_approved": True, "address": entry["address"], "allowed_addresses": [entry["address"]]}
+    config = entry["config"]
+    if entry["kind"] == "reachability":
+        from app.integrations.icmp_reachability import ReachabilityConfig as model
+        value = config | grant | {"device_id": entry["device_id"]}
+    elif entry["kind"] == "snmp":
+        from app.integrations.standard_snmp import StandardConfig as model
+        value = config | grant | {"device_id": entry["device_id"], "credentials_file": credentials_file}
+    else:
+        if entry["kind"] == "radio":
+            from app.radio_poll import PollConfig as model
+        else:
+            from app.microwave_poll import MicrowavePollConfig as model
+        if set(config.get("policy", {})) & set(grant):
+            raise ValueError("Enrollment documents carry no destination or approval")
+        value = config | {"policy": config.get("policy", {}) | grant, "device_id": entry["device_id"], "credentials_file": credentials_file}
+    checked = model.model_validate(value)
+    minimum = checked.min_interval_seconds if entry["kind"] in {"snmp", "reachability"} else checked.policy.min_interval_seconds
+    if entry["interval_seconds"] < minimum:
+        raise ValueError("Polling interval is below the collector minimum")
+    return value
+
+
+def write_enrolled(entries, secrets, temp, vault):
+    """Existing scheduler manifest and per-device files, on private tmpfs only."""
+    if set(secrets) != {e["credential"] for e in entries} - {None}:
+        raise ValueError("Credentials must match exact approved inventory")
+    from app.integrations.radio_snmp import SNMPCredentials
+    from app.integrations.standard_snmp import V2cCredentials
+    from app.notifications.secrets import seal
+    def put(name, value):
+        target = temp / name
+        target.write_text(json.dumps(value)); target.chmod(0o400)
+        return str(target)
+    manifest = []
+    for entry in entries:
+        name, file = f"{entry['kind']}-{entry['device_id']}", ""
+        if entry["credential"] is not None:
+            value = secrets[entry["credential"]]
+            (V2cCredentials if entry["config"].get("version") == "v2c" else SNMPCredentials).model_validate(value)
+            # The standard collector accepts only vault-sealed credential files.
+            file = put(name + "-credential.json", {"sealed": seal(vault, json.dumps(value))} if entry["kind"] == "snmp" else value)
+        manifest.append({"kind": entry["kind"], "device_id": entry["device_id"], "interval_seconds": entry["interval_seconds"],
+                         "timeout_seconds": 45, "config_file": put(name + ".json", enrolled_document(entry, file))})
+    return put("manifest.json", manifest)
+
+
 def configure(root, temp, scope):
     from cryptography.fernet import Fernet
-    secrets = json.loads(Fernet(private(Path("/run/nwo-noc-keys/notifications"), 256)).decrypt(private(root / "credentials.enc")))
-    if set(secrets) != {"mikrotik", "uisp_token"} or set(secrets["mikrotik"]) != {str(d["device_id"]) for d in scope["devices"]}:
+    secrets = json.loads(Fernet(private(Path("/run/nwo-noc-keys/notifications"), 256)).decrypt(private(root / "credentials.enc", 262144)))
+    extra = collectors(scope)
+    if set(secrets) != {"mikrotik", "uisp_token"} | ({"snmp"} if scope["format"] == 2 else set()) or set(secrets["mikrotik"]) != {str(d["device_id"]) for d in scope["devices"]}:
         raise ValueError("Credentials must match exact approved inventory")
     configs = []
     for d in scope["devices"]:
@@ -73,7 +124,7 @@ def configure(root, temp, scope):
     from app.core.config import Settings
     fields = Settings.model_fields
     for field in fields:
-        if field.endswith("_enabled") or field.endswith("_approved"):
+        if (field.endswith("_enabled") or field.endswith("_approved")) and field != 'customer_pii_encryption_enabled':
             os.environ[field.upper()] = "false"
     os.environ.update(OFFLINE_MODE="false", INTEGRATIONS_ADMIN_APPROVED="true",
                       RF_SCHEDULER_ENABLED="true", RF_SCHEDULER_CONCURRENCY="8",
@@ -99,6 +150,26 @@ def configure(root, temp, scope):
             raise ValueError("Bounded UISP token required")
         target = temp / "uisp-token"; target.write_text(token); target.chmod(0o400)
         os.environ["UISP_TOKEN_FILE"] = str(target)
+    kinds = {e["kind"] for e in extra["enrolled"]}
+    vault = Path("/run/nwo-noc-keys/notifications")
+    if extra["enrolled"]:
+        manifest = write_enrolled(extra["enrolled"], secrets["snmp"], temp, vault)
+        os.environ.update(RF_SCHEDULER_MANIFEST_FILE=manifest, NOTIFICATIONS_VAULT_KEY_FILE=str(vault),
+                          SNMP_STANDARD_ENABLED=str("snmp" in kinds).lower(),
+                          SNMP_LEGACY_V2C_ENABLED=str(extra["snmpv2c_approved"]).lower(),
+                          SNMP_LEGACY_V2C_APPROVED=str(extra["snmpv2c_approved"]).lower(),
+                          REACHABILITY_ICMP_ENABLED=str("reachability" in kinds).lower(),
+                          RF_SNMP_ENABLED=str("radio" in kinds).lower(), RF_SNMP_CONFIG_FILE=manifest,
+                          RF_MICROWAVE_ENABLED=str("microwave" in kinds).lower(), RF_MICROWAVE_CONFIG_FILE=manifest)
+    # Sources keep their own encrypted credential and administrator approval in
+    # the database. The signed scope can only narrow what those may reach.
+    if servers := origins(scope, "uisp"):
+        os.environ.update(UISP_SERVERS_ENABLED="true", UISP_ALLOWED_ORIGINS=",".join([*filter(None, [scope["uisp_origin"]]), *servers]))
+    if powercode := origins(scope, "powercode"):
+        os.environ.update(POWERCODE_NATIVE_ENABLED="true", POWERCODE_ALLOWED_ORIGINS=powercode[0],
+                          POWERCODE_ALLOWED_ADDRESSES=next(s["address"] for s in extra["sources"] if s["provider"] == "powercode"))
+    if shapers := origins(scope, "libreqos"):
+        os.environ.update(LIBREQOS_ENABLED="true", LIBREQOS_ALLOWED_ORIGINS=",".join(shapers))
     configured = Settings(_env_file=None)
     import app.core.config as module
     module.settings = configured
@@ -144,6 +215,40 @@ class RecordedHealthTasks:
             for name in due: self.last[name] = now
 
 
+class SourceTask(RecordedHealthTasks):
+    """One approved source on its own cadence; never overlaps itself."""
+    def __init__(self, pool, name, function, interval):
+        self.pool, self.pending = pool, None
+        self.functions, self.intervals, self.last = {name: function}, {name: interval}, {name: float('-inf')}
+
+
+def source_tasks(pool, scope):
+    """Existing pollers for the signed sources. Each keeps its own pacing."""
+    from app.core.database import SessionLocal
+    tasks = []
+    if origins(scope, "uisp"):
+        from app.integrations.uisp_servers import sync_sources
+        def uisp():
+            with SessionLocal() as db: sync_sources(db, respect_intervals=True, include_legacy=False)
+        tasks.append(SourceTask(pool, "uisp_servers", uisp, 30))
+    if origins(scope, "libreqos"):
+        from app.customer_health.poll import main as shapers
+        tasks.append(SourceTask(pool, "libreqos", shapers, 60))
+    if origins(scope, "powercode"):
+        from app.customers.powercode_poll import cycle
+        operations = frozenset(next(s["operations"] for s in collectors(scope)["sources"] if s["provider"] == "powercode"))
+        def powercode():
+            with SessionLocal() as db: cycle(db, operations=operations)
+        tasks.append(SourceTask(pool, "powercode", powercode, 60))
+    return tasks
+
+
+def check(raw):
+    """Validate an unsigned enrollment with the collectors' own models. No network."""
+    for entry in json.loads(raw)["enrolled"]:
+        enrolled_document(entry, "/unassigned")
+
+
 def main():
     os.umask(0o077)
     root = Path("/run/nwo-noc-core")
@@ -169,9 +274,14 @@ def main():
                    or rows[d["device_id"]].ip_address != d["address"] or (rows[d["device_id"]].vendor or "").casefold() != "mikrotik"
                    for d in scope["devices"]):
                 raise ValueError("Existing authorized inventory must match exact approved scope")
+            wanted = {e["device_id"]: e["address"] for e in collectors(scope)["enrolled"]}
+            known = {d.id: d for d in db.scalars(select(Device).where(Device.id.in_(wanted)))}
+            if any(i not in known or not known[i].enabled or not known[i].authorized or known[i].ip_address != a for i, a in wanted.items()):
+                raise ValueError("Existing authorized inventory must match exact approved scope")
             db.add(AuditLog(action="monitoring.core_profile_authorized", entity_type="monitoring_worker", entity_id=runtime.id,
                             details={"environment": scope["environment"], "expires_at": scope["expires_at"],
                                      "native_devices": len(scope["devices"]), "uisp": bool(scope["uisp_origin"]),
+                                     "enrolled": len(wanted), "sources": len(collectors(scope)["sources"]),
                                      "read_only": True, "production_authorized": False}))
             db.commit()
         runner = Runner(runtime.id)
@@ -181,6 +291,8 @@ def main():
         local_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="core-recorded-health")
         recorded_health = RecordedHealthTasks(local_pool, tower=tower_tick, detector=detector_tick,
             tower_interval=config.tower_health_interval_seconds, detector_interval=config.down_detector_interval_seconds)
+        source_pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="core-approved-source")
+        sources = source_tasks(source_pool, scope)
         stopped = False
         def stop(*_):
             nonlocal stopped
@@ -200,17 +312,21 @@ def main():
                 if config.uisp_enabled and now - last >= max(60, config.uisp_sync_interval_seconds):
                     if legacy.submit("uisp", uisp_with_evidence): last = now
                 recorded_health.tick(now)
+                for task in sources: task.tick(now)
                 time.sleep(.5)
         finally:
             runner.close()
             legacy.close()
             local_pool.shutdown(wait=True)
+            source_pool.shutdown(wait=True)
             # Existing task pool bounded; no communications/planning/probe jobs started.
 
 
 if __name__ == "__main__":
     try:
-        main()
+        import sys
+        if sys.argv[1:] == ["--check"]: check(sys.stdin.buffer.read(MAX_SCOPE_BYTES + 1))
+        else: main()
     except Exception:
         print('{"status":"stopped","reason":"scope_or_collector_validation_failed","read_only":true}', flush=True)
         raise SystemExit(1)

@@ -83,12 +83,12 @@ class Companion:
         self.login={'username':'combined-fixture','password':secrets.token_urlsafe(24)}
         with self.factory.begin() as db:
             devices=list(db.scalars(select(Device).order_by(Device.id)))
-            if len(devices)!=1000 or len({d.wisp_site_id for d in devices})!=40 or any(d.source!='synthetic' for d in devices):
-                raise ValueError('Original1000device/40POP synthetic workload required')
+            if len(devices) not in (500,1000) or len({d.wisp_site_id for d in devices})!=40 or any(d.source!='synthetic' for d in devices):
+                raise ValueError('Designated500or1000device/40POP synthetic workload required')
             actor=User(username='combined-fixture',email='combined@example.invalid',password_hash=hash_password(self.login['password']),role='admin');db.add(actor);db.flush()
             accounts=[CustomerAccount(external_id='combined-'+str(i),name='Synthetic combined account',source_updated_at=at,last_synced_at=at) for i in range(self.customers)]
             db.add_all(accounts);db.flush()
-            services=[CustomerService(external_id='combined-service-'+str(i),customer_id=a.id,status='active',service_type='wireless',mapping_state='verified',site_id=devices[i%1000].wisp_site_id,device_id=devices[i%1000].id,source_updated_at=at,last_synced_at=at) for i,a in enumerate(accounts)]
+            services=[CustomerService(external_id='combined-service-'+str(i),customer_id=a.id,status='active',service_type='wireless',mapping_state='verified',site_id=devices[i%len(devices)].wisp_site_id,device_id=devices[i%len(devices)].id,source_updated_at=at,last_synced_at=at) for i,a in enumerate(accounts)]
             db.add_all(services);db.flush()
             server=HealthServer(name='Synthetic combined shaper',origin='https://shaper.example.invalid',credential=seal(str(key),'synthetic-token'),enabled=True,approved=True,reviewed_circuit_cap=self.customers,entitlement_note='Synthetic fixtures; real entitlement NOT TESTED');db.add(server);db.flush();self.server=server.id
             rows=[{'circuit_id':'circuit-'+str(i),'device_id':'device-'+str(i)} for i in range(self.customers)]

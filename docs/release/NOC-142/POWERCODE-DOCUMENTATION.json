@@ -1,0 +1,38 @@
+{
+  "scope": "Supplied installed-version contract reviewed offline; historical public-source attempts retained. No live billing server contacted.",
+  "installed_version": "26.12.18",
+  "native_compatibility": "DOCUMENTED_OFFLINE_ACCEPTANCE_IN_PROGRESS",
+  "attempts": [
+    {
+      "url": "https://api.powercode.com/",
+      "error_type": "URLError",
+      "error": "<urlopen error Tunnel connection failed: 403 Forbidden>"
+    },
+    {
+      "url": "https://kb.powercode.com/?ht_kb=powercode-api",
+      "error_type": "URLError",
+      "error": "<urlopen error Tunnel connection failed: 403 Forbidden>"
+    },
+    {
+      "url": "https://restapi.powercode.com/",
+      "error_type": "URLError",
+      "error": "<urlopen error Tunnel connection failed: 403 Forbidden>"
+    }
+  ],
+  "identity_evidence": "Operator supplied version; not independently checked on the billing server",
+  "api_version": "V26.12.18 / OpenAPI 3.0.3",
+  "remaining_dependency": "Exact-source required CI/recovery and separately authorized live acceptance; unknown nested schemas, advertised read units/status semantics, response sizes, licensed retention and supported host activation scope remain explicit.",
+  "owner_observations": {
+    "observed_date": "2026-12-26",
+    "product_version": "V26.12.18",
+    "openapi_version_reported": "3.0.3",
+    "credential_version": 2,
+    "auth_behavior": "Authorization: Basic BASE64(API_KEY alone); no appended colon",
+    "authority": "Owner verified against installed server; no live check by agent",
+    "complete_export_available_in_current_task": true,
+    "complete_export_sha256": "032243f42be441c9dcc97517694c743c4cd2c30776175550b4ee9c9e6d5d3d68",
+    "export_required": "powercode-api.json",
+    "software_checkpoint": "Six-read native adapter, encrypted canonical/source persistence, reviewed mappings, bounded polling and professional GUI implemented; local regression/browser checkpoints retained, final qualification pending.",
+    "details": "powercode/CONTRACT.json; powercode/OPERATOR-GUIDE.md"
+  }
+}

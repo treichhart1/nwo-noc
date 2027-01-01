@@ -1,0 +1,3 @@
+{"lanes": 1, "slow_router_s": 10.0, "complete": true, "receipts": 150, "peak_router_reads": 1, "device_overlaps": 0, "failures": 0, "router_finish_p50_s": 18.25, "router_finish_max_s": 25.87, "other_finish_max_s": 10.43}
+{"lanes": 2, "slow_router_s": 10.0, "complete": true, "receipts": 150, "peak_router_reads": 2, "device_overlaps": 0, "failures": 0, "router_finish_p50_s": 8.46, "router_finish_max_s": 13.34, "other_finish_max_s": 10.35}
+{"lanes": 4, "slow_router_s": 10.0, "complete": true, "receipts": 150, "peak_router_reads": 4, "device_overlaps": 0, "failures": 0, "router_finish_p50_s": 2.83, "router_finish_max_s": 5.66, "other_finish_max_s": 10.33}

@@ -1,0 +1,187 @@
+{
+  "source": "Operator-supplied installed-server OpenAPI export; not a live server connection",
+  "source_sha256": "ed247eb28db3bcabd55803225b02c2196d0a578dd5bdf646057f8464db8255f7",
+  "api_metadata_version": "0.1.0",
+  "operator_reported_product_version": "2.2.202609081854",
+  "profile": "node_2_2_202609081854",
+  "version_detection": "not documented; operator-reported only",
+  "source_license": {
+    "name": "Proprietary"
+  },
+  "redistribution": "Original proprietary export not redistributed; derived inventory and synthetic fixtures only",
+  "auth_header": "x-bearer",
+  "named_key_read_only": false,
+  "transport": "allowlisted HTTPS with certificate verification; independent GET-only ingress required",
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/all_circuits_combined",
+      "operation_id": "get_all_circuits_combined",
+      "response_schema": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CircuitRollupTransit"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/shaped_devices",
+      "operation_id": "get_shaped_devices",
+      "response_schema": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ShapedDeviceTransit"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/status_snapshot",
+      "operation_id": "status_snapshot",
+      "response_schema": {
+        "$ref": "#/components/schemas/StatusSnapshotTransit"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/shaped_unshaped_traffic",
+      "operation_id": "shaped_unshaped_traffic",
+      "response_schema": {
+        "$ref": "#/components/schemas/ShapedUnshapedTraffic"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/queue_stats_total",
+      "operation_id": "queue_stats_total",
+      "response_schema": {
+        "$ref": "#/components/schemas/QueueStatsTotalData"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/tree_summary",
+      "operation_id": "tree_summary",
+      "response_schema": {
+        "$ref": "#/components/schemas/TreeSummaryData"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/qoo",
+      "operation_id": "qoo",
+      "response_schema": {
+        "$ref": "#/components/schemas/QooDataTransit"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/capacity_status",
+      "operation_id": "capacity_status",
+      "response_schema": {
+        "$ref": "#/components/schemas/CapacityStatus"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/retransmit_status",
+      "operation_id": "retransmit_status",
+      "response_schema": {
+        "$ref": "#/components/schemas/RetransmitStatus"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/cpu_usage",
+      "operation_id": "cpu_usage",
+      "response_schema": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/ram_usage",
+      "operation_id": "ram_usage",
+      "response_schema": {
+        "$ref": "#/components/schemas/RamUsageData"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/scheduler_status",
+      "operation_id": "scheduler_status",
+      "response_schema": {
+        "$ref": "#/components/schemas/SchedulerStatusData"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/bakery_status",
+      "operation_id": "bakery_status",
+      "response_schema": {
+        "$ref": "#/components/schemas/BakeryStatusData"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/device_counts",
+      "operation_id": "device_counts",
+      "response_schema": {
+        "$ref": "#/components/schemas/DeviceCountsData"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/circuit_count",
+      "operation_id": "circuit_count",
+      "response_schema": {
+        "$ref": "#/components/schemas/CircuitCountData"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/stormguard_status",
+      "operation_id": "stormguard_status",
+      "response_schema": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/StormguardSiteStatus"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/warnings",
+      "operation_id": "warnings",
+      "response_schema": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/WarningEntry"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/urgent/status",
+      "operation_id": "urgent_status",
+      "response_schema": {
+        "$ref": "#/components/schemas/UrgentStatusData"
+      }
+    }
+  ],
+  "unsupported_opaque_contracts": [
+    "/all_circuits",
+    "/unknown_ips",
+    "/current_throughput",
+    "/raw_queue_data/{circuit_id}"
+  ],
+  "post_trial_entitlement": "NOT VERIFIED",
+  "live_connectivity": "NOT TESTED",
+  "default_enabled": false
+}

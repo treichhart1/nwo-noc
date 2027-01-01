@@ -43,7 +43,9 @@ class Interface(BaseModel):
     tx_drops: int | None = Field(None, ge=0, le=2**64 - 1)
 
 
-from app.integrations.mikrotik_advanced import AdvancedSnapshot
+from app.integrations.mikrotik_advanced import AdvancedSnapshot, routing_rows
+from app.integrations.standard_snmp import StandardSnapshot
+from app.integrations.icmp_reachability import ReachabilitySnapshot
 
 
 class RouterSnapshot(BaseModel):
@@ -76,7 +78,7 @@ class Envelope(BaseModel):
     )
     device_id: int = Field(ge=1)
     link_id: int | None = Field(None, ge=1)
-    format: Literal["radio", "microwave", "foundation", "mikrotik"]
+    format: Literal["radio", "microwave", "foundation", "mikrotik", "snmp", "reachability"]
     sampled_at: datetime
     payload: dict
 
@@ -89,9 +91,11 @@ class Envelope(BaseModel):
             "microwave": MicrowaveObservation,
             "foundation": NormalizedRFTelemetry,
             "mikrotik": RouterSnapshot,
+            "snmp": StandardSnapshot,
+            "reachability": ReachabilitySnapshot,
         }[self.format]
         value = model.model_validate(self.payload)
-        if self.format != "mikrotik" and value.observed_at != self.sampled_at:
+        if self.format in {"radio", "microwave", "foundation"} and value.observed_at != self.sampled_at:
             raise ValueError("Observation timestamp mismatch")
         if self.format == "microwave" and self.link_id is None:
             raise ValueError("Microwave link required")
@@ -484,7 +488,102 @@ def collect(db, job, now):
             sampled_at=now,
             payload=snap.model_dump(mode="json",exclude={"advanced","routeros_version"} if snap.advanced is None else set()),
         )
+    if job.kind in {"snmp", "reachability"}:
+        return collect_enrolled(job, d, now)
     raise IntegrationFailure("unsupported")
+
+
+def collect_enrolled(job, d, now):
+    """One explicitly enrolled standard SNMP or ICMP device; nothing is discovered."""
+    from app.radio_poll import private_json
+
+    if not (settings.snmp_standard_enabled if job.kind == "snmp" else settings.reachability_icmp_enabled):
+        raise IntegrationFailure("disabled")
+    entries = private_json(settings.rf_scheduler_manifest_file, max_bytes=262144)
+    entry = next(
+        (
+            e
+            for e in (entries if isinstance(entries, list) else [])
+            if isinstance(e, dict) and e.get("kind") == job.kind and e.get("device_id") == d.id
+        ),
+        None,
+    )
+    if not entry:
+        raise IntegrationFailure("configuration_invalid")
+    if job.kind == "snmp":
+        from app.integrations.standard_snmp import StandardConfig, StandardCollector, credentials
+        cfg = StandardConfig.model_validate(private_json(entry["config_file"]))
+    else:
+        from app.integrations.icmp_reachability import ReachabilityConfig, collect as echo
+        cfg = ReachabilityConfig.model_validate(private_json(entry["config_file"]))
+    if (
+        cfg.device_id != d.id
+        or cfg.address != d.ip_address
+        or job.interval_seconds < cfg.min_interval_seconds
+    ):
+        raise IntegrationFailure("endpoint_denied")
+    cfg.validate_connection()
+    if job.kind == "reachability":
+        value, at = echo(cfg), datetime.now(timezone.utc)
+    else:
+        secrets = credentials(cfg, settings.notifications_vault_key_file)
+
+        async def bounded():
+            return await asyncio.wait_for(
+                StandardCollector(cfg).collect(secrets), timeout=job.timeout_seconds
+            )
+
+        try:
+            value, at = asyncio.run(bounded())
+        except TimeoutError:
+            raise IntegrationFailure("timeout") from None
+    return Envelope(
+        device_id=d.id, format=job.kind, sampled_at=at, payload=value.model_dump(mode="json")
+    )
+
+
+def stage_enrolled(db, device, envelope):
+    from app.services.standard_observation import enrich_standard
+    from app.services.rf_analytics_queries import utc
+
+    key = "standard_v1" if envelope.format == "snmp" else "reachability_v1"
+    before = db.scalar(
+        select(TelemetrySample)
+        .where(TelemetrySample.device_id == device.id, TelemetrySample.raw_data[key].is_not(None))
+        .order_by(TelemetrySample.sampled_at.desc(), TelemetrySample.id.desc())
+        .limit(1)
+    )
+    if before and utc(before.sampled_at) == envelope.sampled_at:
+        return before
+    if envelope.format == "reachability":
+        value = ReachabilitySnapshot.model_validate(envelope.payload)
+        fields = {
+            "latency_ms": value.latency_avg_ms,
+            "packet_loss_percent": value.loss_percent,
+            "raw_data": {key: value.model_dump(mode="json")},
+        }
+    else:
+        value = StandardSnapshot.model_validate(envelope.payload)
+        temperature = next(
+            (s.value for s in value.sensors if s.role == "equipment_temperature" and s.state == "ok"), None
+        )
+        fields = {
+            "cpu_percent": value.cpu_percent,
+            "ram_percent": value.ram_percent,
+            "temperature_c": temperature,
+            "raw_data": {
+                key: enrich_standard(
+                    value,
+                    (before.raw_data or {}).get(key) if before else None,
+                    utc(before.sampled_at) if before else None,
+                    envelope.sampled_at,
+                )
+            },
+        }
+    sample = TelemetrySample(device_id=device.id, sampled_at=envelope.sampled_at, **fields)
+    db.add(sample)
+    db.flush()
+    return sample
 
 
 def stage(db, device, envelope):
@@ -505,6 +604,8 @@ def stage(db, device, envelope):
         return stage_observation(
             db, device, NormalizedRFTelemetry.model_validate(envelope.payload)
         )
+    if envelope.format in {"snmp", "reachability"}:
+        return stage_enrolled(db, device, envelope)
     existing = db.scalar(
         select(TelemetrySample)
         .where(
@@ -562,6 +663,13 @@ def stage(db, device, envelope):
                 a - b
                 if continuity and a is not None and b is not None and a >= b
                 else None
+            )
+    if snap.advanced is not None:
+        from app.services.standard_observation import routing_memory
+        rows, protocols = routing_rows(values["advanced"])
+        if protocols:
+            values["routing"] = routing_memory(
+                rows, [r for r in old.get("routing", []) if r.get("protocol") in protocols], envelope.sampled_at
             )
     sample = TelemetrySample(
         device_id=device.id,

@@ -5,8 +5,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api.deps import require_operator, require_admin
 from app.core.database import get_db
 from app.core.config import settings
-from app.models.entities import MonitoringAlert, Incident, AuditLog
-from app.services.monitoring_health import health
+from app.models.entities import MonitoringAlert, Incident, AuditLog, RFAlertReview
+from app.services.monitoring_health import alert_key, health
 from app.services.monitoring_scheduler import enroll
 from app.services.monitoring_policy import JobSpec, ReliabilityPolicy
 from app.services.rf_analytics_queries import utc
@@ -165,6 +165,30 @@ def open_incident(
         return {"incident_id": incident.id, "execution_enabled": False}
 
     return run(db, create, True)
+
+
+
+@router.post("/alerts/{ident}/acknowledge")
+def acknowledge(ident: int = Path(..., ge=1), db=Depends(get_db), user=Depends(require_operator)):
+    """Record responsibility for one episode; monitoring state is unchanged."""
+    def save():
+        row = db.scalar(select(MonitoringAlert).where(MonitoringAlert.id == ident).with_for_update())
+        if row is None:
+            raise LookupError()
+        if row.state == "cleared":
+            raise ValueError("This alert has already recovered; refresh")
+        key = alert_key(row.id, row.episode)
+        review = db.get(RFAlertReview, key)
+        if review is None:
+            now = datetime.now(timezone.utc)
+            review = RFAlertReview(alert_key=key, observed_at=row.updated_at, acknowledged_at=now, user_id=user.id, incident_id=row.incident_id)
+            db.add(review)
+            db.add(AuditLog(user_id=user.id, action="monitoring.alert_acknowledged", entity_type="monitoring_alert",
+                            entity_id=str(row.id), details={"episode": row.episode, "rule": row.rule, "execution_enabled": False}))
+        return {"acknowledged_at": review.acknowledged_at, "acknowledged_by": review.user_id, "episode": row.episode, "state": row.state}
+
+    return run(db, save, True)
+
 
 @router.post('/emergency-disable')
 def emergency_disable(db=Depends(get_db),user=Depends(require_admin)):

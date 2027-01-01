@@ -1,0 +1,15 @@
+[Unit]
+Description=Optional approved native read-only Powercode synchronization
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+TimeoutStartSec=180
+# Disabled by default. Review installation paths and separately authorize egress.
+ExecStart=/usr/bin/docker compose --env-file /dev/null -p nwo-noc -f /opt/nwo-noc/current/compose.json --profile powercode-readonly run --rm --no-deps -T powercode-worker

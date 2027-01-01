@@ -1,0 +1,1 @@
+{"db": "f_base", "three_samples_each_at_s": null, "pass_210s": false, "routers": 60, "min_samples": 0, "max_samples": 3, "attempts": {"overlap_skipped": 206, "success": 34}, "collection_failure_alert_rows": 48, "active_collection_failure": 41}

@@ -30,4 +30,12 @@ def integration_status(db,*,now=None):
             imported_count=row.last_item_count if row else 0,received_count=row.last_received_count if row else 0,
             skipped_count=row.last_skipped_count if row else 0,error_code=error,validation_error=validation,
             stale=stale,activation_requires_administrator=True))
+    from app.integrations.uisp_servers import list_servers
+    for server in list_servers(db):
+        enabled=server['enabled'] and server['authorized'] and server['host_enabled']
+        result.append(dict(name=server['source'],configured=server['credential_configured'],enabled=enabled,read_only=True,
+            state='disabled' if not enabled else 'stale' if server['stale'] else server['state'],
+            last_attempt_at=server['last_attempt_at'],last_success_at=server['last_success_at'],
+            imported_count=server['imported_count'],received_count=server['received_count'],skipped_count=server['skipped_count'],error_code=server['last_error'],validation_error=None,
+            stale=server['stale'],activation_requires_administrator=True))
     return result

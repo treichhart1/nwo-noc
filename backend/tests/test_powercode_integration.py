@@ -41,7 +41,7 @@ from app.signup.models import (
     ProvisionDraft,
 )
 from app.field.models import WorkOrder, now
-from test_powercode_customers import batch, Provider, inventory, imported
+from test_powercode_customers import NOW, batch, Provider, inventory, imported
 from test_signup import signup, form
 from test_field import field, auth
 from test_equipment import stock
@@ -61,7 +61,8 @@ def package(**kw):
         installation="0.00",
         download_mbps="100",
         upload_mbps="20",
-        updated_at=(now() - timedelta(minutes=20)).isoformat(),
+        # The batch clock is fixed at import; a package newer than its export is rightly refused.
+        updated_at=(NOW - timedelta(minutes=10)).isoformat(),
         **kw,
     )
 

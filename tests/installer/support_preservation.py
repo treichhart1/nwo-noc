@@ -22,6 +22,11 @@ with SessionLocal() as db:
  from app.notifications.sms_models import SMSProviderConfig
  from app.models.entities import User
  actor=db.scalar(select(User).where(User.role=='admin'));assert actor
+ from app.customer_support.models import InboxState,OnCallState
+ from app.customer_support.engine import save_operator
+ db.flush();db.add(InboxState(conversation_id=conv.id,user_id=actor.id,read_through=event.id,starred=True))
+ db.add(OnCallState(reference=ticket.reference,cycle=2,cycle_at=now(),acknowledged_by=actor.id,acknowledged_at=now()))
+ save_operator(conv,{'internal_notes':[{'text':'Synthetic encrypted internal recovery note','actor':actor.id,'at':now().isoformat()}]})
  if not db.get(SMSProviderConfig,'twilio'):
   from app.notifications.sms_contracts import ProviderInput
   cfg=ProviderInput(sender='+14195550101',approved_senders=['+14195550101'],account_sid='AC'+'1'*32,service_id='MG'+'2'*32,callback_url='https://callbacks.example.invalid/callbacks/sms/twilio',registration_reference='SYNTHETIC RECOVERY ONLY').model_dump(exclude={'enabled','recipient_allowlist'})
@@ -38,10 +43,26 @@ with SessionLocal() as db:
  from app.customer_health.models import HealthServer,HealthBinding,HealthSample,HealthServerSample
  from app.notifications.secrets import seal
  from app.core.config import settings
- health=HealthServer(name='SYN-HEALTH-RECOVERY',origin='https://shaper.example.invalid',credential=seal(settings.notifications_vault_key_file,'synthetic-recovery-token'),enabled=False,approved=False,status='not_tested');db.add(health);db.flush()
+ health=HealthServer(name='SYN-HEALTH-RECOVERY',contract_profile='node_2_2_202609081854',retention_days=365,consecutive_failures=2,origin='https://shaper.example.invalid',credential=seal(settings.notifications_vault_key_file,'synthetic-recovery-token'),enabled=False,approved=False,status='not_tested');db.add(health);db.flush()
  db.add(HealthBinding(server_id=health.id,circuit_id='synthetic-recovery-circuit',service_id=service.id,approved_by=actor.id,inventory_digest='a'*64))
  db.add(HealthSample(server_id=health.id,circuit_id='synthetic-recovery-circuit',inventory_digest='a'*64,metrics={'throughput_mbps':{'down':12.5,'up':2.5}},evidence_kind='fixture'))
  db.add(HealthServerSample(server_id=health.id,metrics={'drops':{'down':3,'up':0},'ecn_marks':{'down':9,'up':0}},evidence_kind='fixture'))
+ from app.models.entities import UISPServer
+ from app.notifications.models import NotificationCredential
+ db.add(UISPServer(id='recovery-source',name='Synthetic UISP recovery',origin='https://uisp-recovery.example.invalid',enabled=False,interval_seconds=300,max_items=1000,site_mappings={},revision=1,updated_by=actor.id))
+ db.add(NotificationCredential(provider='uisp.server.recovery-source',ciphertext=seal(settings.notifications_vault_key_file,'synthetic-uisp-recovery-token')))
+ from app.customers.powercode_models import PowercodeConnection,PowercodeObservation
+ from app.customers.private_fields import seal as private_seal
+ from sqlalchemy import text
+ pc=PowercodeConnection(id=1,source_key='00000000-0000-4000-a000-000000000048',endpoint='https://powercode.example.invalid:444',allowed_origin='https://powercode.example.invalid:444',auth_method='powercode_v2_key_only',emergency_disabled=True,updated_by=actor.id,native_options={'server_timezone':'UTC','address':'10.254.0.2'},native_state={'evidence_kind':'fixture'});db.add(pc)
+ db.add(NotificationCredential(provider='powercode',ciphertext=seal(settings.notifications_vault_key_file,'synthetic-powercode-recovery-key')))
+ from app.customers.powercode_evidence import digest as evidence_digest
+ observation=PowercodeObservation(source_key=pc.source_key,kind='ticket',external_id='100',customer_id=account.id,service_id=service.id,ticket_key=ticket.submission_key,review_state='administrator_reviewed',evidence_kind='fixture')
+ payload={'Summary':'Synthetic Powercode encrypted recovery sentinel','TicketID':100}
+ crypto.initialize(observation,payload);observation.digest=evidence_digest(observation,payload);db.add(observation)
+ db.flush()
+ from app.notifications.sms_identity import contact_hash
+ db.execute(text('UPDATE customer_accounts SET name=:name,phone=:phone,phone_identity=:identity WHERE id=:id'),{'id':account.id,'name':private_seal('customer.name','Synthetic support recovery'),'phone':private_seal('customer.phone','+14195550199'),'identity':contact_hash('+14195550199')})
  db.commit()
 '''
 PROBE = '''
@@ -63,6 +84,14 @@ with SessionLocal() as db:
  assert db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='support_activity_immutable' AND tgenabled='O')"))
  assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=to_regprocedure('public.noc_support_public_options()') AND a.grantee=0 AND a.privilege_type='EXECUTE')"))
  event=db.scalar(select(Event).where(Event.conversation_id==conv.id));assert event.processed_at and crypto.unseal(conv,event.ciphertext)['text']=='Synthetic preserved transcript'
+ from app.customer_support.models import InboxState,OnCallState
+ from app.customer_support.engine import operator_data
+ inbox=db.scalar(select(InboxState).where(InboxState.conversation_id==conv.id));assert inbox and inbox.starred and inbox.read_through==event.id
+ oncall=db.get(OnCallState,ticket.reference);assert oncall and oncall.cycle==2 and oncall.acknowledged_by==inbox.user_id and oncall.acknowledged_at
+ assert operator_data(conv)['internal_notes'][0]['text']=='Synthetic encrypted internal recovery note'
+ assert 'Synthetic encrypted internal recovery note' not in conv.operator_ciphertext
+ for private_table in ['support_inbox_state','support_oncall_state']:
+  assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_class p CROSS JOIN LATERAL aclexplode(COALESCE(p.relacl,acldefault('r',p.relowner))) a WHERE p.oid=to_regclass(:table) AND a.grantee=0)"),{'table':'public.'+private_table})
  from app.customer_support.channel_models import SupportBinding,SupportEnvelope,SupportPolicy,SupportKnowledge
  from app.customer_support.channels import unlock
  from app.notifications.models import NotificationDelivery
@@ -83,10 +112,36 @@ from app.notifications.secrets import unseal
 from app.core.config import settings
 with SessionLocal() as db:
  health=db.scalar(select(HealthServer).where(HealthServer.name=='SYN-HEALTH-RECOVERY'));assert health and not health.enabled and not health.approved
+ assert health.contract_profile=='node_2_2_202609081854' and health.retention_days==365 and health.consecutive_failures==2
  assert unseal(settings.notifications_vault_key_file,health.credential)=='synthetic-recovery-token'
  binding=db.scalar(select(HealthBinding).where(HealthBinding.server_id==health.id));assert binding and binding.inventory_digest=='a'*64
  sample=db.scalar(select(HealthSample).where(HealthSample.server_id==health.id));assert sample and sample.metrics['throughput_mbps']['down']==12.5 and sample.evidence_kind=='fixture'
  server_sample=db.scalar(select(HealthServerSample).where(HealthServerSample.server_id==health.id));assert server_sample and server_sample.metrics['drops']['down']==3 and server_sample.evidence_kind=='fixture'
  assert db.get(CustomerService,binding.service_id).external_id=='SYN-SUPPORT-SERVICE-RECOVERY'
 print('Customer health bindings, synthetic history and encrypted shaper credential preserved disabled')
+from app.models.entities import UISPServer
+from app.notifications.models import NotificationCredential
+with SessionLocal() as db:
+ source=db.get(UISPServer,'recovery-source');assert source and source.origin=='https://uisp-recovery.example.invalid' and source.revision==1
+ assert not source.enabled and not source.approved_fingerprint and not settings.uisp_servers_enabled
+ credential=db.scalar(select(NotificationCredential).where(NotificationCredential.provider=='uisp.server.recovery-source'));assert credential
+ assert unseal(settings.notifications_vault_key_file,credential.ciphertext)=='synthetic-uisp-recovery-token'
+print('Independent UISP source and encrypted credential preserved disabled')
+from app.customers.powercode_models import PowercodeConnection,PowercodeObservation
+from app.customers.models import CustomerAccount
+with SessionLocal() as db:
+ pc=db.get(PowercodeConnection,1);assert pc and pc.emergency_disabled and pc.auth_method=='powercode_v2_key_only'
+ assert not settings.powercode_native_enabled and pc.source_key=='00000000-0000-4000-a000-000000000048'
+ assert pc.native_options['server_timezone']=='UTC' and pc.native_state['evidence_kind']=='fixture'
+ credential=db.get(NotificationCredential,'powercode');assert credential and unseal(settings.notifications_vault_key_file,credential.ciphertext)=='synthetic-powercode-recovery-key'
+ evidence=db.get(PowercodeObservation,(pc.source_key,'ticket','100'));assert evidence and evidence.evidence_kind=='fixture'
+ from app.customers.powercode_evidence import read as read_evidence
+ assert read_evidence(evidence)['Summary']=='Synthetic Powercode encrypted recovery sentinel'
+ assert db.get(Ticket,evidence.ticket_key).customer_id==evidence.customer_id
+ account=db.get(CustomerAccount,evidence.customer_id);assert account.name=='Synthetic support recovery' and account.phone=='+14195550199'
+ from app.notifications.sms_identity import contact_hash
+ assert account.phone_identity==contact_hash('+14195550199')
+ assert db.scalar(text('SELECT name FROM customer_accounts WHERE id=:id'),{'id':account.id}).startswith('nocpii1:')
+ assert not db.scalar(text("SELECT EXISTS(SELECT 1 FROM pg_class p CROSS JOIN LATERAL aclexplode(COALESCE(p.relacl,acldefault('r',p.relowner))) a WHERE p.oid=to_regclass('public.powercode_observations') AND a.grantee=0)"))
+print('Powercode encrypted evidence, canonical private fields, ticket links and read-only disabled profile preserved')
 '''

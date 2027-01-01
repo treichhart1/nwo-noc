@@ -15,6 +15,16 @@ UNKNOWN = "unknown"
 def _target(device: Device) -> tuple[str | None, int]:
     return (device.monitor_host or device.ip_address or device.hostname, device.monitor_port or 443)
 
+def _offline_target_allowed(host, port):
+    if not settings.offline_mode or (host, port) == ("redis", 6379):
+        return True
+    if settings.synthetic_monitoring_enabled:
+        try:
+            return ip_address(host) in ip_network("198.18.0.0/15")
+        except ValueError:
+            pass
+    return False
+
 def tcp_check(host: str, port: int, timeout: int) -> tuple[bool, float | None, str | None]:
     from app.services.integration_interlock import disabled
     if disabled():return False,None,"Monitoring disabled by operator"
@@ -54,6 +64,13 @@ def check_device(db: Session, device: Device, force: bool = False, *, now=None,
         if due > now:
             return MonitorCheck(device_id=device.id, status=device.monitor_status, latency_ms=device.monitor_latency_ms, checked_at=device.monitor_last_checked_at)
     host, port = _target(device)
+    if probe_result is None:
+        # Policy/configuration rejection is not a network observation. Never
+        # increment failure counters or write DOWN history without a probe.
+        if not host:
+            raise IntegrationFailure("configuration_invalid")
+        if not _offline_target_allowed(host, port):
+            raise IntegrationFailure("disabled")
     old = device.monitor_status or UNKNOWN
     if probe_result is not None:
         ok, latency, error = probe_result
@@ -103,6 +120,11 @@ def run_due_checks(db: Session, *, now=None, probe=None, progress=None) -> dict:
     devices = list(db.scalars(select(Device).where(Device.monitor_enabled.is_(True), Device.enabled.is_(True)).order_by(Device.id)))
     due = [d for d in devices if d.monitor_last_checked_at is None or d.monitor_last_checked_at > now
            or d.monitor_last_checked_at + timedelta(seconds=max(d.monitor_interval_seconds, 15)) <= now]
+    suppressed = 0
+    if probe is None:
+        allowed = [d for d in due if _target(d)[0] and _offline_target_allowed(*_target(d))]
+        suppressed = len(due) - len(allowed)
+        due = allowed
     targets = [(*_target(d), min(max(d.monitor_timeout_seconds, 1), 10)) for d in due]
     probe = probe or tcp_check
     def measure(target):
@@ -126,4 +148,5 @@ def run_due_checks(db: Session, *, now=None, probe=None, progress=None) -> dict:
     db.execute(delete(MonitorCheck).where(MonitorCheck.checked_at < now - timedelta(days=30)))
     db.commit()
     return {"enabled": len(devices), "checked": len(due), "overlap_skipped": False,
-            "duration_ms": round((time.perf_counter() - started) * 1000, 2)}
+            "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+            "policy_or_configuration_suppressed": suppressed}

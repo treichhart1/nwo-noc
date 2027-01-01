@@ -11,7 +11,7 @@ import secrets
 from datetime import timedelta
 from types import SimpleNamespace
 from uuid import uuid4
-from sqlalchemy import select, func, text
+from sqlalchemy import select, func, text, or_
 from app.core.config import settings
 from app.customers.models import CustomerAccount, CustomerService
 from app.models.entities import User
@@ -149,8 +149,12 @@ def enqueue(
     body,
     number=None,
     simulated=False,
+    requested_by=None,
 ):
     row, cfg = policy(db, authorized=True)
+    if provider in {"twilio","telnyx"}:
+        from .numbers import route as number_route
+        if not number_route(cfg,provider,number):raise ValueError("Support number unavailable")
     if settings.customer_support_delivery_fixture:
         from app.signup.providers import isolated
 
@@ -172,6 +176,7 @@ def enqueue(
     if not pr:
         raise ValueError("Configured provider unavailable")
     payload = {"destination": destination, "body": body, "number": number}
+    if requested_by is not None:payload["requested_by"] = requested_by
     if purpose == "human" and c.ticket_reference:
         from .models import Ticket
 
@@ -310,14 +315,16 @@ def issue_automatic(db, c, source_key):
         "registered_phone" if phone else "registered_email",
         row.authorized_by,
     )
+    from .numbers import destination as number_destination
+    provider, number = number_destination(db,c,cfg) if phone else (cfg.email_provider,None)
     return enqueue(
         db,
         c,
         source_key=source_key,
         purpose="verification",
-        provider=cfg.provider if phone else cfg.email_provider,
+        provider=provider,
         destination=destination,
-        number=cfg.numbers.get(cfg.provider) if phone else None,
+        number=number,
         body="Northwest Ohio Broadband support verification code: "
         + code
         + ". Expires in 5 minutes. Do not share this code. Reply STOP to opt out."
@@ -402,7 +409,7 @@ def process_inbound(db):
         select(SMSWebhookEvent)
         .where(
             SMSWebhookEvent.kind.in_(["reply", "help", "start", "stop"]),
-            SMSWebhookEvent.provider == cfg.provider,
+            SMSWebhookEvent.provider.in_({cfg.provider} | {r.provider for r in cfg.phone_routes if r.enabled}),
             SMSWebhookEvent.received_at >= row.authorized_at,
             ~SMSWebhookEvent.key.in_(select(SupportInbound.event_key)),
         )
@@ -417,9 +424,12 @@ def process_inbound(db):
         if event.ciphertext
         else {}
     )
-    if data.get("number") != cfg.numbers.get(cfg.provider):
+    from .numbers import route as number_route
+    active_route = number_route(cfg,event.provider,data.get("number"))
+    if not active_route:
         db.add(SupportInbound(event_key=event.key, outcome="not_support_number"))
         return True
+    cfg = cfg.model_copy(update={"provider":event.provider})
     # Atomic contact-scoped limits also cover unverified senders, not just verified chat messages.
     from app.signup.models import PublicBudget
     from sqlalchemy.dialects.postgresql import insert
@@ -504,6 +514,10 @@ def process_inbound(db):
                 ciphertext=protected({"peer": data["peer"]}),
             )
             db.add(binding)
+    if active_route.purpose != "support":
+        if not c.takeover:c.control_revision+=1
+        c.takeover = True
+        c.state = "human_requested"
     # STOP is enforced by the original gateway before this worker; never send a second STOP confirmation.
     response = None
     if event.kind in {"stop", "start"}:
@@ -557,6 +571,7 @@ def process_inbound(db):
         if (
             target
             and target.verified_at
+            and not db.scalar(select(SupportBinding.id).where(SupportBinding.conversation_id==target.id,SupportBinding.ciphertext!='',or_(SupportBinding.provider!=event.provider,SupportBinding.number!=data['number'])).limit(1))
             and utc(target.expires_at) > now()
             and target.state != "closed"
             and account
@@ -671,6 +686,10 @@ def process_inbound(db):
             c.message_count += 1
             c.pending = True
         outcome = "message_retained"
+    if active_route.purpose != "support" and not c.takeover:
+        c.takeover=True;c.state="human_requested";c.control_revision+=1
+    if response and active_route.purpose == "emergency":
+        response = cfg.emergency_instructions + " " + response
     if response:
         enqueue(
             db,

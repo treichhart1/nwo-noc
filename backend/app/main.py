@@ -16,6 +16,8 @@ def health():
     return {"status": "ok", "service": settings.app_name, "version": VERSION}
 
 app.include_router(router)
+from app.integrations.uisp_routes import router as uisp_servers_router
+app.include_router(uisp_servers_router)
 app.include_router(rf_router)
 app.include_router(rf_analytics_router)
 
@@ -36,12 +38,27 @@ app.include_router(customer_health_router)
 from app.customers.powercode_routes import router as powercode_router
 app.include_router(powercode_router)
 
+
+@app.middleware('http')
+async def bounded_powercode_requests(request,call_next):
+    if request.method in {'POST','PUT','PATCH'} and request.url.path.startswith('/api/customers/powercode/'):
+        body=bytearray()
+        async for chunk in request.stream():
+            if len(body)+len(chunk)>16384:
+                return JSONResponse({'detail':'Powercode configuration request exceeds limit'},status_code=413,
+                    headers={'Cache-Control':'no-store'})
+            body.extend(chunk)
+        request._body=bytes(body)
+    return await call_next(request)
+
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse
 
 @app.exception_handler(RequestValidationError)
 async def private_customer_validation(request, exc):
+    if request.url.path.startswith('/api/integrations'):
+        return JSONResponse(status_code=422, content={'detail':'Invalid integration request; check documented field types and bounds'})
     if request.url.path.startswith(('/api/customer-health','/api/customer-support','/api/fcc-bdc','/api/cellular','/api/rf/wave','/api/customers','/api/notifications','/api/down-detector','/api/tower-health','/api/ipam','/api/equipment','/api/field','/api/maintenance-ops','/api/applications','/api/unified','/api/planning','/api/fiber-designer','/api/finance','/api/analytics','/api/customer-status')):
         return JSONResponse(status_code=422, content={'detail':'Invalid customer request; check the documented field types and bounds'})
     return await request_validation_exception_handler(request, exc)
@@ -167,6 +184,10 @@ app.include_router(sms_router)
 
 from app.notifications.slack_routes import router as slack_router
 app.include_router(slack_router)
+from app.notifications.pushover_routes import router as pushover_router
+app.include_router(pushover_router)
+from app.api.standard_monitoring_routes import router as standard_monitoring_router
+app.include_router(standard_monitoring_router)
 
 from app.retention.routes import router as retention_router
 app.include_router(retention_router)

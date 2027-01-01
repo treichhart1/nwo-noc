@@ -1,6 +1,6 @@
 """Real PostgreSQL/concurrent polling benchmark; synthetic transport only."""
 
-import json, time, uuid, tempfile, os, sys, traceback
+import argparse, json, time, uuid, tempfile, os, sys, traceback
 from contextlib import ExitStack
 from unittest.mock import patch
 from app.services.monitoring_spool import directory as private_spool_directory
@@ -31,6 +31,15 @@ from app.services.process_resources import (
 )
 
 
+# 1,000 is the unchanged acceptance workload. 500 is the separate, owner-approved
+# capacity class of one host (docs/release/PERFORMANCE-POLICY.md); never a substitute.
+DESIGNATED = (500, 1000)
+
+
+def device_argument(parser):
+    parser.add_argument("--devices", type=int, choices=DESIGNATED, default=1000)
+
+
 def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=None, before_measurement=None, combined_observer=None):
     if not (
         settings.offline_mode
@@ -41,19 +50,19 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
         raise ValueError("Explicit isolated synthetic scheduler required")
     if size not in (250, 500, 1000):
         raise ValueError("Unsupported benchmark size")
-    if diagnostic_rounds is not None and (not sustained or size != 1000 or diagnostic_rounds not in (120,721)):
-        raise ValueError("Extended diagnostic requires an explicit120/721-round/1000-device sustained profile")
-    if mature_history is not None and (size != 1000 or mature_history not in (0,60,100,1000,2000)):
+    if diagnostic_rounds is not None and (not sustained or size not in DESIGNATED or diagnostic_rounds not in (120,721)):
+        raise ValueError("Extended diagnostic requires an explicit120/721-round designated sustained profile")
+    if mature_history is not None and (size not in DESIGNATED or mature_history not in (0,60,100,1000,2000)):
         raise ValueError('Unsupported retained-history diagnostic')
     if before_measurement is not None and mature_history is None:
         raise ValueError("Support coordination is limited to separate mature diagnostics")
-    if combined_observer is not None and (size!=1000 or mature_history!=1000 or before_measurement is not None):
+    if combined_observer is not None and (size not in DESIGNATED or mature_history!=1000 or before_measurement is not None):
         raise ValueError("Separate mature1000 combined diagnostic required")
     combined_report=None
     seed_depth = mature_history or 0
     round_count = diagnostic_rounds if diagnostic_rounds is not None else (60 if sustained else 6)
-    if sustained and size != 1000:
-        raise ValueError("Sustained acceptance requires 1,000 devices")
+    if sustained and size not in DESIGNATED:
+        raise ValueError("Sustained acceptance requires a designated device count")
     engine = create_engine(settings.database_url, pool_size=10, max_overflow=0)
     with engine.connect() as c:
         if c.scalar(text("SELECT current_database()")) != "nwo_noc":
@@ -434,5 +443,9 @@ def measure(size, *, sustained=False, diagnostic_rounds=None, mature_history=Non
 
 
 if __name__ == "__main__":
+    arguments = argparse.ArgumentParser()
+    device_argument(arguments)
+    designated = arguments.parse_args().devices
     for size in (250, 500, 1000):
-        print(json.dumps(measure(size)), flush=True)
+        if size <= designated:
+            print(json.dumps(measure(size)), flush=True)

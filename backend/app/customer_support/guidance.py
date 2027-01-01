@@ -23,6 +23,8 @@ def reply(message, snapshot, *, provider=None, ai_allowed=False):
             "step": "billing",
             "ai_status": "disabled",
         }
+    if snapshot.get('approved_announcement') and not message.human:
+        return {'text':snapshot['approved_announcement']['text'],'document':'current-operator-approved-source','step':'known_outage','ai_status':'disabled'}
     if snapshot.get("known_outage") is True and not message.human:
         return {
             "text": "Verified monitoring evidence associates your selected service with a confirmed network incident. We have no approved restoration time. You may request human assistance; another ticket is not required merely to report the same incident.",

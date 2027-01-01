@@ -28,5 +28,6 @@ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='noc_app') THEN
 END IF;
 END $$;
 SQL
+python3 "$ROOT/scripts/release/bootstrap_runtime_db.py" --capability-acls | "${manage[@]}" exec -T db psql -U noc_test -d "$target" -v ON_ERROR_STOP=1
 "${manage[@]}" exec -T db psql -U noc_test -d "$target" -v ON_ERROR_STOP=1 -c 'SELECT version_num FROM alembic_version'
 echo "Restored to $target; source untouched. On failure retain target for diagnosis; retry with a new name."

@@ -1,0 +1,34 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+________ test_routers_due_together_each_collect_within_one_interval[2] _________
+tests/test_mikrotik_contention_postgres.py:164: in test_routers_due_together_each_collect_within_one_interval
+    assert drive([runner], lambda: len(receipts(factory)) == count), receipts(factory)
+E   AssertionError: {'mikrotik:1': 1}
+E   assert False
+E    +  where False = drive([<app.services.monitoring_scheduler.Runner object at 0x7f9e5d920a70>], <function test_routers_due_together_each_collect_within_one_interval.<locals>.<lambda> at 0x7f9e5d76bf60>)
+________ test_routers_due_together_each_collect_within_one_interval[12] ________
+tests/test_mikrotik_contention_postgres.py:164: in test_routers_due_together_each_collect_within_one_interval
+    assert drive([runner], lambda: len(receipts(factory)) == count), receipts(factory)
+E   AssertionError: {'mikrotik:1': 1, 'mikrotik:6': 1}
+E   assert False
+E    +  where False = drive([<app.services.monitoring_scheduler.Runner object at 0x7f9e5c51f590>], <function test_routers_due_together_each_collect_within_one_interval.<locals>.<lambda> at 0x7f9e5da61ee0>)
+_______ test_repeated_simultaneous_cycles_keep_every_router_on_schedule ________
+tests/test_mikrotik_contention_postgres.py:177: in test_repeated_simultaneous_cycles_keep_every_router_on_schedule
+    assert drive([runner], lambda: list(receipts(factory).values()) == [cycle] * 5), receipts(factory)
+E   AssertionError: {'mikrotik:1': 1}
+E   assert False
+E    +  where False = drive([<app.services.monitoring_scheduler.Runner object at 0x7f9e5d72e3c0>], <function test_repeated_simultaneous_cycles_keep_every_router_on_schedule.<locals>.<lambda> at 0x7f9e5c3b6d40>)
+____ test_direct_concurrent_leases_defer_the_losers_and_retry_the_same_slot ____
+tests/test_mikrotik_contention_postgres.py:196: in test_direct_concurrent_leases_defer_the_losers_and_retry_the_same_slot
+    assert results.count("success") == 1 and results.count("lock_deferred") == 3
+E   AssertionError: assert (1 == 1 and 0 == 3)
+E    +  where 1 = <built-in method count of list object at 0x7f9e5d4af400>('success')
+E    +    where <built-in method count of list object at 0x7f9e5d4af400> = ['success', 'overlap_skipped', 'overlap_skipped', 'overlap_skipped'].count
+E    +  and   0 = <built-in method count of list object at 0x7f9e5d4af400>('lock_deferred')
+E    +    where <built-in method count of list object at 0x7f9e5d4af400> = ['success', 'overlap_skipped', 'overlap_skipped', 'overlap_skipped'].count
+=========================== short test summary info ============================
+FAILED tests/test_mikrotik_contention_postgres.py::test_routers_due_together_each_collect_within_one_interval[2]
+FAILED tests/test_mikrotik_contention_postgres.py::test_routers_due_together_each_collect_within_one_interval[12]
+FAILED tests/test_mikrotik_contention_postgres.py::test_repeated_simultaneous_cycles_keep_every_router_on_schedule
+FAILED tests/test_mikrotik_contention_postgres.py::test_direct_concurrent_leases_defer_the_losers_and_retry_the_same_slot
+4 failed in 74.35s (0:01:14)

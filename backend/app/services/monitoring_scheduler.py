@@ -47,6 +47,13 @@ CODES = {
     "lease_expired",
 }
 
+# RouterOS reads run in a bounded number of lanes, one by default. Losing the
+# race for a lane is not a collection result: no request was sent to the router.
+DEFERRED = "lock_deferred"
+DEFER_SECONDS = 1
+ROUTER_LANE = 860002
+ROUTER_LANES = 860010
+
 
 def audit(db, action, key, now, details=None):
     db.add(
@@ -106,6 +113,26 @@ def enroll(db, spec, *, now=None):
     return row
 
 
+LIMITED = "limit_exceeded"
+QUALIFIED_INTERVAL = 30  # Capacity is measured with one poll per device every 30 seconds.
+
+
+def within_limit(specs, polled):
+    """Device ids this host may poll one by one; devices already polled keep their place.
+
+    Shorter intervals or several collectors on one device use more of the same capacity.
+    """
+    load = {}
+    for spec in specs:
+        load[spec.device_id] = load.get(spec.device_id, 0) + QUALIFIED_INTERVAL / spec.interval_seconds
+    admitted, used = set(), 0.0
+    for device_id in sorted(load, key=lambda ident: ident not in polled):
+        if len(admitted) < settings.rf_scheduler_max_devices and used + load[device_id] <= settings.rf_scheduler_max_devices + 1e-6:
+            admitted.add(device_id)
+            used += load[device_id]
+    return admitted
+
+
 def configured(db):
     if settings.offline_mode:
         return
@@ -131,7 +158,7 @@ def configured(db):
             "lease_seconds",
         }:
             raise ValueError("Invalid monitoring manifest")
-        if entry.get("kind") not in {"radio", "microwave"}:
+        if entry.get("kind") not in {"radio", "microwave", "snmp", "reachability"}:
             raise ValueError("Only explicit read-only RF configurations are allowed")
         specs.append(JobSpec(**{k: v for k, v in entry.items() if k != "config_file"}))
     if settings.mikrotik_enabled and settings.mikrotik_native_registry_file:
@@ -152,12 +179,27 @@ def configured(db):
     wanted = {f"{s.kind}:{s.device_id}" for s in specs}
     if len(wanted) != len(specs):
         raise ValueError("Duplicate explicit monitoring enrollment")
-    for row in db.scalars(select(Job).where(Job.kind != "synthetic")):
+    rows = list(db.scalars(select(Job).where(Job.kind != "synthetic")))
+    admitted = within_limit(specs, {row.device_id for row in rows if row.enabled})
+    for row in rows:
         if row.key not in wanted:
             row.enabled = False
+            if row.last_error == LIMITED:
+                row.last_error = None
     for s in specs:
         key = f"{s.kind}:{s.device_id}"
         row = db.get(Job, key)
+        if s.device_id not in admitted:
+            # Keep polling the others and keep the refusal visible; never drop it silently.
+            if row is None or row.enabled or row.last_error != LIMITED:
+                row = row or enroll(db, s)
+                row.enabled = False
+                row.last_error = LIMITED
+                audit(db, "device_limit_refused", key, datetime.now(timezone.utc),
+                      {"limit": settings.rf_scheduler_max_devices})
+            continue
+        if row is not None and row.last_error == LIMITED:
+            row.last_error = None
         if (
             row is None
             or row.interval_seconds != s.interval_seconds
@@ -168,25 +210,58 @@ def configured(db):
             enroll(db, s)
 
 
-def claim(db, worker_id, *, now=None, limit=32):
+def claim(db, worker_id, *, now=None, limit=32, router_slots=None, busy_devices=()):
+    """Lease due jobs, oldest first. router_slots bounds new RouterOS leases.
+
+    Routers left out stay due and keep their place; no lease or attempt is spent
+    on work that cannot start. Other collectors use the remaining capacity.
+    Jobs of a device that is already being read wait the same way, because the
+    per-device lock admits one collector at a time.
+    """
     from app.services.integration_interlock import disabled
     if disabled():return []
     now = now or datetime.now(timezone.utc)
+    due = and_(
+        Job.enabled.is_(True),
+        Job.next_due_at <= now,
+        or_(Job.state != "leased", Job.lease_until <= now),
+    )
+    lane = []
+    if router_slots is not None:
+        lane = [Job.kind != "mikrotik"]
+        if router_slots:
+            router = aliased(Job)
+            waiting = (
+                select(router.key)
+                .where(
+                    router.kind == "mikrotik",
+                    router.enabled.is_(True),
+                    router.next_due_at <= now,
+                    or_(router.state != "leased", router.lease_until <= now),
+                    router.device_id.not_in(sorted(busy_devices)),
+                )
+                .order_by(router.next_due_at, router.key)
+                .limit(router_slots)
+            )
+            lane = [or_(*lane, Job.key == waiting.scalar_subquery() if router_slots == 1 else Job.key.in_(waiting))]
+    if busy_devices:
+        lane.append(Job.device_id.not_in(sorted(busy_devices)))
     rows = list(
         db.scalars(
             select(Job)
-            .where(
-                Job.enabled.is_(True),
-                Job.next_due_at <= now,
-                or_(Job.state != "leased", Job.lease_until <= now),
-            )
+            .where(due, *lane)
             .order_by(Job.next_due_at, Job.key)
             .limit(min(100, limit))
             .with_for_update(skip_locked=True)
         )
     )
     claims = []
+    reading = set()
     for row in rows:
+        if router_slots is not None:
+            if row.device_id in reading:
+                continue  # Still due and first in line once this device is free.
+            reading.add(row.device_id)
         if row.state == "leased" and row.lease_token:
             prior = db.get(Attempt, row.lease_token)
             if prior and prior.result == "running":
@@ -209,6 +284,23 @@ def claim(db, worker_id, *, now=None, limit=32):
         claims.append((row.key, row.lease_token))
     db.flush()
     return claims
+
+
+def router_lane(db):
+    """Take one RouterOS lane until this transaction ends.
+
+    One lane is the original exclusive lock. With more, each poll holds that
+    lock shared plus its own lane, so an exclusive holder (an older worker, the
+    REST collector or source configuration) still excludes every lane.
+    """
+    lanes = settings.rf_scheduler_router_lanes
+    if lanes == 1:
+        return db.scalar(text("SELECT pg_try_advisory_xact_lock(860002)"))
+    if not db.scalar(select(func.pg_try_advisory_xact_lock_shared(ROUTER_LANE))):
+        return False
+    return any(
+        db.scalar(select(func.pg_try_advisory_xact_lock(ROUTER_LANES + i))) for i in range(lanes)
+    )
 
 
 def _poll_snapshot_statement():
@@ -265,11 +357,12 @@ def execute(
         return {"result": "disabled", "network_requests": 0}
     if row.lease_until is None or utc(row.lease_until) < now:
         return fail(db, row, "lease_expired", now, policy)
-    if not device_locked:
-        return fail(db, row, "overlap_skipped", now, policy)
-    if row.kind == "mikrotik" and not db.scalar(
-        text("SELECT pg_try_advisory_xact_lock(860002)")
-    ):
+    if row.kind == "mikrotik":
+        if not device_locked or not router_lane(db):
+            return defer(db, row, now, policy)
+    elif not device_locked and row.kind in {"snmp", "reachability"}:
+        return defer(db, row, now, policy)
+    elif not device_locked:
         return fail(db, row, "overlap_skipped", now, policy)
     if attempt is None:
         return {"result": "fenced", "network_requests": 0}
@@ -471,6 +564,38 @@ def advance(row, now, code, policy):
     row.updated_at = now
 
 
+def defer(db, row, now, policy):
+    """Return an unstarted RouterOS poll to the queue with its slot unchanged.
+
+    Failure/success counts, alerts and the last error keep their real meaning.
+    A lock that stays busy for a whole interval is a fault, not contention, and
+    is still reported as a collection failure.
+    """
+    finished = func.max(Attempt.started_at).filter(
+        Attempt.result.not_in((DEFERRED, "running"))
+    )
+    previous = db.scalar(select(finished).where(Attempt.job_key == row.key))
+    waiting = select(func.min(Attempt.started_at)).where(
+        Attempt.job_key == row.key, Attempt.result == DEFERRED,
+    )
+    if previous is not None:
+        waiting = waiting.where(Attempt.started_at > previous)
+    since = db.scalar(waiting)
+    if since and (now - utc(since)).total_seconds() >= row.interval_seconds:
+        return fail(db, row, "overlap_skipped", now, policy)
+    attempt = db.get(Attempt, row.lease_token)
+    if attempt:
+        attempt.result = DEFERRED
+        attempt.finished_at = now
+    row.state = "backoff" if row.failures else "ready"
+    row.next_due_at = now + timedelta(seconds=DEFER_SECONDS)
+    row.lease_token = None
+    row.lease_until = None
+    row.updated_at = now
+    db.flush()
+    return {"result": DEFERRED, "network_requests": 0}
+
+
 def fail(db, row, code, now, policy, duration=None):
     code = code if code in CODES else "collector_failed"
     token = row.lease_token
@@ -521,7 +646,10 @@ def run_batch(
     with session_factory() as db:
         spool.reconcile(root, db)
         configured(db)
-        jobs = claim(db, worker_id, now=now, limit=settings.rf_scheduler_batch_size)
+        jobs = claim(
+            db, worker_id, now=now, limit=settings.rf_scheduler_batch_size,
+            router_slots=settings.rf_scheduler_router_lanes,
+        )
         db.commit()
 
     def one(pair):
@@ -572,6 +700,7 @@ class Runner:
         self.pool = ThreadPoolExecutor(max_workers=settings.rf_scheduler_concurrency)
         self.pending = {}
         self.completed = deque(maxlen=1000)
+        self.router_retry_at = 0.0
 
     def one(self, pair):
         with self.factory() as db:
@@ -595,13 +724,25 @@ class Runner:
         for future in list(self.pending):
             if future.done():
                 try:
-                    self.completed.append(future.result())
+                    outcome = future.result()
+                    self.completed.append(outcome)
+                    if outcome == DEFERRED and self.pending[future][0].startswith("mikrotik:"):
+                        # Another process holds the lane: probe once per delay,
+                        # not once per waiting router.
+                        self.router_retry_at = time.monotonic() + DEFER_SECONDS
                 except Exception:
                     self.completed.append("collector_failed")
                 del self.pending[future]
         capacity = settings.rf_scheduler_concurrency - len(self.pending)
         if capacity <= 0:
             return 0
+        # In-process state, not database leases, decides whether the lane is free:
+        # a crashed worker's unexpired lease must never stall the other routers.
+        running = [key for key, _ in self.pending.values()]
+        router_slots = 0 if time.monotonic() < self.router_retry_at else max(
+            0, settings.rf_scheduler_router_lanes - sum(k.startswith("mikrotik:") for k in running)
+        )
+        busy = {int(key.rsplit(":", 1)[1]) for key in running if key.rsplit(":", 1)[1].isdigit()}
         with self.factory() as db:
             spool.reconcile(self.root, db)
             configured(db)
@@ -609,6 +750,8 @@ class Runner:
                 db,
                 self.worker_id,
                 limit=min(capacity, settings.rf_scheduler_batch_size),
+                router_slots=router_slots,
+                busy_devices=busy,
             )
             db.commit()
         for pair in claimed:

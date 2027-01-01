@@ -1,4 +1,4 @@
-"""Disposable TLS RouterOS/UISP protocol fixtures, not hardware certification."""
+"""Disposable RouterOS/UISP TLS and SNMPv3 fixtures, not hardware certification."""
 import json
 import os
 import socketserver
@@ -109,6 +109,51 @@ class UISP(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
 
 
+def snmp_agent(address="0.0.0.0"):
+    """SNMPv3 authPriv GET responder for one synthetic switch. No other operation."""
+    from pysnmp.carrier.asyncio.dgram import udp
+    from pysnmp.entity import config, engine
+    from pysnmp.entity.rfc3413 import cmdrsp, context
+    from pysnmp.proto import rfc1902, rfc1905
+    from pysnmp.smi import instrum
+    base = "1.3.6.1.2.1.2.2.1."
+    extended = "1.3.6.1.2.1.31.1.1.1."
+
+    def values():
+        uptime = int(time.monotonic() - STARTED) + 86400
+        fixed = {base + "3.7": 6, base + "7.7": 1, base + "8.7": 1}
+        gauges = {base + "5.7": 1000000000, extended + "15.7": 1000}
+        counters = {base + n + ".7": 0 for n in ("13", "14", "19", "20")}
+        return ({"1.3.6.1.2.1.1.3.0": rfc1902.TimeTicks(uptime * 100), base + "9.7": rfc1902.TimeTicks(100),
+                 extended + "19.7": rfc1902.TimeTicks(0), extended + "1.7": rfc1902.OctetString("uplink-fixture"),
+                 extended + "6.7": rfc1902.Counter64(uptime * 100000), extended + "10.7": rfc1902.Counter64(uptime * 200000),
+                 extended + "7.7": rfc1902.Counter64(uptime * 100), extended + "11.7": rfc1902.Counter64(uptime * 200)}
+                | {k: rfc1902.Integer32(v) for k, v in fixed.items()} | {k: rfc1902.Gauge32(v) for k, v in gauges.items()}
+                | {k: rfc1902.Counter32(v) for k, v in counters.items()})
+
+    class Switch(instrum.AbstractMibInstrumController):
+        def read_variables(self, *bindings, **_):
+            known = values()
+            emit("snmp-get", all(str(name).startswith(("1.3.6.1.2.1.1.3.0", base, extended)) for name, _ in bindings))
+            return [(name, known.get(str(name), rfc1905.noSuchInstance)) for name, _ in bindings]
+
+    agent = engine.SnmpEngine()
+    config.add_transport(agent, udp.DOMAIN_NAME, udp.UdpAsyncioTransport().open_server_mode((address, 161)))
+    config.add_v3_user(agent, "fixture-snmp", config.USM_AUTH_HMAC192_SHA256, "synthetic-snmp-auth-key",
+                       config.USM_PRIV_CFB128_AES, "synthetic-snmp-priv-key")
+    config.add_vacm_user(agent, 3, "fixture-snmp", "authPriv", (1, 3, 6, 1, 2, 1))
+    views = context.SnmpContext(agent)
+    views.unregister_context_name(b""); views.register_context_name(b"", Switch())
+    cmdrsp.GetCommandResponder(agent, views)
+    return agent
+
+
+if MODE == "snmp":
+    agent = snmp_agent()
+    Path('/tmp/core-fixture-ready').write_text('ready\n')
+    agent.transport_dispatcher.job_started(1)
+    agent.open_dispatcher()
+    raise SystemExit(0)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.minimum_version = ssl.TLSVersion.TLSv1_2
 context.load_cert_chain(ROOT / "ca.pem", ROOT / "key.pem")

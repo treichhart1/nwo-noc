@@ -752,6 +752,177 @@
         "Approve a test-recipient/channel allowlist and separate activation only after operator authorization",
         "Review consent, approval, spending and ambiguous-submission reconciliation; no real messages in this milestone"
       ]
+    },
+    {
+      "id": "standard-snmp",
+      "name": "Standard SNMP (interfaces, system, routing, sensors)",
+      "device_types": [
+        "Routers, switches and environmental monitors that implement the standard MIBs"
+      ],
+      "protocol": "SNMPv3 authPriv GET; SNMPv2c only by separate expiring per-device exception",
+      "required_version": "Enrolled OID index and name must match on every poll",
+      "supported_metrics": [
+        "interface state, speed, octets, packets, errors and discards",
+        "CPU load and memory",
+        "BGP-4 IPv4 peers and OSPFv2 neighbors by enrolled address",
+        "ENTITY-SENSOR temperature, humidity, voltage and contacts"
+      ],
+      "missing_capabilities": [
+        "Vendor-only sensors without a standard MIB need their own profile",
+        "IPv6 BGP peers are not in BGP4-MIB",
+        "Interfaces are enrolled, not discovered"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_standard_monitoring.py",
+        "test_standard_monitoring_postgres.py",
+        "test_monitoring_enrollment.py"
+      ],
+      "implementation": "app/integrations/standard_snmp.py",
+      "official_references": [
+        "https://www.rfc-editor.org/rfc/rfc2863",
+        "https://www.rfc-editor.org/rfc/rfc3433",
+        "https://www.rfc-editor.org/rfc/rfc4273",
+        "https://www.rfc-editor.org/rfc/rfc4750",
+        "https://www.rfc-editor.org/rfc/rfc2790"
+      ],
+      "security_requirements": [
+        "Per-device authorization, exact approved management address and firmware record",
+        "GET-only; no SET, walk, discovery or caller-supplied OID",
+        "Credentials encrypted at rest; no secrets in evidence",
+        "Host switch, offline-mode release and administrator approval are separate"
+      ],
+      "operator_actions": [
+        "Record the exact model, firmware and approved management address",
+        "Approve a read-only account; seal it with the host enrollment tool",
+        "Compare timestamped values with the device and LibreNMS before relying on alerts",
+        "Record acceptance and the stop procedure; fixtures do not prove compatibility"
+      ]
+    },
+    {
+      "id": "ups-mib",
+      "name": "UPS (standard UPS-MIB)",
+      "device_types": [
+        "UPS units that implement RFC 1628"
+      ],
+      "protocol": "SNMPv3 authPriv GET of UPS-MIB; tests and control are never read or written",
+      "required_version": "UPS-MIB support must be confirmed for the exact network card and firmware",
+      "supported_metrics": [
+        "charge",
+        "estimated runtime",
+        "battery status",
+        "input and output voltage",
+        "load",
+        "output source and transfers",
+        "input line failures"
+      ],
+      "missing_capabilities": [
+        "Vendor private UPS MIBs",
+        "Utility-present needs reviewed voltage limits"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_standard_monitoring.py",
+        "test_standard_monitoring_postgres.py"
+      ],
+      "implementation": "app/integrations/standard_snmp.py",
+      "official_references": [
+        "https://www.rfc-editor.org/rfc/rfc1628"
+      ],
+      "security_requirements": [
+        "Per-device authorization, exact approved management address and firmware record",
+        "GET-only; no SET, walk, discovery or caller-supplied OID",
+        "Credentials encrypted at rest; no secrets in evidence",
+        "Host switch, offline-mode release and administrator approval are separate"
+      ],
+      "operator_actions": [
+        "Record the exact model, firmware and approved management address",
+        "Approve a read-only account; seal it with the host enrollment tool",
+        "Compare timestamped values with the device and LibreNMS before relying on alerts",
+        "Record acceptance and the stop procedure; fixtures do not prove compatibility"
+      ]
+    },
+    {
+      "id": "icmp-reachability",
+      "name": "ICMP reachability",
+      "device_types": [
+        "Any enrolled device"
+      ],
+      "protocol": "Bounded ICMP echo from an unprivileged socket",
+      "required_version": "Host kernel must allow unprivileged ICMP for the service group",
+      "supported_metrics": [
+        "responding state",
+        "round-trip latency",
+        "measured packet loss"
+      ],
+      "missing_capabilities": [
+        "Not proof of customer service",
+        "No sweep, scan or hostname lookup"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_standard_monitoring.py",
+        "test_standard_monitoring_postgres.py"
+      ],
+      "implementation": "app/integrations/icmp_reachability.py",
+      "official_references": [
+        "https://www.rfc-editor.org/rfc/rfc792"
+      ],
+      "security_requirements": [
+        "Per-device authorization, exact approved management address and firmware record",
+        "Host switch, offline-mode release and administrator approval are separate"
+      ],
+      "operator_actions": [
+        "Approve each destination address",
+        "Confirm the device answers ICMP from the NOC host",
+        "Record acceptance and the stop procedure"
+      ]
+    },
+    {
+      "id": "pushover",
+      "name": "Pushover",
+      "device_types": [
+        "Pushover"
+      ],
+      "protocol": "Message, receipt and receipt-cancel APIs over verified TLS",
+      "required_version": "Operator-owned application and recipient keys required",
+      "supported_metrics": [
+        "submission",
+        "emergency priority with retry and expiry",
+        "receipt polling and acknowledgement",
+        "emergency cancellation",
+        "quota and rate-limit scheduling"
+      ],
+      "missing_capabilities": [
+        "Unsigned provider callback is not used",
+        "Delivery groups cannot acknowledge for a named person"
+      ],
+      "classification": "OPERATOR ACTION REQUIRED",
+      "documentation_status": "Protocol reference reviewed; exact installed firmware/API not certified",
+      "software_evidence": [
+        "test_pushover_native.py",
+        "test_pushover_postgres.py"
+      ],
+      "implementation": "app/notifications/pushover_transport.py",
+      "official_references": [
+        "https://pushover.net/api",
+        "https://pushover.net/api/receipts"
+      ],
+      "security_requirements": [
+        "Native delivery disabled until separate provider authorization",
+        "Encrypted write-only credentials",
+        "Each event released after review",
+        "Ambiguous submissions are quarantined, never resent automatically"
+      ],
+      "operator_actions": [
+        "Create the application and confirm the message quota",
+        "Map each recipient key to one staff member",
+        "Approve the outbound host and a test recipient",
+        "Run one supervised emergency test, acknowledge it and record the result"
+      ]
     }
   ]
 }

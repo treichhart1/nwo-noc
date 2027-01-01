@@ -35,7 +35,15 @@ DISABLED = (
     "SLACK_NATIVE_WORKER_ENABLED",
     "SLACK_INTERACTION_GATEWAY_ENABLED",
     "SLACK_EGRESS_APPROVED",
+    "PUSHOVER_NATIVE_TRANSPORT_ENABLED",
+    "PUSHOVER_NATIVE_WORKER_ENABLED",
+    "PUSHOVER_EGRESS_APPROVED",
+    "SNMP_STANDARD_ENABLED",
+    "SNMP_LEGACY_V2C_ENABLED",
+    "SNMP_LEGACY_V2C_APPROVED",
+    "REACHABILITY_ICMP_ENABLED",
     "UISP_ENABLED",
+    "UISP_SERVERS_ENABLED",
     "MIKROTIK_ENABLED",
     "INTEGRATIONS_ADMIN_APPROVED",
     "RF_COLLECTION_ENABLED",
@@ -44,6 +52,7 @@ DISABLED = (
     "RF_SCHEDULER_ENABLED",
     "SYNTHETIC_MONITORING_ENABLED",
     "POWERCODE_LIVE_ENABLED",
+    "POWERCODE_NATIVE_ENABLED",
     "POWERCODE_FIXTURE_ENABLED",
     "NOTIFICATIONS_LIVE_DELIVERY_ENABLED",
     "SMS_NATIVE_TRANSPORT_ENABLED",
@@ -154,7 +163,7 @@ def validate_env(values):
         raise Reject(
             "Packaged core requires production application mode with external access disabled"
         )
-    if any(values.get(k, "false" if k.startswith("EMAIL_") else None) != "false" for k in DISABLED if k not in LOCAL_OPTIONS):
+    if any(values.get(k, "false" if k.startswith("EMAIL_") or k in {"UISP_SERVERS_ENABLED", "POWERCODE_NATIVE_ENABLED"} else None) != "false" for k in DISABLED if k not in LOCAL_OPTIONS):
         raise Reject(
             "Optional integrations/jobs must be explicitly disabled for this package"
         )

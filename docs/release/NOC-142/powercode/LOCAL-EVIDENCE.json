@@ -1,0 +1,96 @@
+{
+  "baseline": "e0176a85dbdbf9250f633b24792953e9c1515ca8",
+  "production_authorized": false,
+  "reports": [
+    {
+      "name": "backend-full-04.log",
+      "sha256": "01d9e311d5aa3c23207e3acf8cf3cdacc6d6927e5266c7c94c10f034a2bfdcd5",
+      "bytes": 5707,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "native-regression-08.log",
+      "sha256": "cd97576637303da3f344dfc35b44998fdd63abfa5e95bd76b52a54e0a2fac650",
+      "bytes": 1070,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "native-regression-09-corrected.log",
+      "sha256": "5f68b1fe3612102cea4fa7533f352ca25301539b657d97da54fbd6520d544608",
+      "bytes": 909,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "frontend-build-07.log",
+      "sha256": "68eed5c08d31a1fdea3d6832564cd7b78eb12f8f4caf67d05ff24a8e9cf9e3c9",
+      "bytes": 4209,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "browser-native-04.log",
+      "sha256": "ecbb38ef85265a3e846db8aed1c914a88ef3f1bfba9986d7a200d2d921abfe0a",
+      "bytes": 8120,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "static-full-03.log",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "bytes": 19,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "bandit-native-02.json",
+      "sha256": "bdaffdfa38a066e46fb8b7a640be0e0c6d23ae3a7e7509ba20a3fe0d0e01d319",
+      "bytes": 205180,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "native-interpretation-review.log",
+      "sha256": "5e6c700381633d86ce6a515b12ae948c61517ae834f3f7f146811b2d180f8855",
+      "bytes": 923,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "native-identity-guards.log",
+      "sha256": "f7df61d8b95ad1a6f12607a5a4c77e5712f85f1ffd306474d9174b136cd1c869",
+      "bytes": 615,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "browser-native-05.log",
+      "sha256": "78babcff38261b0837ee787edef510ffa8518d4351c289f3d76d9ea1099305ee",
+      "bytes": 8121,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "frontend-build-08.log",
+      "sha256": "ef430b39e7c49fa11b9a16acce334992cf26531495b68b08f46c0fba1d3dbcff",
+      "bytes": 4208,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "null-record-before-corrected.log",
+      "sha256": "e00675d5fb7a10bdfab1821637ec173d2219522298bb1d680705a6a3ce06ccbc",
+      "bytes": 8300,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "null-record-after.log",
+      "sha256": "80f2f043b1376c14622152d2ec8d93862510850b48945ea95c2627e708def534",
+      "bytes": 650,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "service-address-before.log",
+      "sha256": "e848b798b67476a2065ce491e0ea52a8a4f05352031a40d589a673f7d3a54bdf",
+      "bytes": 2115,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    },
+    {
+      "name": "service-address-after.log",
+      "sha256": "fea23275c8df485b82f836d4242107043f2d3181c4fedd922e133db7b2b41819",
+      "bytes": 615,
+      "scope": "working-tree checkpoint; final-source CI separate"
+    }
+  ]
+}

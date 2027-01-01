@@ -166,6 +166,10 @@ def provider_ready(db, name):
         or not row.authorization_reference
     ):
         raise ValueError("Provider lacks independent live authorization")
+    from app.customer_support.numbers import registration_status
+    from app.customer_support.channels import policy as support_policy
+    if registration_status(support_policy(db)[1],name,row.config.get('sender')) in {'rejected','suspended','withdrawn'}:
+        raise ValueError('Recorded sender registration no longer approved')
     c = row.config
     if (
         not c.get("registration_reference")
@@ -208,10 +212,17 @@ def authorize_delivery(db, identifier, actor, reference, fingerprint):
         raise ValueError("Review current approved content and targets")
     routing = db.get(Routing, 1)
     names = [route(db)["primary"], route(db).get("secondary")]
+    marker = p.snapshot.get("communications")
+    if marker and not isinstance(marker, dict):
+        raise ValueError("Invalid customer message source")
+    selected = marker.get("provider") if marker else None
+    if marker and (selected not in {"twilio", "telnyx"} or selected not in names):
+        raise ValueError("Reviewed campaign provider must be present in approved routing")
+    initial = selected or names[0]
     revisions = {n: provider_ready(db, n).revision for n in names if n}
     if "mock" in revisions:
         raise ValueError("Select native routing explicitly")
-    d.sms_provider, d.state, d.next_attempt_at = None, "queued", utc(p.due_at)
+    d.sms_provider, d.state, d.next_attempt_at = selected, "queued", utc(p.due_at)
     d.sms_authorization = {
         "actor": actor,
         "reference": reference,
@@ -220,14 +231,14 @@ def authorize_delivery(db, identifier, actor, reference, fingerprint):
         "providers": revisions,
         "at": clock().isoformat(),
     }
-    validate_delivery(db, d, names[0], clock())
+    validate_delivery(db, d, initial, clock())
     audit(
         db,
         actor,
         "sms_live_delivery_released",
         delivery_id=d.id,
         plan_id=p.id,
-        provider=names[0],
+        provider=initial,
     )
     return d
 
@@ -263,6 +274,8 @@ def validate_delivery(db, d, name, now):
     current, _ = current_snapshot(db, p, now)
     if digest(current) != p.fingerprint:
         raise ValueError("Source, maintenance, targeting or consent changed")
+    if p.snapshot.get("communications") and p.snapshot["communications"]["provider"] != name:
+        raise ValueError("Reviewed campaign provider does not match submission provider")
     recipient = db.get(Recipient, d.recipient_id)
     if recipient and recipient.application_id is not None:
         from app.signup.communications import contact
@@ -475,7 +488,8 @@ def reserve(db, now):
             )
             if recent and plan.kind in {"outage", "update", "extended"}:
                 raise ValueError("Incident cooldown active")
-            parts = segments(plan.message)
+            from app.customer_support.campaigns import body as message_body
+            parts = segments(message_body(plan))
             amount = parts * row.config["price_per_segment_microunits"]
             enforce_budget(db, row, amount, now)
             d.attempts += 1
@@ -492,7 +506,7 @@ def reserve(db, now):
                 estimated_cost_microunits=amount,
                 currency=row.config["currency"],
                 destination_hash=native_contact_hash(account.phone),
-                content_hash=digest(plan.message),
+                content_hash=digest(message_body(plan)),
                 config_revision=row.revision,
                 created_at=now,
                 updated_at=now,
@@ -543,8 +557,8 @@ def record_provider_opt_out(db, attempt, delivery, code, now):
     account = db.get(CustomerAccount, recipient.customer_id) if recipient and recipient.customer_id is not None else None
     if account and native_contact_hash(account.phone) == attempt.destination_hash:
         db.execute(
-            text("SELECT public.noc_sms_enforce_opt_out(:phone,:at)"),
-            {"phone": account.phone, "at": now},
+            text("SELECT public.noc_sms_enforce_opt_out(:phone,:at,:identity)"),
+            {"phone": account.phone, "at": now, "identity": attempt.destination_hash},
         )
     delivery.state, delivery.last_error, delivery.completed_at = (
         "suppressed",
@@ -677,14 +691,14 @@ def run_native_batch(session_factory, *, transports=None, now=None, limit=20):
                     )
                 provider = NativeSMS(
                     row.name,
-                    dict(row.config),
+                    __import__("app.customer_support.campaigns",fromlist=["sender_config"]).sender_config(plan,row.config),
                     credentials(db, row.name),
                     transport=transports.get(row.name)
                     if transports is not None
                     else None,
                     authorized=True,
                 )
-                destination, body, key = account.phone, plan.message, a.claim_token
+                destination, body, key = account.phone, __import__("app.customer_support.campaigns",fromlist=["body"]).body(plan), a.claim_token
             try:
                 result = provider.submit(destination=destination, body=body, key=key)
             except SMSFailure as error:
@@ -738,7 +752,7 @@ def manual_failover(db, identifier, actor, reference):
     enforce_budget(
         db,
         row,
-        segments(p.message) * row.config["price_per_segment_microunits"],
+        segments(__import__("app.customer_support.campaigns",fromlist=["body"]).body(p)) * row.config["price_per_segment_microunits"],
         clock(),
     )
     d.sms_provider, d.state, d.next_attempt_at = target, "retry", clock()

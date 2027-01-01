@@ -538,9 +538,14 @@ def test_reviewed_integration_manifest_is_complete_and_single_head():
         and result["baseline_commits_beyond_default"] == 298
     )
     assert not any(p["default_contains_tip"] for p in result["pull_requests"])
-    assert len(result["migrations"]) == 43
-    assert result["migrations"][-1]["revision"] == "0043_customer_health"
-    assert result["migrations"][-1]["parent"] == "0042_support_workspace"
+    # Audit ancestry against the pinned commit; validate additive migrations in
+    # the working checkout too, before a development commit is created.
+    result["migrations"] = module.migration_inventory()
+    assert len(result["migrations"]) == 49
+    assert result["migrations"][-1]["revision"] == "0049_pushover_notifications"
+    assert result["migrations"][-1]["parent"] == "0048_customer_private_fields"
+    assert next(m for m in result["migrations"] if m["revision"]=="0045_support_inbox")["parent"]=="0044_uisp_servers"
+    assert next(m for m in result["migrations"] if m["revision"] == "0044_uisp_servers")["parent"] == "0043_customer_health"
     assert next(m for m in result["migrations"] if m["revision"] == "0041_support_channels")["parent"] == "0040_support_conversations"
     assert next(m for m in result["migrations"] if m["revision"] == "0038_monitoring_projection")["parent"] == "0037_fcc_bdc"
     assert len({c["environment"] for c in result["configuration"]}) == len(

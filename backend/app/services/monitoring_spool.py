@@ -10,7 +10,7 @@ from app.services.monitoring_collectors import Envelope
 class Delivery(BaseModel):
     model_config = ConfigDict(extra="forbid")
     job_key: str = Field(
-        pattern=r"^(synthetic|radio|microwave|mikrotik):[1-9][0-9]{0,10}$"
+        pattern=r"^(synthetic|radio|microwave|mikrotik|snmp|reachability):[1-9][0-9]{0,10}$"
     )
     slot_at: datetime
     observation: Envelope

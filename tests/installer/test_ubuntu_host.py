@@ -24,6 +24,13 @@ import urllib.parse
 from uuid import uuid4
 
 
+def migration_head(source):
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('installed_migration_inventory',source/'scripts/release/integration_manifest.py')
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module.migration_inventory()[-1]['revision']
+
+
 def command(argv, *, data=None, success=True, cwd=None, env=None):
     p = subprocess.run(
         [str(v) for v in argv],
@@ -359,7 +366,7 @@ def main():
             "approval_reference": "synthetic-disposable-acceptance",
             "commit": revision,
             "tree": git("rev-parse", "HEAD^{tree}"),
-            "migration_head": "0043_customer_health",
+            "migration_head": migration_head(clone),
             "upgrade_from": list(previous),
             "images": {
                 "backend": image("backend", revision, bad),

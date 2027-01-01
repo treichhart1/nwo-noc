@@ -63,7 +63,7 @@ def run_batch(db, *, sms=None, slack=None, now=None, limit=20):
             select(NotificationDelivery)
             .where(
                 NotificationDelivery.state.in_(["queued", "retry"]),
-                NotificationDelivery.channel != "email",
+                NotificationDelivery.channel.not_in(["email", "pushover"]),
                 ~NotificationDelivery.id.in_(select(SupportEnvelope.delivery_id)),
                 NotificationDelivery.sms_authorization.is_(None),
                 NotificationDelivery.slack_authorization.is_(None),
@@ -229,7 +229,7 @@ def run_batch(db, *, sms=None, slack=None, now=None, limit=20):
                 continue
             destination = account.phone
             payload = {
-                "body": plan.message,
+                "body": __import__("app.customer_support.campaigns",fromlist=["body"]).body(plan),
                 "category": "operational_service_notice",
                 "simulation_only": True,
             }
@@ -400,7 +400,7 @@ def discover(db, now=None):
 
 
 def tick():
-    if settings.sms_native_worker_enabled or settings.slack_native_worker_enabled or settings.email_native_worker_enabled:
+    if settings.sms_native_worker_enabled or settings.slack_native_worker_enabled or settings.pushover_native_worker_enabled or settings.email_native_worker_enabled:
         if settings.notifications_auto_drafts_enabled:
             with SessionLocal() as db:
                 discover(db)
@@ -419,6 +419,10 @@ def tick():
             from app.notifications.slack_service import run_batch as slack_batch, process_interactions
             result["interactions"] = process_interactions(SessionLocal)
             result["slack"] = slack_batch(SessionLocal)
+        if settings.pushover_native_worker_enabled:
+            from app.notifications.pushover_service import run_batch as pushover_batch, follow
+            result["pushover"] = pushover_batch(SessionLocal)
+            result["pushover_receipts"] = follow(SessionLocal)
         return result
     with SessionLocal() as db:
         if settings.notifications_auto_drafts_enabled:

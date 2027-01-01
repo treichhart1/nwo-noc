@@ -1,6 +1,6 @@
 """Independent public approval over canonical incidents and the NOC-96 outbox."""
 
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from collections import Counter
 from sqlalchemy import select, func, text
 from app.models.entities import (
@@ -22,7 +22,7 @@ from app.notifications.models import (
     NotificationTemplate,
 )
 from app.notifications.contracts import PlanRequest, Evidence
-from app.customers.impact import Target, target_for, analyze, recipients
+from app.customers.impact import recorded_target, target_for, analyze, recipients
 from app.customers.models import CustomerService, CustomerAccount
 from app.field import service as field
 from app.field.models import WorkOrder
@@ -150,7 +150,7 @@ def source(db, p):
     scope = (
         target_for(db, incident_id=p.incident_id)
         if p.incident_id
-        else target_for(db, target=Target(**row.target))
+        else target_for(db, target=recorded_target(row.target))
     )
     data = {
         "incident_id": p.incident_id,
@@ -200,7 +200,7 @@ def create(db, u, b):
     scope = (
         target_for(db, incident_id=b.incident_id)
         if b.incident_id
-        else Target(**row.target)
+        else recorded_target(row.target)
     )
     for id, model in [(b.work_order_id, WorkOrder), (b.schedule_id, Schedule)]:
         if id:
@@ -247,7 +247,7 @@ def recovery_evidence(db, p):
     after = start - timedelta(seconds=pol["maximum_gap_seconds"])
     ids = set()
     for d in data["targets"]:
-        t = Target(**d)
+        t = recorded_target(d)
         if t.device_id:
             ids.add(t.device_id)
         if t.site_id:
@@ -598,7 +598,7 @@ def impact_preview(db, p):
     if len(services) > 10000:
         raise ValueError("Customer impact budget exceeded")
     _, data = source(db, p)
-    groups = [analyze(db, Target(**t), services) for t in data["targets"]]
+    groups = [analyze(db, recorded_target(t), services) for t in data["targets"]]
     rank = {"not_affected": 0, "unknown": 1, "probable": 2, "confirmed": 3}
     impacts = [
         max((g[i] for g in groups), key=lambda x: rank[x["classification"]])
@@ -753,6 +753,11 @@ def decide_message(db, u, m, b):
 
 
 def linked_approval(db, plan, user_id):
+    if plan.snapshot.get('communications'):
+        from app.customer_support.campaigns import snapshot as campaign_snapshot
+        admin(get(db,User,user_id))
+        campaign_snapshot(db,plan,datetime.now(timezone.utc))
+        return
     if plan.snapshot.get("retention"):
         from app.retention.communications import snapshot as cancellation_snapshot
         admin(get(db, User, user_id))

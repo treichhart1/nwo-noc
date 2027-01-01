@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.integrations.uisp import sync_uisp
+from app.integrations.uisp_servers import sync_sources
 from app.integrations.mikrotik import collect_mikrotik
 from app.services.monitoring import run_due_checks
 from app.services.monitoring_scheduler import Runner
@@ -21,7 +22,7 @@ def main():
     runner = Runner(runtime.id)
     legacy = LegacyTasks()
     from concurrent.futures import ThreadPoolExecutor
-    notification_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='noc-notifications') if (settings.notifications_worker_enabled or settings.sms_native_worker_enabled or settings.slack_native_worker_enabled or settings.email_native_worker_enabled) else None
+    notification_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='noc-notifications') if (settings.notifications_worker_enabled or settings.sms_native_worker_enabled or settings.slack_native_worker_enabled or settings.pushover_native_worker_enabled or settings.email_native_worker_enabled) else None
     notification_future = None
     notification_last = 0.0
     detector_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="noc-down-detector") if settings.down_detector_enabled else None
@@ -59,7 +60,7 @@ def main():
                 from app.down_detector.worker import tick as detector_tick
                 detector_future=detector_pool.submit(detector_tick)
                 detector_last=now
-            if notification_pool and (not (settings.sms_native_worker_enabled or settings.slack_native_worker_enabled or settings.email_native_worker_enabled) or now-notification_last>=min(settings.sms_worker_interval_seconds if settings.sms_native_worker_enabled else 300, settings.slack_worker_interval_seconds if settings.slack_native_worker_enabled else 300, settings.email_worker_interval_seconds if settings.email_native_worker_enabled else 300)) and (notification_future is None or notification_future.done()):
+            if notification_pool and (not (settings.sms_native_worker_enabled or settings.slack_native_worker_enabled or settings.pushover_native_worker_enabled or settings.email_native_worker_enabled) or now-notification_last>=min(settings.sms_worker_interval_seconds if settings.sms_native_worker_enabled else 300, settings.slack_worker_interval_seconds if settings.slack_native_worker_enabled else 300, settings.pushover_worker_interval_seconds if settings.pushover_native_worker_enabled else 300, settings.email_worker_interval_seconds if settings.email_native_worker_enabled else 300)) and (notification_future is None or notification_future.done()):
                 if notification_future is not None:
                     try: notification_future.result()
                     except Exception: log.warning('Notification queue interrupted; durable work retained')
@@ -82,10 +83,10 @@ def main():
                     )
             if settings.integrations_admin_approved and not settings.offline_mode:
                 if (
-                    settings.uisp_enabled
+                    (settings.uisp_enabled or settings.uisp_servers_enabled)
                     and now - last["uisp"]
-                    >= max(settings.uisp_sync_interval_seconds, 60)
-                    and legacy.submit("uisp", sync_uisp)
+                    >= (30 if settings.uisp_servers_enabled else max(settings.uisp_sync_interval_seconds, 60))
+                    and legacy.submit("uisp", (lambda db:sync_sources(db,respect_intervals=True)) if settings.uisp_servers_enabled else sync_uisp)
                 ):
                     last["uisp"] = now
                 if (

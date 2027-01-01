@@ -24,11 +24,12 @@ def inputs(path,*,phase,at=None):
     at=at or datetime.now(timezone.utc);path=Path(path)
     if path.is_symlink() or not path.is_file() or path.stat().st_size>65536 or stat.S_IMODE(path.stat().st_mode)&0o077:raise ValueError('Private regular0600qualification input file required')
     data=json.loads(path.read_text())
-    if set(data)!={'purpose','source_commit','source_tree','authorization_reference','lease_expires_at','customer_profile','backend','postgres'} or not re.fullmatch('[0-9a-f]{40}',str(data.get('source_commit',''))) or not re.fullmatch('[0-9a-f]{40}',str(data.get('source_tree',''))):raise ValueError('Exact qualification input schema/source required; never include credentials')
+    if set(data)-{'devices'}!={'purpose','source_commit','source_tree','authorization_reference','lease_expires_at','customer_profile','backend','postgres'} or not re.fullmatch('[0-9a-f]{40}',str(data.get('source_commit',''))) or not re.fullmatch('[0-9a-f]{40}',str(data.get('source_tree',''))):raise ValueError('Exact qualification input schema/source required; never include credentials')
     if data.get('purpose')!='offline-qualification-only' or not isinstance(data.get('authorization_reference'),str) or not data['authorization_reference'].strip():raise ValueError('Explicit isolated test authorization required; never production approval')
     expires=datetime.fromisoformat(data['lease_expires_at'].replace('Z','+00:00'))
     if expires.tzinfo is None or expires-at<timedelta(hours=HOURS[phase]):raise ValueError(f'{phase} requires at least{HOURS[phase]}hours remaining execution lease,including preparation/evidence')
     if type(data.get('customer_profile')) is not int or data['customer_profile'] not in (500,1000,2500):raise ValueError('Reviewed customer profile required')
+    if type(data.get('devices',1000)) is not int or data.get('devices',1000) not in (500,1000):raise ValueError('Designated 500 or 1000 device workload required')
     for role in ['backend','postgres']:
         item=data[role]
         if set(item)!={'image_id','scan','scan_sha256'}:raise ValueError('Image input schema rejected')
@@ -120,7 +121,7 @@ def preflight(path,evidence,phase,*,probe=False):
         check('source_image_identity',source,'Use the clean reviewed source and exact scanned local images; do not substitute tags or dirty source.')
     if probe and data and all(r['status']=='PASS' for r in rows):check('kernel_runtime_enforcement',lambda:runtime_probes(data['backend']['image_id']),'Kernel must enforce actual CPU/memory limits. Probe OOM is intentional and isolated; never disable quotas.')
     elif not probe:rows.append({'check':'kernel_runtime_enforcement','status':'BLOCKED','remediation':'Explicit --probe-runtime is required for execution; inspection alone cannot qualify the host.'})
-    return {'status':'PASS' if rows and all(r['status']=='PASS' for r in rows) else 'BLOCKED','phase':phase,'checks':rows,'six_hour_executed':False,'lifetime_scope':'Lease is an operator attestation,not a guarantee. Actual measured elapsed time and every runtime proof remain mandatory.','workload':{'devices':1000,'pops':40,'threads':8,'pool':10,'backend_cpu':2,'backend_mib':768,'postgres_cpu':2,'postgres_mib':1024,'max_seconds':15}}
+    return {'status':'PASS' if rows and all(r['status']=='PASS' for r in rows) else 'BLOCKED','phase':phase,'checks':rows,'six_hour_executed':False,'lifetime_scope':'Lease is an operator attestation,not a guarantee. Actual measured elapsed time and every runtime proof remain mandatory.','workload':{'devices':data.get('devices',1000) if data else None,'pops':40,'threads':8,'pool':10,'backend_cpu':2,'backend_mib':768,'postgres_cpu':2,'postgres_mib':1024,'max_seconds':15}}
 
 
 if __name__=='__main__':

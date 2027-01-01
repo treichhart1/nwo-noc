@@ -25,12 +25,14 @@ def staff(user):
         raise HTTPException(403, "Support staff access required")
 
 
-def ticket_scope(user):
-    return [Ticket.assigned_to == user.id] if user.role == "technician" else []
+def ticket_scope(user,db):
+    from .numbers import ticket_scope as number_ticket_scope
+    return number_ticket_scope(db,user,Ticket)+([Ticket.assigned_to == user.id] if user.role == "technician" else [])
 
 
-def conversation_scope(user):
-    return [Conversation.assigned_to == user.id] if user.role == "technician" else []
+def conversation_scope(user,db):
+    from .numbers import scope as number_scope
+    return number_scope(db,user,Conversation)+([Conversation.assigned_to == user.id] if user.role == "technician" else [])
 
 
 @router.get("/workspace")
@@ -45,7 +47,7 @@ def inbox(
 ):
     staff(user)
     response.headers["Cache-Control"] = "no-store"
-    q = select(Ticket).where(*ticket_scope(user), Ticket.wrapped_key != "")
+    q = select(Ticket).where(*ticket_scope(user,db), Ticket.wrapped_key != "")
     if status:
         q = q.where(Ticket.status == status)
     if assignment == "unassigned":
@@ -66,7 +68,7 @@ def inbox(
     conversations = list(
         db.scalars(
             select(Conversation)
-            .where(*conversation_scope(user), Conversation.state != "closed")
+            .where(*conversation_scope(user,db), Conversation.state != "closed")
             .order_by(Conversation.created_at.desc())
             .limit(50)
         )
@@ -91,7 +93,7 @@ def inbox(
         )
         .join(Conversation, Conversation.id == SupportEnvelope.conversation_id)
         .where(
-            *conversation_scope(user),
+            *conversation_scope(user,db),
             NotificationDelivery.state.in_(
                 ["failed", "dead_letter", "reconciliation_required"]
             ),
@@ -180,13 +182,13 @@ def analytics(
     cutoff = now() - timedelta(days=days)
     tq = (
         select(Ticket)
-        .where(*ticket_scope(user), Ticket.created_at >= cutoff)
+        .where(*ticket_scope(user,db), Ticket.created_at >= cutoff)
         .subquery()
     )
     statuses = dict(
         db.execute(
             select(Ticket.status, func.count())
-            .where(*ticket_scope(user))
+            .where(*ticket_scope(user,db))
             .group_by(Ticket.status)
         ).all()
     )
@@ -210,7 +212,7 @@ def analytics(
         .limit(40)
     ).all()
     cq = select(Conversation.id).where(
-        *conversation_scope(user), Conversation.created_at >= cutoff
+        *conversation_scope(user,db), Conversation.created_at >= cutoff
     )
     conv_count = db.scalar(select(func.count()).select_from(cq.subquery()))
     message_scope = (
@@ -245,7 +247,7 @@ def analytics(
         select(func.count())
         .select_from(Ticket)
         .where(
-            *ticket_scope(user),
+            *ticket_scope(user,db),
             Ticket.closed_at.is_(None),
             Ticket.status != "resolved",
             Ticket.created_at < now() - timedelta(hours=policy(db)[1].overdue_hours),
@@ -256,7 +258,7 @@ def analytics(
         db.scalars(
             select(Ticket)
             .where(
-                *ticket_scope(user),
+                *ticket_scope(user,db),
                 Ticket.created_at >= cutoff,
                 Ticket.wrapped_key != "",
             )

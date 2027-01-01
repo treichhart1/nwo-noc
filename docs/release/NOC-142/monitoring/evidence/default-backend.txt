@@ -1,0 +1,72 @@
+........................................................................ [  1%]
+................................................ssssssssssssssssssssssss [  3%]
+sssssssss.....................................sss.......sss....sss....ss [  5%]
+................................s........s.............................. [  7%]
+...............................ssssssssssssssssssssssssssss..........sss [  8%]
+ssssssssssssssssssssssssssssssssssssss.ssssss.ss......s....s............ [ 10%]
+....ssssssssssssssssssssssssssssssssssssssssssssssssssss...........s.... [ 12%]
+......................................................ssssssssssssssssss [ 14%]
+sssssssssssssssssss......sssssssssssssss.....s.....s.....sssssssssssssss [ 15%]
+.ss.........ss........ssssssssssssssssssssssssssssssssssssssssssssssssss [ 17%]
+sssssssssssssssssssssssssssssssssssssssssss............ss.............s. [ 19%]
+....sssssss.ssssssssssssssssssssssssssssssssssssssssssssss.sssssssssssss [ 21%]
+sssssssssssssssssssssssssss.s........................................... [ 23%]
+..............sssssssssssssssssss....................................... [ 24%]
+.......................s...sssssss...ssssssssss...ssssssssssssssssssssss [ 26%]
+ssssssss.....s....ssss..............................................s... [ 28%]
+...............................sssssssssssssssssssssss..ssssssssssssssss [ 30%]
+ssssssssssssssss.ssss..........................................sssssssss [ 31%]
+ssss...............................................ssssssssssssssss..... [ 33%]
+......................................ssssssssss........................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+...........ssss......ssss.s........sssssssssssssssssssssssssssssssssssss [ 42%]
+ssssssssssssss.sssssssss.ssssss......................................... [ 44%]
+.........................sssssssssssssssss.sssssss........ss.sssssss..ss [ 46%]
+sssssssssssssssssssssssssssssssssssssssssssssssssssssssss............... [ 47%]
+....sssssssss...sssssssssssssssssssssssssssssssssssssssssss...ssssssssss [ 49%]
+.....s......ssssssssssssssssssssssss.....sssssss...s..sssssssssssssssss. [ 51%]
+...s...................................s................................ [ 53%]
+...................sss.................................................. [ 54%]
+......................................................................ss [ 56%]
+ssssssssssssssss.......sssssssss.sssssssssssssssssssssss................ [ 58%]
+...ssssssssssssssssssssssssssssss...ssss....sssss....................... [ 60%]
+...ssssssssssssssss..ssssssssssssssss................................... [ 61%]
+........................................................................ [ 63%]
+...............ssssssssss............................................sss [ 65%]
+ssssssssssssss....................................s.................ss.. [ 67%]
+...............s.................sssss.................................. [ 69%]
+.........................................................sssssssssssssss [ 70%]
+s..ssssssssssssssss............................sssssssssssssssssssssssss [ 72%]
+.................................sssss.......................sssssssssss [ 74%]
+ssssss.ssssss....ssssss................................................. [ 76%]
+................................ssssss.................................. [ 77%]
+................sssssssssssssssss....................................... [ 79%]
+...........................................sssssssssssss.sssssssssssssss [ 81%]
+sssssssssss...sssss.......s......sssssss.ssssssssss.sssssss............. [ 83%]
+..........................ssssssssssssssssssssssssssssssssssssssssssssss [ 84%]
+ssssssssssss............................................................ [ 86%]
+........................................................................ [ 88%]
+..ssssssssssssssssssssss........ssssssss....sss....sssss..ss............ [ 90%]
+...........sssssssssssssssss..ssssssssssss....sssssssssss.sssssssssss... [ 92%]
+.ssss.....sssssss..sssssssssssssssss............................ssssssss [ 93%]
+sssssssssssssssssss.......sssss....sssss.............................sss [ 95%]
+ssssssssssssssssssssssssss...sssssssssssssssssssssssssssssssssssssssssss [ 97%]
+sssssssss.ss......................ssssssss.............................. [ 99%]
+....sssssss...........ss.ss.s......                                      [100%]
+=============================== warnings summary ===============================
+../../v312/lib/python3.12/site-packages/fastapi/testclient.py:1
+  <scratch>/v312/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+../../v312/lib/python3.12/site-packages/passlib/utils/__init__.py:854
+  <scratch>/v312/lib/python3.12/site-packages/passlib/utils/__init__.py:854: DeprecationWarning: 'crypt' is deprecated and slated for removal in Python 3.13
+    from crypt import crypt as _crypt
+
+tests/test_release_handoff.py::test_historical_artifact_integrity_and_bounded_inspection[duplicate]
+  /usr/lib/python3.12/zipfile/__init__.py:1645: UserWarning: Duplicate name: 'summary.json'
+    return self._open_to_write(zinfo, force_zip64=force_zip64)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2514 passed, 1553 skipped, 3 warnings in 96.23s (0:01:36)

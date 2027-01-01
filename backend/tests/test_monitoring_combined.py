@@ -13,8 +13,8 @@ from app.customer_health.models import HealthSample
 from test_monitoring_reliability import isolated
 
 
-@pytest.mark.parametrize('count',[500,1000,2500])
-def test_shared_schema_bounded_health_support_and_bulk_poll(isolated,count):
+@pytest.mark.parametrize('count,devices',[(500,1000),(1000,1000),(2500,1000),(1000,500)])
+def test_shared_schema_bounded_health_support_and_bulk_poll(isolated,count,devices):
     url=os.getenv('RF_INTEGRATION_TEST_DATABASE_URL')
     if not url:pytest.skip('Disposable PostgreSQL URL required')
     engine=create_engine(url)
@@ -27,7 +27,7 @@ def test_shared_schema_bounded_health_support_and_bulk_poll(isolated,count):
     try:
         with factory.begin() as db:
             sites=[Site(name='Synthetic combined POP'+str(i)) for i in range(40)];db.add_all(sites);db.flush()
-            db.add_all([Device(source='synthetic',external_id=str(i),name='Synthetic fixture',wisp_site_id=sites[i%40].id) for i in range(1000)])
+            db.add_all([Device(source='synthetic',external_id=str(i),name='Synthetic fixture',wisp_site_id=sites[i%40].id) for i in range(devices)])
         companion.start(factory,None)
         companion.next_authentication=0 # exercise normal login renewal, never extend token TTL
         companion.cycle()
@@ -39,7 +39,7 @@ def test_shared_schema_bounded_health_support_and_bulk_poll(isolated,count):
             assert db.scalar(select(func.count()).select_from(HealthSample))==count
             assert db.scalar(select(func.count()).select_from(TelemetrySample))==0
             assert db.scalar(select(func.count()).select_from(MonitoringReceipt))==0
-            assert db.scalar(select(func.count()).select_from(Device))==1000
+            assert db.scalar(select(func.count()).select_from(Device))==devices
         assert 'synthetic-token' not in str(report) and 'circuit-1' not in str(report)
     finally:
         companion.stop()

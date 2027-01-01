@@ -5,7 +5,7 @@ import path from 'node:path';
 let raw=''; for await(const chunk of process.stdin) raw+=chunk;
 const {username,password,output}=JSON.parse(raw);
 const browser=await chromium.launch({headless:true});
-let phase='login';
+let phase='login',observation='';
 const checkpoint=name=>{phase=name;fs.writeFileSync(path.join(output,'installed-browser-progress.json'),JSON.stringify({phase:name,status:'in_progress',production_authorized:false})+'\n');};
 try {
   const page=await browser.newPage({viewport:{width:1920,height:1080},ignoreHTTPSErrors:false});
@@ -30,8 +30,28 @@ try {
     return response.json();
   };
   checkpoint('customer_health_api');
-  const summary=await get('/customer-health/summary');
-  if(!summary.counts_reconciled||summary.services_requiring_attention<2)throw Error('Installed core customer health did not reconcile');
+  // The reboot also restarted both synthetic routers. Their lower uptime correctly
+  // resets alert evidence, so nothing measured before the reboot may satisfy this
+  // check: both routers must be confirmed again from new samples (three each).
+  const startedAt=Date.now();let summary,confirmed=0,waited=0;
+  for(;;){
+    summary=await get('/customer-health/summary');
+    if(!summary.counts_reconciled)throw Error('Installed core customer health did not reconcile');
+    const routers=(await get('/devices')).filter(d=>d.name.startsWith('Synthetic core router ')).map(d=>d.id);
+    const services=(await get('/customer-health?limit=100')).items.filter(s=>routers.includes(s.device_id));
+    confirmed=services.filter(s=>['degraded','intermittent'].includes(s.health.state)).length;
+    waited=Math.round((Date.now()-startedAt)/1000);
+    observation=`confirmed_routers=${confirmed} attention=${summary.services_requiring_attention} waited_seconds=${waited}`;
+    if(routers.length===2&&confirmed===2&&summary.services_requiring_attention>=2)break;
+    if(waited>=300)throw Error('Installed routers were not confirmed again after the reboot');
+    await new Promise(r=>setTimeout(r,5000));
+  }
+  const attentionMatches=()=>expect(async()=>{
+    const current=await get('/customer-health/summary');
+    expect(current.services_requiring_attention).toBeGreaterThanOrEqual(2);
+    await page.reload();
+    await expect(page.getByText('Requiring attention',{exact:true}).locator('..').locator('strong')).toHaveText(String(current.services_requiring_attention),{timeout:10000});
+  }).toPass({timeout:60000});
   checkpoint('readiness_api');
   const readiness=await get('/integrations/readiness');
   if(readiness.operational_worker?.state!=='core_readonly_fixture')throw Error('Controlled fixture worker was not reported explicitly');
@@ -52,7 +72,7 @@ try {
     await expect(page.locator('.noc-workspace')).toBeVisible();
     if(view==='customerHealth'){
       await expect(page.getByRole('heading',{name:/Customer Health/i}).first()).toBeVisible();
-      await expect(page.getByText('Requiring attention',{exact:true}).locator('..').locator('strong')).toHaveText(String(summary.services_requiring_attention));
+      await attentionMatches();
     }
     if(view==='settings')await expect(page.getByText(/Collector worker: core readonly fixture/)).toBeVisible();
     await page.screenshot({path:path.join(output,'installed-core-'+view+'.png'),fullPage:true});
@@ -70,17 +90,17 @@ try {
   await page.setViewportSize({width:390,height:844});
   await page.goto('https://localhost:18090/?workspace=customerHealth');
   await expect(page.getByRole('heading',{name:/Customer Health/i}).first()).toBeVisible();
-  await expect(page.getByText('Requiring attention',{exact:true}).locator('..').locator('strong')).toHaveText(String(summary.services_requiring_attention));
+  await attentionMatches();
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Installed core mobile document overflow');
   await page.screenshot({path:path.join(output,'installed-core-mobile.png'),fullPage:true});
   coreShots.push('installed-core-mobile.png');
   if(errors.length)throw Error('Installed GUI raised '+errors.length+' uncaught exceptions');
   fs.writeFileSync(path.join(output,'installed-browser.json'),JSON.stringify({
     status:'PASS',actual_installed_guest:true,tls_verification:true,first_login:true,
-    first_run_guide:true,dashboard:true,core_readonly_fixture:true,customer_health_counts_reconciled:true,
+    first_run_guide:true,dashboard:true,post_reboot_routers_confirmed:confirmed,post_reboot_confirmation_seconds:waited,core_readonly_fixture:true,customer_health_counts_reconciled:true,
     simultaneous_native_devices:native.length,uncaught_errors:errors.length,production_authorized:false},null,2)+'\n');
   fs.writeFileSync(path.join(output,'installed-gallery.html'),'<h1>Actual Ubuntu installed application — synthetic read-only fixtures</h1>'+['installed-login.png','installed-first-login-setup.png','installed-dashboard.png',...coreShots].map(n=>'<figure><figcaption>'+n+'</figcaption><img style="max-width:100%" src="'+n+'"></figure>').join(''));
 }catch(error){
-  fs.writeFileSync(path.join(output,'installed-browser-progress.json'),JSON.stringify({phase,status:'FAIL',error_type:error.constructor.name,production_authorized:false})+'\n');
+  fs.writeFileSync(path.join(output,'installed-browser-progress.json'),JSON.stringify({phase,status:'FAIL',observation,error_type:error.constructor.name,production_authorized:false})+'\n');
   throw error;
 }finally {await browser.close();}

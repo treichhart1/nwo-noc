@@ -1,6 +1,9 @@
 """Thirty-minute real-clock sustained test of the existing durable scheduler."""
+import argparse
 import json
-from app.monitoring_benchmark import measure
+from app.monitoring_benchmark import device_argument, measure
 
 if __name__ == "__main__":
-    print(json.dumps(measure(1000, sustained=True)), flush=True)
+    arguments = argparse.ArgumentParser()
+    device_argument(arguments)
+    print(json.dumps(measure(arguments.parse_args().devices, sustained=True)), flush=True)

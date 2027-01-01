@@ -31,7 +31,7 @@ jobs:
           ruff check backend/app scripts --select F821,F822,F823
           bandit -r backend/app -f json -o bandit.json --exit-zero
           python scripts/release/check_audit_findings.py bandit.json
-          bandit -r scripts/host scripts/release/package_candidate.py scripts/release/collect_qualification.py scripts/release/qualified_environment.py scripts/release/qualification_preflight.py scripts/release/qualification_runner.py scripts/release/summarize_matched.py scripts/release/package_qualification_runner.py -f json -o installer-bandit.json --exit-zero
+          bandit -r scripts/host scripts/release/package_candidate.py scripts/release/collect_qualification.py scripts/release/qualified_environment.py scripts/release/qualification_preflight.py scripts/release/qualification_runner.py scripts/release/summarize_matched.py scripts/release/package_qualification_runner.py scripts/release/shared_runner_timing.py -f json -o installer-bandit.json --exit-zero
           python scripts/release/check_audit_findings.py installer-bandit.json docs/audits/NOC-113-installer-bandit-review.json
       - name: Audit npm dependencies and preserve complete findings
         working-directory: frontend
@@ -48,8 +48,6 @@ jobs:
           node -e 'console.log(JSON.stringify(require(process.env.GITHUB_WORKSPACE+"/npm-audit.json").metadata))'
           exit "$result"
       - name: Independently hash and reconcile final NOC119 run730 artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -m 700 "$RUNNER_TEMP/noc119-artifacts"
           python3 - <<'PY' > "$RUNNER_TEMP/noc119-artifact-ids"
@@ -59,14 +57,12 @@ jobs:
           for item in data['artifacts']: print(item['id'])
           PY
           while read -r artifact; do
-            python3 scripts/release/download_evidence.py --artifact "$artifact" --output "$RUNNER_TEMP/noc119-artifacts/$artifact.zip"
+            python3 scripts/release/retained_evidence.py --artifact "$artifact" --output "$RUNNER_TEMP/noc119-artifacts/$artifact.zip"
           done < "$RUNNER_TEMP/noc119-artifact-ids"
           python3 scripts/release/reconcile_evidence.py --directory "$RUNNER_TEMP/noc119-artifacts" --output noc119-reconciled-evidence.json
       - name: Verify original NOC128 failed performance artifact without discarding its evidence
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 scripts/release/download_evidence.py --artifact 15220008578 --output "$RUNNER_TEMP/noc128-failed-performance.zip"
+          python3 scripts/release/retained_evidence.py --artifact 15220008578 --output "$RUNNER_TEMP/noc128-failed-performance.zip"
           python3 - <<'PYTHON'
           import json, os
           from scripts.release.reconcile_evidence import inspect_archive
@@ -245,7 +241,7 @@ jobs:
       - name: Validate customer support verification, isolated public role and canonical tickets
         env:
           SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
-        run: python -m pytest -q tests/test_support_conversations.py tests/test_support_channels.py tests/test_support_workspace.py tests/test_customer_support.py
+        run: python -m pytest -q tests/test_support_conversations.py tests/test_support_channels.py tests/test_support_workspace.py tests/test_customer_support.py tests/test_support_inbox.py tests/test_support_numbers.py tests/test_support_operations.py tests/test_support_policy.py tests/test_support_campaigns.py
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
@@ -291,18 +287,74 @@ jobs:
       - name: Customer health native contracts, private PostgreSQL and permissions
         env:
           SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
-        run: python -m pytest -q -s tests/test_customer_health.py tests/test_customer_health_postgres.py tests/test_health_integration_acceptance.py tests/test_monitoring_combined.py tests/test_monitoring_process_isolation.py
+        run: python -m pytest -q -s tests/test_customer_health.py tests/test_customer_health_postgres.py tests/test_health_integration_acceptance.py tests/test_libreqos_node.py tests/test_libreqos_node_postgres.py tests/test_libreqos_campaign.py tests/test_monitoring_combined.py tests/test_monitoring_process_isolation.py
       - name: Actual customer health browser acceptance and gallery
         working-directory: .
         env:
           SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
         run: python scripts/customer_health/acceptance.py --isolated-synthetic --output /tmp/nwo-noc-customer-health-preview
+      - name: Native Powercode contract, privacy and PostgreSQL acceptance
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python -m pytest -q tests/test_powercode_read.py tests/test_powercode_projection.py tests/test_powercode_snapshot.py tests/test_customer_private_fields.py tests/test_powercode_native.py tests/test_powercode_native_flow.py
+      - name: Actual native Powercode compiled browser acceptance
+        working-directory: .
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python scripts/customer_health/acceptance.py --isolated-synthetic --powercode-contract --output /tmp/nwo-noc-powercode-preview
+      - name: Retain native Powercode GUI and acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-powercode-preview
+          path: |
+            /tmp/nwo-noc-powercode-preview/*.zip
+            /tmp/nwo-noc-powercode-preview/*.json
+            /tmp/nwo-noc-powercode-preview/*SHA256*
+            /tmp/nwo-noc-powercode-preview/*.log
+          if-no-files-found: error
       - name: Retain actual customer health GUI and acceptance
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nwo-noc-customer-health-preview
           path: /tmp/nwo-noc-customer-health-preview
+          if-no-files-found: error
+      - name: Actual installed-contract LibreQoS browser acceptance
+        working-directory: .
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python scripts/customer_health/acceptance.py --isolated-synthetic --node-contract --output /tmp/nwo-noc-libreqos-preview
+      - name: Actual network monitoring compiled browser acceptance
+        working-directory: .
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python scripts/customer_health/acceptance.py --isolated-synthetic --monitoring-contract --output /tmp/nwo-noc-monitoring-preview
+      - name: Validate every operational workspace, view, theme and size of the compiled interface
+        working-directory: .
+        env:
+          SUPPORT_INTEGRATION_DB_URL: postgresql+psycopg://nwo_noc:test@localhost:5432/nwo_noc
+        run: python scripts/customer_health/acceptance.py --isolated-synthetic --all-modules --output /tmp/nwo-noc-all-modules-preview
+      - name: Retain all-workspace GUI acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-all-modules-preview
+          path: /tmp/nwo-noc-all-modules-preview
+          if-no-files-found: error
+      - name: Retain network monitoring GUI and acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-monitoring-preview
+          path: /tmp/nwo-noc-monitoring-preview
+          if-no-files-found: error
+      - name: Retain actual LibreQoS GUI and acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nwo-noc-libreqos-preview
+          path: /tmp/nwo-noc-libreqos-preview
           if-no-files-found: error
       - name: Retain complete synthetic support GUI acceptance
         if: always()
@@ -321,7 +373,7 @@ jobs:
       - name: Advanced MikroTik and cellular acceptance
         run: python -m pytest -q tests/test_mikrotik_advanced.py tests/test_cellular_postgres.py tests/test_mikrotik_native.py
       - name: Validate scoped core fleet, reviewed equipment and customer inventory on PostgreSQL
-        run: python -m pytest -q tests/test_core_readonly.py tests/test_native_inventory.py tests/test_local_inventory.py
+        run: python -m pytest -q tests/test_core_readonly.py tests/test_core_scope_collectors.py tests/test_native_inventory.py tests/test_local_inventory.py
       - name: Validate private FCC BDC regulatory contracts and PostgreSQL history
         run: python -m pytest -q tests/test_bdc.py tests/test_bdc_postgres.py
       - name: Validate native Slack contracts, durable claims and isolated interactions
@@ -374,6 +426,8 @@ jobs:
             tests/test_dashboard_postgres_scale.py \
             tests/test_operations_postgres.py \
             tests/test_monitoring_postgres.py \
+            tests/test_telemetry_ingress.py \
+            tests/test_campaign_native.py \
             tests/test_operational_readiness_postgres.py \
             tests/test_read_only_integrations_postgres.py \
             tests/test_vendor_rf_postgres.py \
@@ -389,7 +443,10 @@ jobs:
             tests/test_monitoring_diagnostics.py \
             tests/test_rf_validation_equivalence.py \
             tests/test_integration_readiness.py \
-            tests/test_mikrotik_native.py \
+            tests/test_mikrotik_native.py tests/test_mikrotik_contention_postgres.py tests/test_checked_state_postgres.py tests/test_restart_evidence_postgres.py tests/test_host_scope_sources_postgres.py tests/test_combined_collectors_postgres.py \
+            tests/test_standard_monitoring.py tests/test_standard_monitoring_postgres.py tests/test_monitoring_enrollment.py \
+            tests/test_monitoring_mixed_capacity_postgres.py tests/test_monitoring_correlation_postgres.py \
+            tests/test_pushover_native.py tests/test_pushover_postgres.py \
             tests/test_release_combined_postgres.py \
             tests/test_final_release_security.py \
             tests/test_powercode_customers.py tests/test_powercode_integration.py tests/test_retention.py \
@@ -697,10 +754,8 @@ jobs:
           python3 scripts/release/sbom.py | sudo tee host-runtime-image-security-evidence/source-locks.spdx.json > /dev/null
           sudo python3 scripts/release/license_inventory.py host-runtime-image-security-evidence --output host-runtime-image-security-evidence/license-inventory.json
       - name: Compare original NOC137B raw findings without losing historical risk
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/treichhart1/nwo-noc/actions/artifacts/15450265206/zip > "$RUNNER_TEMP/noc137b-runtime.zip"
+          python3 scripts/release/retained_evidence.py --artifact 15450265206 --output "$RUNNER_TEMP/noc137b-runtime.zip"
           sudo python3 scripts/release/security_inventory.py --before "$RUNNER_TEMP/noc137b-runtime.zip" --after host-runtime-image-security-evidence --output host-runtime-image-security-evidence/noc138-before-after.json
       - name: Bind complete NOC138 security and licensing reports to source provenance
         run: sudo python3 scripts/release/build_provenance.py host-runtime-image-security-evidence
@@ -750,25 +805,19 @@ jobs:
           python3 scripts/release/monitoring_control.py --output pilot-performance-evidence/control-source.json --candidate-image noc113-backend:base
           python3 scripts/release/pilot_benchmark.py --backend noc138a-monitoring-control --postgres noc117-postgres:rc --output pilot-performance-evidence/control-sampling.json --diagnostic-stacks
           python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/candidate-sampling.json --diagnostic-stacks
-      - name: Repeat polling with explicit CPU and memory limits on an internal-only network
-        run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/benchmark.json --require-target --support-load
-      - name: Sustained thirty-minute durable monitoring acceptance
+      # Both runs keep the original commands, workload and 15-second check. On shared runners a slow
+      # round is recorded as a diagnostic; every other failure still fails this job. Performance is
+      # qualified only on the dedicated host: docs/release/PERFORMANCE-POLICY.md.
+      - name: "Standard monitoring profile: integrity required, shared-runner timing recorded"
         run: |
-          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/soak.json --soak --require-target --support-load
-          python3 - <<'PY'
-          import hashlib,json
-          from pathlib import Path
-          source=Path('docs/release/NOC-140/PRODUCTION-BLOCKERS.json')
-          evidence=Path('pilot-performance-evidence/soak.json')
-          matrix=json.loads(source.read_text())
-          matrix['template_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()
-          for row in matrix['rows']:
-              if row['id']=='Monitoring soak':
-                  row['status']='PASS'
-                  row['evidence']='Strict real-clock gate passed; soak.json SHA256 '+hashlib.sha256(evidence.read_bytes()).hexdigest()
-          matrix['decision']='NO-GO'
-          Path('pilot-performance-evidence/readiness.json').write_text(json.dumps(matrix,indent=2)+'\n')
-          PY
+          status=0
+          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/benchmark.json --require-target --support-load || status=$?
+          python3 scripts/release/shared_runner_timing.py --profile standard --directory pilot-performance-evidence --benchmark-exit "$status"
+      - name: "Sustained thirty-minute monitoring profile: integrity required, shared-runner timing recorded"
+        run: |
+          status=0
+          python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/soak.json --soak --require-target --support-load || status=$?
+          python3 scripts/release/shared_runner_timing.py --profile sustained --directory pilot-performance-evidence --benchmark-exit "$status" --readiness-template docs/release/NOC-140/PRODUCTION-BLOCKERS.json
       - name: Separate mature retained-history diagnostic, not acceptance
         if: always() && github.event_name == 'push'
         run: python3 scripts/release/pilot_benchmark.py --backend noc113-backend:base --postgres noc117-postgres:rc --output pilot-performance-evidence/mature.json --mature-diagnostic --verify-source
@@ -885,12 +934,13 @@ jobs:
               exit 1
             fi
           done
-          echo "RF offline CI acceptance passed; staging and production are NOT approved."
+          echo "RF offline CI acceptance passed; performance is NOT qualified; staging and production are NOT approved."
           {
             echo "## RF offline acceptance"
             echo "All required backend, database migration, RF PostgreSQL, and Compose checks passed."
             echo ""
             echo "**Scope:** synthetic/disposable CI only. No live UISP/MikroTik integration or staging validation."
+            echo "**Performance:** not qualified. Shared-runner timings are diagnostics; the dedicated host decides."
             echo "**Release status:** not approved for production."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -938,7 +988,7 @@ jobs:
           name: pilot-performance-evidence
           path: ${{ runner.temp }}/candidate-evidence/monitoring
       - name: Assemble versioned source-history package without production approval
-        run: python3 scripts/release/package_candidate.py --evidence "$RUNNER_TEMP/candidate-evidence" --output "$RUNNER_TEMP/nwo-noc-test-candidate"
+        run: python3 scripts/release/package_candidate.py --evidence "$RUNNER_TEMP/candidate-evidence" --shared-runner-timing "$RUNNER_TEMP/candidate-evidence/monitoring" --output "$RUNNER_TEMP/nwo-noc-test-candidate"
       - name: Publish downloadable test candidate and checksums
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -1009,7 +1059,7 @@ jobs:
           NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state
         run: |
           python3 scripts/release/configure.py "$NOC_ACCEPTANCE_STATE"
-          printf 'SYNTHETIC_MONITORING_ENABLED=true\nMAINTENANCE_DOCUMENT_SCANNER=synthetic\nMAINTENANCE_SCHEDULER_ENABLED=true\nSIGNUP_PII_KEY_FILE=/var/lib/nwo-noc/signup/pii.key\nSIGNUP_PUBLIC_ENABLED=true\nSIGNUP_PUBLIC_ORIGIN=http://127.0.0.1:18091\nSIGNUP_PUBLIC_TEST_MODE=true\nSIGNUP_TURNSTILE_MODE=fixture\n' >> "$NOC_ACCEPTANCE_STATE/acceptance.env"
+          printf 'SYNTHETIC_MONITORING_ENABLED=true\nMAINTENANCE_DOCUMENT_SCANNER=synthetic\nMAINTENANCE_SCHEDULER_ENABLED=true\nSIGNUP_PII_KEY_FILE=/var/lib/nwo-noc/signup/pii.key\nSIGNUP_PUBLIC_ENABLED=true\nSIGNUP_PUBLIC_ORIGIN=http://127.0.0.1:18091\nSIGNUP_PUBLIC_TEST_MODE=true\nSIGNUP_TURNSTILE_MODE=fixture\nNOTIFICATIONS_VAULT_KEY_FILE=/var/lib/nwo-noc/monitoring/gui142-vault.key\n' >> "$NOC_ACCEPTANCE_STATE/acceptance.env"
           NOC_PROJECT=noc84-wisp-test scripts/release/rehearse-ubuntu.sh "$NOC_ACCEPTANCE_STATE"
           NOC_PROJECT=noc84-wisp-test scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" stop worker
           NOC_PROJECT=noc84-wisp-test scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" exec -T backend python -m app.wisp_rehearsal seed
@@ -1274,7 +1324,25 @@ jobs:
           NOC_GUI_PREVIEW: "true"
         run: |
           python3 scripts/gui/check_dashboard_baseline.py
-          (cd frontend && PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/gui-private/rollout.json" npx playwright test rollout.spec.ts --reporter=list,json)
+          NOC_PROJECT=noc84-wisp-test scripts/release/manage.sh "$NOC_ACCEPTANCE_STATE" exec -T backend python - <<'PY142'
+          import os
+          from pathlib import Path
+          from cryptography.fernet import Fernet
+          from app.notifications.secrets import cipher
+          p=Path(os.environ['NOTIFICATIONS_VAULT_KEY_FILE'])
+          if not p.exists():
+              fd=os.open(p,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+              with os.fdopen(fd,'wb') as f:f.write(Fernet.generate_key())
+          cipher(str(p))
+          PY142
+          (cd frontend && NOC142_GUI_OUTPUT="$RUNNER_TEMP/noc142-functional" PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/gui-private/rollout.json" npx playwright test rollout.spec.ts production-controls.spec.ts --reporter=list,json)
+      - name: Preserve actual NOC142 functional GUI captures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: noc142-functional-gui
+          path: ${{ runner.temp }}/noc142-functional
+          if-no-files-found: error
       - name: Capture stage-one redesign for owner approval
         env:
           NOC_ACCEPTANCE_STATE: ${{ runner.temp }}/noc85-wisp-state

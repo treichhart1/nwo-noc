@@ -101,8 +101,10 @@ def composition(host):
     if marker != b"core-readonly-pilot\n": raise Reject("Invalid read-only activation marker")
     path = host.lib / "core-readonly/compose.json"
     value = json.loads(private_file(path))
-    if (set(value) != {"services", "networks"} or set(value["services"]) != {"worker", "planning-worker"}
-            or value["services"]["planning-worker"] != {"restart": "no"}):
+    services = value.get("services", {})
+    if (set(value) != {"services", "networks"} or set(services) - {"backend"} != {"worker", "planning-worker"}
+            or services["planning-worker"] != {"restart": "no"}
+            or "backend" in services and (set(services["backend"]) != {"environment"} or set(services["backend"]["environment"]) != {"HOST_SCOPE_ORIGINS"})):
         raise Reject("Read-only overlay may enable only the collector and suppress planning restart")
     return ["-f", str(path)]
 
@@ -187,7 +189,12 @@ def slice_content():
 def scope_addresses(scope, addresses):
     allowed = set(addresses.values()) | {"127.0.0.1"} | {d["address"] for d in scope["devices"]}
     if scope["uisp_origin"]: allowed.add(scope["uisp_address"])
-    return allowed
+    extra = scope.get("collectors") or {"enrolled": [], "sources": []}
+    return allowed | {e["address"] for e in extra["enrolled"]} | {s["address"] for s in extra["sources"]}
+
+
+def uses_icmp(scope):
+    return any(e["kind"] == "reachability" for e in (scope.get("collectors") or {"enrolled": []})["enrolled"])
 
 
 def verify_kernel_scope(addresses):
@@ -224,7 +231,7 @@ def boot_guard(host, release, state):
         db = json.loads(command(["docker", "inspect", db_id]).stdout)[0]
         network, value = next(iter(db["NetworkSettings"]["Networks"].items()))
         stage = "kernel_probes"
-        proof = enforce_probe(image, "nwo-noc-core.slice", network, value["IPAddress"])
+        proof = enforce_probe(image, "nwo-noc-core.slice", network, value["IPAddress"], icmp=uses_icmp(scope))
         write(host.lib / "core-readonly/enforcement.json", json.dumps(proof))
         host.event("core_readonly_boot_policy_verified", production_authorized=False)
     except Exception as error:
@@ -249,7 +256,10 @@ def inspect_worker(host, release, state):
     return services, network, addresses
 
 
-def enforce_probe(image, parent, network, allowed_ip):
+ICMP_GROUP = "net.ipv4.ping_group_range=10001 10001"
+
+
+def enforce_probe(image, parent, network, allowed_ip, *, icmp=False):
     """Real positive/negative TCP probes against a disposable sibling fixture only.
 
     systemd may silently ignore IPAddressDeny without BPF support, so inspecting
@@ -280,18 +290,29 @@ try:
     u.sendto(b'0',('127.0.0.11',53)); dns=False
 except PermissionError:
     dns=True
-print(json.dumps({{'denied':r!=0,'allowed':ok,'dns_denied':dns,'cgroup':open('/proc/self/cgroup').read()}}))
+def echo(address):
+    e=socket.socket(socket.AF_INET,socket.SOCK_DGRAM,socket.IPPROTO_ICMP); e.settimeout(2)
+    try:
+        e.sendto(bytes([8,0,247,254,0,0,0,1]),(address,0)); return e.recvfrom(64)[1][0]==address
+    except OSError:
+        return False
+    finally:
+        e.close()
+icmp={{'icmp_denied':not echo({denied_ip!r}),'icmp_allowed':echo({allowed_ip!r})}} if {icmp!r} else {{}}
+print(json.dumps({{**icmp,'denied':r!=0,'allowed':ok,'dns_denied':dns,'cgroup':open('/proc/self/cgroup').read()}}))
 """
     base = ["docker", "run", "--rm", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
-            "--network", network, "--memory=128m", "--cpus=.25", "--user=10001:10001", "--entrypoint=python"]
+            "--network", network, "--memory=128m", "--cpus=.25", "--user=10001:10001", *(["--sysctl", ICMP_GROUP] if icmp else []), "--entrypoint=python"]
     try:
         control = json.loads(command([*base, image, "-c", script]).stdout)
         protected = json.loads(command([*base, "--cgroup-parent=" + parent, image, "-c", script]).stdout)
         if control["denied"] or not control["allowed"] or not protected["denied"] or not protected["allowed"] or not protected["dns_denied"]:
             raise Reject("Kernel egress enforcement failed actual allow/deny probes; remain offline")
+        if icmp and (control["icmp_denied"] or not control["icmp_allowed"] or not protected["icmp_denied"] or not protected["icmp_allowed"]):
+            raise Reject("Kernel ICMP enforcement failed actual allow/deny probes; remain offline")
         # cgroup namespaces can render '/', so verify the HOST process cgroup
         # separately for the actual persistent worker after activation.
-        return {"unrestricted_control_reachable": True, "scope_denied_unapproved_peer": True, "scope_allowed_database": True, "docker_dns_relay_denied": True}
+        return {"unrestricted_control_reachable": True, "scope_denied_unapproved_peer": True, "scope_allowed_database": True, "docker_dns_relay_denied": True, **({"scope_denied_unapproved_icmp": True} if icmp else {})}
     finally:
         command(["docker", "rm", "-f", canary], check=False)
 
@@ -302,7 +323,16 @@ def overlay(scope, directory, addresses, state, authorization_sha256):
     if scope["uisp_origin"]:
         name = urlsplit(scope["uisp_origin"]).hostname
         if name != scope["uisp_address"]: hosts[name] = scope["uisp_address"]
-    return {"services": {"worker": {
+    sources = (scope.get("collectors") or {"sources": []})["sources"]
+    for source in sources:
+        name = urlsplit(source["origin"]).hostname
+        if name != source["address"]: hosts[name] = source["address"]
+    # The API stays offline. It only learns which sources an administrator may
+    # review and save for the worker; this grants it no network access.
+    named = {p: [[s["origin"], s["address"]] for s in sources if s["provider"] == p] for p in ("uisp", "powercode", "libreqos")}
+    backend = {"backend": {"environment": {"HOST_SCOPE_ORIGINS": json.dumps(named, sort_keys=True)}}} if sources else {}
+    return {"services": {**backend, "worker": {
+        **({"sysctls": {"net.ipv4.ping_group_range": "10001 10001"}} if uses_icmp(scope) else {}),
         "command": ["python", "-m", "app.core_readonly_worker"],
         "restart": "no", "cpus": 2, "mem_limit": "768m",
         "cgroup_parent": "nwo-noc-core.slice",
@@ -342,15 +372,12 @@ def activate(host, release, state, source):
     if host.verify() != 0:
         raise Reject("Existing installation verification failed; do not activate")
     scope = authorized(host.etc, release, state, directory=source)
-    host.event("core_readonly_scope_verified", environment=scope["environment"], devices=len(scope["devices"]))
+    host.event("core_readonly_scope_verified", environment=scope["environment"], devices=len(scope["devices"]),
+               enrolled=len((scope.get("collectors") or {"enrolled": []})["enrolled"]))
     services, network, addresses = inspect_worker(host, release, state)
     docker = json.loads(command(["docker", "info", "--format", "{{json .}}" ]).stdout)
     if docker.get("CgroupDriver") != "systemd" or docker.get("CgroupVersion") != "2":
         raise Reject("Enforced systemd cgroupv2 required for scoped egress")
-    ips = sorted({d["address"] for d in scope["devices"]} | set(addresses.values()) | {"127.0.0.1"})
-    if scope["uisp_origin"]:
-        from urllib.parse import urlsplit
-        ips.append(scope["uisp_address"])
     network_name = state["project"] + "-core-egress"
     found = command(["docker", "network", "inspect", network_name], check=False)
     internal = scope["environment"] == "controlled-fixture"
@@ -365,8 +392,8 @@ def activate(host, release, state, source):
     if unit.is_symlink(): raise Reject("Unsafe managed slice path")
     if unit.exists() and not private_file(unit).startswith(b'[Unit]\nDescription=NOC authorized read-only collector boundary\n'):
         raise Reject("Existing unmanaged slice retained; no configuration overwritten")
-    write(unit, content); command(["systemctl", "daemon-reload"]); apply_kernel_scope(set(ips))
-    proof = enforce_probe(services["worker"]["Image"], unit.name, network, addresses["db"])
+    write(unit, content); command(["systemctl", "daemon-reload"]); apply_kernel_scope(scope_addresses(scope, addresses))
+    proof = enforce_probe(services["worker"]["Image"], unit.name, network, addresses["db"], icmp=uses_icmp(scope))
     host.event("core_readonly_kernel_enforcement_verified")
     target = host.etc / "core-readonly"
     if target.exists():
@@ -404,7 +431,27 @@ def activate(host, release, state, source):
         raise
 
 
-def prepare(host, release, state, destination, ca_file, authority, *, controlled_fixture=False, interval=300):
+def collector_credentials(collectors, ask, secret):
+    """Ask once per named credential. Values never enter the reviewed scope."""
+    values, versions = {}, {}
+    for entry in collectors.get("enrolled", []):
+        if entry.get("credential") is not None:
+            versions[str(entry["credential"])] = (entry.get("config") or {}).get("version", "v3")
+    for label, version in versions.items():
+        if version == "v2c":
+            values[label] = {"community": secret(f"SNMPv2c read-only community for {label} (hidden): ")}
+        else:
+            values[label] = {"username": ask(f"SNMPv3 read-only user for {label}").strip(),
+                             "auth_key": secret(f"SNMPv3 SHA-256 authentication key for {label} (hidden): "),
+                             "priv_key": secret(f"SNMPv3 AES-128 privacy key for {label} (hidden): ")}
+        # The bounds the worker applies, so a typing error is refused before signing.
+        if version == "v2c": bad = not 8 <= len(values[label]["community"]) <= 64
+        else: bad = not 1 <= len(values[label]["username"]) <= 32 or any(not 8 <= len(values[label][k]) <= 128 for k in ("auth_key", "priv_key"))
+        if bad: raise Reject("Bounded read-only SNMP credentials required")
+    return values
+
+
+def prepare(host, release, state, destination, ca_file, authority, *, controlled_fixture=False, interval=300, collectors=None):
     """Interactive encrypted enrollment; creates an UNSIGNED scope, never activates."""
     from datetime import datetime, timedelta, timezone
     import secure_terminal
@@ -464,6 +511,7 @@ def prepare(host, release, state, destination, ca_file, authority, *, controlled
             policy(release).certificate_name(host_name)
             uisp_address = policy(release).management_address(ask("Approved UISP management IPv4 address").strip())
     token = secure_terminal.secret("Dedicated read-only UISP token (hidden): ") if uisp else ""
+    named = collector_credentials(collectors, ask, secure_terminal.secret) if collectors is not None else None
     reference = ask("Separate read-only pilot authorization reference").strip()
     if uisp and (not 1 <= len(token) <= 4096 or any(ord(c)<32 or ord(c)==127 for c in token)):
         raise Reject("Bounded printable UISP token required")
@@ -473,13 +521,20 @@ def prepare(host, release, state, destination, ca_file, authority, *, controlled
              "expires_at": (datetime.now(timezone.utc)+timedelta(days=1)).isoformat(),
              "approval_reference": reference, "poll_interval_seconds": interval, "devices": devices, "uisp_origin": uisp, "uisp_address": uisp_address,
              "ca_sha256": p.digest(ca), "credentials_sha256": "0"*64}
+    if collectors is not None: scope |= {"format": 2, "collectors": collectors}
     p.validate_scope(json.dumps(scope), commit=state["commit"], tree=state["tree"], machine=scope["machine"])
     destination.mkdir(mode=0o700); os.chown(destination, 10001, 10001)
     try:
         image = json.loads(private_file(release / "release.json"))["approval"]["images"]["backend"]
+        if collectors is not None:
+            # The installed application validates every enrolled object before signing.
+            command(["docker", "run", "-i", "--rm", "--network=none", "--read-only", "--cap-drop=ALL",
+                     "--security-opt=no-new-privileges:true", "--user=10001:10001", "--tmpfs=/tmp:rw,noexec,nosuid,size=4m",
+                     "--env-file", str(host.etc / "runtime.env"), "--entrypoint=python", image, "-m", "app.core_readonly_worker", "--check"],
+                    data=json.dumps(collectors).encode())
         # Secret plaintext travels through a local pipe, never disk/argv/env/logs.
         code = "from cryptography.fernet import Fernet;from pathlib import Path;import sys;sys.stdout.buffer.write(Fernet(Path('/key').read_bytes()).encrypt(sys.stdin.buffer.read(131073)))"
-        payload = json.dumps({"mikrotik": credentials, "uisp_token": token}).encode()
+        payload = json.dumps({"mikrotik": credentials, "uisp_token": token, **({"snmp": named} if named is not None else {})}).encode()
         if len(payload) > 131072: raise Reject("Credential input exceeds bounded envelope")
         encrypted = command(["docker", "run", "-i", "--rm", "--network=none", "--read-only", "--cap-drop=ALL",
                              "--security-opt=no-new-privileges:true", "--user=10001:10001",
@@ -503,6 +558,7 @@ def main():
     p.add_argument("--scope-directory", type=Path)
     p.add_argument("--ca-file", type=Path)
     p.add_argument("--authority-file", type=Path)
+    p.add_argument("--collectors-file", type=Path, help="private reviewed SNMP, ICMP, UISP, Powercode and LibreQoS enrollment")
     p.add_argument("--snapshot-file", type=Path)
     p.add_argument("--administrator")
     p.add_argument("--approve-sha256")
@@ -536,7 +592,8 @@ def main():
         elif args.action == "prepare":
             if None in (args.scope_directory, args.ca_file, args.authority_file):
                 raise Reject("Scope directory, private CA bundle and independent authority public key required")
-            prepare(host, release, state, args.scope_directory, args.ca_file, args.authority_file, controlled_fixture=args.controlled_fixture, interval=args.poll_interval_seconds)
+            prepare(host, release, state, args.scope_directory, args.ca_file, args.authority_file, controlled_fixture=args.controlled_fixture, interval=args.poll_interval_seconds,
+                    collectors=json.loads(private_file(args.collectors_file, max_bytes=524288)) if args.collectors_file else None)
         else:
             if args.scope_directory is None: raise Reject("Protected signed scope directory required")
             activate(host, release, state, args.scope_directory)

@@ -1,10 +1,11 @@
 """Retained-history diagnostics; all seed data and real polling receipts preserved."""
 
+import argparse
 import json
 import os
 import select
 import sys
-from app.monitoring_benchmark import measure
+from app.monitoring_benchmark import device_argument, measure
 
 
 def gate(phase, depth):
@@ -17,11 +18,14 @@ def gate(phase, depth):
 
 
 if __name__ == "__main__":
+    arguments = argparse.ArgumentParser()
+    device_argument(arguments)
+    devices = arguments.parse_args().devices
     for depth in (0, 60, 100, 1000, 2000):
         coordinated = os.environ.get("NOC_MATURE_SUPPORT_COORDINATION") == "1"
         hook = (lambda: gate("ready", depth)) if coordinated else None
         print(
-            json.dumps(measure(1000, mature_history=depth, before_measurement=hook)),
+            json.dumps(measure(devices, mature_history=depth, before_measurement=hook)),
             flush=True,
         )
         if coordinated:

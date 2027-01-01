@@ -274,8 +274,8 @@ def apply_callback(db, name, body, headers, *, now=None):
         # A one-way SECURITY DEFINER function lets the isolated callback DB
         # role enforce opt-outs without UPDATE access that could restore consent.
         db.execute(
-            sql_text("SELECT public.noc_sms_enforce_opt_out(:phone, :at)"),
-            {"phone": phone, "at": now},
+            sql_text("SELECT public.noc_sms_enforce_opt_out(:phone, :at, :identity)"),
+            {"phone": phone, "at": now, "identity": entry.contact_hash},
         )
         if opted_out:
             db.add(

@@ -1,0 +1,10 @@
+[Unit]
+Description=Optional bounded Powercode synchronization schedule
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=60s
+Unit=nwo-noc-powercode.service
+
+[Install]
+WantedBy=timers.target

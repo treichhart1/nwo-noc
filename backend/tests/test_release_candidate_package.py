@@ -19,6 +19,8 @@ def fixture(tmp_path,monkeypatch):
     root=tmp_path/'repo';root.mkdir();git(root,'init','-q')
     for name in pkg.REQUIRED:
         p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('{}' if name.endswith('.json') else 'synthetic fixture\n')
+    for source in (Path(__file__).resolve().parents[1]/'alembic/versions').glob('*.py'):
+        p=root/'backend/alembic/versions'/source.name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(source.read_bytes())
     git(root,'add','.');git(root,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','commit','-qm','fixture')
     original=git(root,'rev-parse','HEAD')
     (root/'docs/audits/NOC-110-pr-snapshot.json').write_text(json.dumps({'pull_requests':[{'number':86,'sha':original}]}))
@@ -44,6 +46,7 @@ def fixture(tmp_path,monkeypatch):
 def test_reproducible_package_and_exact_history_restore(fixture):
     root,evidence,folder=fixture
     a=pkg.assemble(root,evidence,folder/'a');pkg.assemble(root,evidence,folder/'b')
+    assert a['migration_head']=='0049_pushover_notifications'
     archive=folder/'a'/a['archive']
     assert archive.read_bytes()==(folder/'b'/archive.name).read_bytes()
     with tarfile.open(archive) as tar:
@@ -59,6 +62,9 @@ def test_reproducible_package_and_exact_history_restore(fixture):
     git(clone,'checkout','--detach',a['commit'])
     assert git(clone,'rev-parse','HEAD^{tree}')==a['tree'] and not git(clone,'status','--porcelain')
     assert not a['production_authorized'] and not a['images_included']
+    performance=a['performance_qualification']
+    assert performance['status']=='NOT QUALIFIED' and performance['outstanding']==['original','combined','six-hour']
+    assert performance['shared_runner_diagnostics']=='NOT PROVIDED'
 
 
 def test_real_package_launcher_is_syntax_valid_and_refuses_noninteractive_use(tmp_path):
@@ -148,3 +154,19 @@ def test_bundle_retains_only_required_side_history_without_changing_candidate(tm
     # named ref; normal repository GC cannot silently drop required audit proof.
     assert subprocess.run(['git','merge-base','--is-ancestor',original,candidate],cwd=clone).returncode==1
     assert original in git(clone,'show-ref') and not git(clone,'status','--porcelain')
+
+
+@pytest.mark.parametrize('defect',['missing-parent','branched'])
+def test_package_rejects_invalid_committed_migration_chain(fixture,defect):
+    root,evidence,folder=fixture
+    migrations=root/'backend/alembic/versions'
+    if defect=='missing-parent':
+        (migrations/'0043_customer_health.py').unlink()
+    else:
+        (migrations/'0044_unreviewed_branch.py').write_text("revision='0044_unreviewed_branch'\ndown_revision='0043_customer_health'\n")
+    git(root,'add','-A');git(root,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','commit','-qm','invalid migration fixture')
+    # Exact-source scan identity must be current so the chain check is exercised.
+    p=evidence/'images/build-provenance.json';value=json.loads(p.read_text());value.update(source_commit=git(root,'rev-parse','HEAD'),source_tree=git(root,'rev-parse','HEAD^{tree}'));p.write_text(json.dumps(value))
+    with pytest.raises(ValueError,match='migration|Migration'):
+        pkg.assemble(root,evidence,folder/'rejected')
+    assert not (folder/'rejected').exists()

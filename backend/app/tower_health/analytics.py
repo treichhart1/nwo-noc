@@ -14,6 +14,7 @@ BOOLS = {
     "interface_up",
     "ac_present",
     "supply_ok",
+    "door_open",
 }
 
 
@@ -37,16 +38,19 @@ def points(rows, key):
 
 def current(rows, now, p):
     result = {}
+    values = {id(r): flat(r) for r in rows}
     for key in sorted(FIELDS):
         applicable = [
-            r for r in rows if key in flat(r) or key in r.data.get("unavailable", {})
+            r
+            for r in rows
+            if key in values[id(r)] or key in r.data.get("unavailable", {})
         ]
         if not applicable:
             result[key] = {"value": None, "state": "missing", "observed_at": None}
             continue
         last = max(r.observed_at for r in applicable)
         last_rows = [r for r in applicable if r.observed_at == last]
-        vals = [flat(r).get(key) for r in last_rows]
+        vals = [values[id(r)].get(key) for r in last_rows]
         state = (
             "available"
             if vals[0] is not None
@@ -293,6 +297,69 @@ def rule_decisions(rows, now, p):
                 "high",
                 "Inspect measured voltage against the configured device-system threshold",
             )
+    seen = set()
+    for row in rows:
+        seen.update(row.data.get("metrics", ()), row.data.get("power", ()))
+    for name, key, bad, normal, priority, action in [
+        (
+            "cabinet_temperature_high",
+            "cabinet_temperature_c",
+            lambda v: v >= p.cabinet_temperature_warning_c,
+            lambda v: v < p.cabinet_temperature_warning_c - p.temperature_hysteresis_c,
+            "high",
+            "Inspect cabinet cooling, airflow and the measured temperature history",
+        ),
+        (
+            "humidity_high",
+            "humidity_percent",
+            lambda v: v >= p.humidity_warning_percent,
+            lambda v: v < p.humidity_warning_percent - p.humidity_hysteresis_percent,
+            "medium",
+            "Inspect the cabinet for moisture and check its seals",
+        ),
+        (
+            "door_open",
+            "door_open",
+            lambda v: v is True,
+            lambda v: v is False,
+            "medium",
+            "Confirm whether site access is expected and secure the enclosure",
+        ),
+        (
+            "ups_on_battery",
+            "ups_state",
+            lambda v: v in {"on_battery", "low_battery"},
+            lambda v: v == "online",
+            "high",
+            "Check utility power and the reported runtime; a battery test looks the same",
+        ),
+        (
+            "battery_charge_low",
+            "battery_charge_percent",
+            lambda v: v < p.battery_charge_warning_percent,
+            lambda v: v >= min(100, p.battery_charge_warning_percent + 10),
+            "high",
+            "Inspect utility power, battery charge and connected load",
+        ),
+        (
+            "ups_runtime_low",
+            "reported_runtime_minutes",
+            lambda v: v < p.runtime_warning_minutes,
+            lambda v: v >= p.runtime_warning_minutes * 1.25,
+            "high",
+            "Review the UPS runtime estimate against the connected load",
+        ),
+        (
+            "ups_overload",
+            "ups_load_percent",
+            lambda v: v >= p.ups_load_warning_percent,
+            lambda v: v < p.ups_load_warning_percent - 10,
+            "high",
+            "Review the load connected to this UPS",
+        ),
+    ]:
+        if key in seen:
+            rule(name, key, bad, normal, priority, action)
 
     rule(
         "low_rssi",

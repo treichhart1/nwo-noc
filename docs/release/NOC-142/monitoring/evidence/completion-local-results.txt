@@ -1,0 +1,13 @@
+Local verification of the network monitoring completion, before commit. Summary lines from each pytest run.
+
+default: 2825 passed, 1434 skipped, 3 warnings in 1185.89s (0:19:45)
+final-0: 930 passed, 3 skipped, 2 warnings in 570.64s (0:09:30)
+final-2: 776 passed, 2 warnings in 752.44s (0:12:32)
+final-3: FAILED tests/test_slack_postgres.py::test_schema_has_no_duplicate_outbox - as... | 1 failed, 559 passed, 2 warnings in 277.97s (0:04:37)
+s1part0: 149 passed, 58 warnings in 430.19s (0:07:10)
+s1part1: 250 passed, 2 warnings in 197.39s (0:03:17)
+s1part2: 173 passed, 2 warnings in 96.66s (0:01:36)
+s1part3: 220 passed, 2 warnings in 160.52s (0:02:40)
+
+final-3 failure: test_schema_has_no_duplicate_outbox counted an index in a leftover lane-benchmark schema of the scratch database.
+After dropping that schema the whole file passed: 27 passed.

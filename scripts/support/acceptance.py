@@ -35,6 +35,7 @@ def main():
         from app.customers.models import CustomerAccount,CustomerService,IncidentCustomer
         from app.down_detector.models import OutageState,OutageEpisode
         from app.customer_support.models import now
+        from datetime import timedelta
         from app.core.security import hash_password
         private=create_engine(target,hide_parameters=True)
         with Session(private) as db:
@@ -44,7 +45,9 @@ def main():
             for i in range(3 if a.phase03 else 2):
                 s=Site(name=['Synthetic Bowling Green POP','Synthetic Defiance POP','Synthetic Napoleon POP'][i]);db.add(s);db.flush()
                 d=Device(source='synthetic',external_id=f'support-radio-{i}',name=f'Synthetic subscriber radio {i}',ip_address=f'10.254.0.{i+1}',wisp_site_id=s.id,monitor_status='up',monitor_last_checked_at=now());db.add(d)
-                c=CustomerAccount(external_id=f'SYNTHETIC-{i+1}',name='Synthetic support customer',phone=f'+1419555010{i}',email=f'support{i}@example.invalid',source_updated_at=now(),last_synced_at=now());db.add(c);db.flush()
+                c=CustomerAccount(external_id=f'SYNTHETIC-{i+1}',name='Synthetic support customer',phone=f'+1419555010{i}',email=f'support{i}@example.invalid',source_updated_at=now(),last_synced_at=now());
+                if a.phase04 and i==2:c.sms_consent='granted';c.consent_record='SYNTHETIC-GUI-CONSENT';c.communication_preference='sms'
+                db.add(c);db.flush()
                 v=CustomerService(external_id=f'support-service-{i}',customer_id=c.id,status='active',service_type='wireless',mapping_state='verified',site_id=s.id,device_id=d.id,source_updated_at=now(),last_synced_at=now());db.add(v);db.flush();services.append(v.id)
                 db.add(TelemetrySample(device_id=d.id,sampled_at=now(),latency_ms=12,packet_loss_percent=0,signal_dbm=-58,raw_data={}))
                 if i==1:
@@ -76,6 +79,15 @@ def main():
                 db.add(SupportPolicy(id=1,config=cfg,revision=1,authorized_by=actor.id,authorized_revision=1,authorization_reference='SYNTHETIC OFFLINE FIXTURE',authorized_at=now()))
                 db.add(SupportKnowledge(topic='scope',text='Are all your devices affected, or only one? You can request human help at any time.',source='Synthetic approved company support knowledge',approved_by=actor.id))
                 db.commit()
+                if a.phase04:
+                    from app.notifications import service as notify
+                    from app.notifications.contracts import PlanRequest,Evidence
+                    inc=db.scalar(select(Incident).where(Incident.title=='Synthetic confirmed backhaul outage'))
+                    inc.started_at=now()-timedelta(minutes=10);db.flush()
+                    source=notify.create_plan(db,PlanRequest(incident_id=inc.id,evidence=Evidence(reference='SYNTHETIC-CONFIRMED-FIXTURE',event_type='backhaul_outage',confirmed=True)),actor.id)
+                    notify.approve(db,source.id,actor.id,expected_fingerprint=source.fingerprint)
+                    env['SUPPORT_FIXTURE_OUTAGE_PLAN']=str(source.id);db.commit()
+
             codes_file=runtime/'fixture-delivery.json'
             def capture_deliveries():
                 while not capture_stop.wait(.2):
@@ -135,7 +147,7 @@ def main():
                 except OSError:pass
                 time.sleep(.2)
             else:raise RuntimeError('Synthetic application startup failed; private logs retained locally')
-        subprocess.run(['node',str(ROOT/('frontend/tests/support04-acceptance.mjs' if a.phase04 else 'frontend/tests/support03-acceptance.mjs' if a.phase03 else 'frontend/tests/support-acceptance.mjs'))],cwd=ROOT/'frontend',env={**os.environ,'SUPPORT_PREVIEW_OUTPUT':str(a.output.resolve()),'SUPPORT_FIXTURE_PASSWORD':env['ADMIN_PASSWORD'],'SUPPORT_FIXTURE_SERVICES':json.dumps(services),'SUPPORT_FIXTURE_CODES_FILE':str(runtime/'fixture-delivery.json')},check=True)
+        subprocess.run(['node',str(ROOT/('frontend/tests/support04-acceptance.mjs' if a.phase04 else 'frontend/tests/support03-acceptance.mjs' if a.phase03 else 'frontend/tests/support-acceptance.mjs'))],cwd=ROOT/'frontend',env={**os.environ,'SUPPORT_PREVIEW_OUTPUT':str(a.output.resolve()),'SUPPORT_FIXTURE_PASSWORD':env['ADMIN_PASSWORD'],'SUPPORT_FIXTURE_SERVICES':json.dumps(services),'SUPPORT_FIXTURE_CODES_FILE':str(runtime/'fixture-delivery.json'),'SUPPORT_FIXTURE_OUTAGE_PLAN':env.get('SUPPORT_FIXTURE_OUTAGE_PLAN','')},check=True)
     finally:
         if 'capture_stop' in locals(): capture_stop.set()
         for s in servers:s.shutdown();s.server_close()

@@ -24,6 +24,11 @@ GRANT INSERT ON public.audit_logs TO noc_sms_gateway_access;
 GRANT SELECT(id) ON public.audit_logs TO noc_sms_gateway_access;
 GRANT USAGE ON SEQUENCE public.audit_logs_id_seq TO noc_sms_gateway_access;
 GRANT EXECUTE ON FUNCTION public.noc_sms_enforce_opt_out(text,timestamptz) TO noc_sms_gateway_access;
+DO $$ BEGIN
+  IF to_regprocedure('public.noc_sms_enforce_opt_out(text,timestamptz,text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.noc_sms_enforce_opt_out(text,timestamptz,text) TO noc_sms_gateway_access;
+  END IF;
+END $$;
 -- Deliberately no private user/customer/credential table reads, consent updates,
 -- acceptance updates, provider activation, queue INSERT or event DELETE grants.
 COMMIT;

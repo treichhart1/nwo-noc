@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import select, func
+from sqlalchemy.exc import SQLAlchemyError
 from app.api.deps import require_admin
 from app.finance.routes import financial_access
 from app.core.database import get_db
@@ -37,6 +38,146 @@ router = APIRouter(
     tags=["Private Powercode integration"],
     dependencies=[Depends(customer_operator)],
 )
+
+
+from app.customers import powercode_native_api as native_api
+
+
+@router.get('/native')
+def native_dashboard(response: Response, db=Depends(get_db), u=Depends(require_admin)):
+    response.headers['Cache-Control'] = 'no-store'
+    return native_api.state(db)
+
+
+@router.get('/native/privacy')
+def native_privacy(response: Response,db=Depends(get_db),u=Depends(require_admin)):
+    response.headers['Cache-Control']='no-store'
+    return native_api.privacy(db)
+
+
+@router.post('/native/privacy/backfill')
+def native_backfill(body:native_api.Backfill,db=Depends(get_db),u=Depends(require_admin)):
+    return run(db,u,lambda:native_api.backfill(db,u,body))
+
+
+@router.post('/native/configuration')
+def native_configuration(body: native_api.NativeConfiguration, db=Depends(get_db), u=Depends(require_admin)):
+    return run(db, u, lambda: native_api.configure(db, u, body))
+
+
+@router.post('/native/review')
+def native_review(body: native_api.Review, db=Depends(get_db), u=Depends(require_admin)):
+    return run(db, u, lambda: native_api.review(db, u, body))
+
+
+@router.post('/native/disable')
+def native_disable(db=Depends(get_db), u=Depends(require_admin)):
+    from app.customers.powercode_models import PowercodeConnection
+    def apply():
+        c = db.scalar(select(PowercodeConnection).where(PowercodeConnection.id==1).with_for_update().execution_options(populate_existing=True))
+        if c:
+            c.emergency_disabled = True
+            c.revision += 1
+        s.audit(db, u, 'native_emergency_disabled')
+        return {'disabled': True}
+    return run(db, u, apply)
+
+
+@router.get('/native/observations/{kind}')
+def native_observations(kind: str, response: Response, offset: int=Query(0,ge=0,le=100000), db=Depends(get_db), u=Depends(require_admin)):
+    response.headers['Cache-Control'] = 'no-store'
+    return run(db, u, lambda: native_api.observations(db, kind, offset))
+
+
+def native_operation(db, u, operation, customer_id=None):
+    from app.customers.powercode_models import PowercodeConnection
+    from app.customers.powercode_native import synchronize, synchronize_tickets, synchronize_equipment
+    from app.customers.powercode_projection import minimize
+    from app.integrations.read_only import IntegrationFailure
+    from datetime import datetime, timezone, timedelta
+    client = None
+    try:
+        s.lock(db)
+        from sqlalchemy import text
+        if not db.scalar(text('SELECT pg_try_advisory_xact_lock(950001)')):
+            raise ValueError('Canonical customer reconciliation in progress')
+        with native_api.reader(db,u) as client:
+            if operation == 'synchronize':
+                result = synchronize(db, u, client)
+            elif operation == 'tickets':
+                result = synchronize_tickets(db, u, client)
+            elif operation == 'customer_equipment':
+                result = synchronize_equipment(db, u, client, customer_id)
+            else:
+                minimize('/uapi/network/sites', client.payload('/uapi/network/sites'))
+                result = {'read_only_connection': 'accepted', 'inventory_not_synchronized': True}
+        c = db.get(PowercodeConnection, 1)
+        # Linearize the final authority check with configuration/key revocation.
+        # Network I/O has finished; the row lock is held only through commit.
+        from sqlalchemy import select
+        db.execute(select(PowercodeConnection).where(PowercodeConnection.id==1).with_for_update()).scalar_one()
+        if client.authorization_check is not None:
+            client.authorization_check()
+        c.native_state = {**(c.native_state or {}), 'last_connection_success': datetime.now(timezone.utc).isoformat(), 'last_error':None,
+            'operation_failures':{key:value for key,value in (c.native_state or {}).get('operation_failures',{}).items() if key!=operation},
+            'next_attempt': (datetime.now(timezone.utc)+timedelta(seconds=60)).isoformat(), 'consecutive_failures':0,
+            'endpoints':{**(c.native_state or {}).get('endpoints',{}),**client.endpoint_status}}
+        s.audit(db, u, 'native_'+operation)
+        db.commit()
+        return {'succeeded': True, 'result': result}
+    except IntegrationFailure as error:
+        db.rollback()
+        c = db.get(PowercodeConnection, 1)
+        if c:
+            previous_count=(c.native_state or {}).get('consecutive_failures',0)
+            previous_count=previous_count if type(previous_count) is int else 0
+            failures=dict((c.native_state or {}).get('operation_failures',{}))
+            old=failures.get(operation,{})
+            count=old.get('count',0)
+            count=min(1000000,(count if type(count) is int else 0)+1)
+            failures[operation]={'count':count,'error':error.code,'review_required':count>=5 or error.code in {
+                'configuration_invalid','provider_application_failed','invalid_response','response_too_large','unsupported','limit_exceeded','pagination_invalid'}}
+            c.native_state = {**(c.native_state or {}), 'last_failure': datetime.now(timezone.utc).isoformat(), 'last_error': error.code, 'last_failure_error':error.code,
+                'operation_failures':failures,
+                'consecutive_failures':min(1000000,previous_count+1),'last_failure_operation':operation,
+                'endpoints': {**(c.native_state or {}).get('endpoints',{}),**(client.endpoint_status if client is not None else {})},
+                'next_attempt': (datetime.now(timezone.utc)+timedelta(seconds=300 if error.code=='authentication_failed' else 60)).isoformat()}
+            if c.source_key and operation=='synchronize':
+                state=db.get(CustomerSyncState,'powercode-native')
+                if state is None:
+                    state=CustomerSyncState(provider='powercode-native');db.add(state)
+                state.status,state.last_error,state.last_attempt_at='error',error.code,datetime.now(timezone.utc)
+            s.audit(db,u,'native_failed')
+            db.commit()
+        return {'succeeded': False, 'error': error.code, 'previous_snapshot_preserved': True}
+    except (ValueError, OSError):
+        db.rollback()
+        from fastapi import HTTPException
+        raise HTTPException(409, 'Native preflight failed; verify approved profile, private key custody and completed private-field backfill') from None
+    except SQLAlchemyError:
+        db.rollback()
+        from fastapi import HTTPException
+        raise HTTPException(503, 'Native storage unavailable; the previous successful snapshot is retained') from None
+
+
+@router.post('/native/test')
+def native_test(db=Depends(get_db), u=Depends(require_admin)):
+    return native_operation(db, u, 'test')
+
+
+@router.post('/native/synchronize')
+def native_synchronize(db=Depends(get_db), u=Depends(require_admin)):
+    return native_operation(db, u, 'synchronize')
+
+
+@router.post('/native/synchronize-tickets')
+def native_synchronize_tickets(db=Depends(get_db), u=Depends(require_admin)):
+    return native_operation(db, u, 'tickets')
+
+
+@router.post('/native/customers/{customer_id}/equipment')
+def native_customer_equipment(customer_id: int, db=Depends(get_db), u=Depends(require_admin)):
+    return native_operation(db, u, 'customer_equipment', customer_id)
 
 
 def run(db, user, fn):

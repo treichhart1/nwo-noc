@@ -10,6 +10,7 @@ from app.models.entities import (
     Device,
     NetworkLink,
     AuditLog,
+    RFAlertReview,
 )
 from app.services.rf_analytics_queries import utc
 from app.core.config import settings
@@ -44,6 +45,14 @@ def correlate(alerts, devices, links, now):
         and a.rule == "wireless_outage"
         and a.series in {"radio", "microwave"}
     }
+    # Loss of the management path. One probable cause per path; every child
+    # alert, its evidence and its own recovery are retained.
+    paths = {
+        a.device_id: a
+        for a in alerts
+        if a.state == "active" and fresh(a) and (a.category, a.rule) == ("reachability", "device_unreachable")
+    }
+    dependent = {"reachability", "monitoring", "routing", "interface"}
     for a in alerts:
         parents = []
         seen = {a.device_id}
@@ -58,9 +67,15 @@ def correlate(alerts, devices, links, now):
             if current and a.state == "active"
             else None
         )
+        path = None
+        if current and a.state == "active" and a.category in dependent and upstream is None:
+            path = next((paths[i] for i in parents if i in paths), None)
+            if path is None and a.category == "monitoring" and a.device_id in paths:
+                path = paths[a.device_id]
+            upstream = path
         incoming = [l for l in links if l.z_device_id == a.device_id]
         alternate = [
-            l.id for l in incoming if upstream and l.a_device_id != upstream.device_id
+            l.id for l in incoming if upstream and l.a_device_id not in {upstream.device_id, None if path is None else a.device_id}
         ]
         # Inventory links do not prove forwarding or working failover. Do not
         # suppress a local fault or assert a single root cause across redundancy.
@@ -69,7 +84,7 @@ def correlate(alerts, devices, links, now):
             if upstream and alternate
             else (
                 "probable_upstream"
-                if upstream and a.category == "rf"
+                if upstream and (a.category == "rf" or path)
                 else "independent_evidence"
             )
         )
@@ -92,7 +107,7 @@ def correlate(alerts, devices, links, now):
                 "correlation": relation,
                 "probable_parent_alert_id": (
                     upstream.id
-                    if upstream and not alternate and a.category == "rf"
+                    if upstream and not alternate and (a.category == "rf" or path)
                     else None
                 ),
                 "alternate_inventory_link_ids": alternate,
@@ -102,6 +117,11 @@ def correlate(alerts, devices, links, now):
             }
         )
     return out
+
+
+def alert_key(ident, episode):
+    # Per episode: a recurrence always needs a new acknowledgement.
+    return f"monitoring:{ident}:{episode}"
 
 
 def health(db, *, now=None, offset=0, limit=50):
@@ -135,15 +155,22 @@ def health(db, *, now=None, offset=0, limit=50):
             func.min(Job.next_due_at).filter(
                 Job.enabled.is_(True), Job.next_due_at <= now, Job.state != "leased"
             ),
+            func.count(func.distinct(Job.device_id)).filter(Job.enabled.is_(True)),
+            func.count(func.distinct(Job.device_id)).filter(
+                Job.enabled.is_(False), Job.last_error == "limit_exceeded"
+            ),
         )
     ).one()
     attempts = db.execute(
         select(
             func.count(Attempt.token),
             func.count().filter(Attempt.result == "success"),
-            func.count().filter(Attempt.result.not_in(("success", "running"))),
+            func.count().filter(
+                Attempt.result.not_in(("success", "running", "lock_deferred"))
+            ),
             func.avg(Attempt.duration_ms),
             func.max(Attempt.finished_at),
+            func.count().filter(Attempt.result == "lock_deferred"),
         ).where(Attempt.started_at >= since)
     ).one()
     delay = db.scalar(
@@ -175,6 +202,18 @@ def health(db, *, now=None, offset=0, limit=50):
         if complete
         else []
     )
+    acknowledged = {}
+    if correlated:
+        from app.services.maintenance_scope import annotate
+        annotate(db, correlated, now=now)
+        keys = {alert_key(a["id"], a["episode"]) for a in correlated[:100]}
+        acknowledged = {
+            r.alert_key: r for r in db.scalars(select(RFAlertReview).where(RFAlertReview.alert_key.in_(keys)))
+        }
+        for a in correlated[:100]:
+            review = acknowledged.get(alert_key(a["id"], a["episode"]))
+            a["acknowledged_at"] = review.acknowledged_at if review else None
+            a["acknowledged_by"] = review.user_id if review else None
     workers = list(
         db.scalars(select(Worker).order_by(Worker.heartbeat_at.desc()).limit(20))
     )
@@ -202,6 +241,9 @@ def health(db, *, now=None, offset=0, limit=50):
         "operator_disabled":operator_disabled,
         "execution_enabled": False,
         "jobs_total": counts[0],
+        "device_limit": settings.rf_scheduler_max_devices,
+        "devices_polled": counts[6],
+        "devices_refused_by_limit": counts[7],
         "queue_backlog": counts[1],
         "leased_jobs": counts[2],
         "expired_leases": counts[3],
@@ -212,6 +254,7 @@ def health(db, *, now=None, offset=0, limit=50):
         "attempts_24h": attempts[0],
         "successes_24h": attempts[1],
         "failures_24h": attempts[2],
+        "deferrals_24h": attempts[5],
         "success_rate_24h": (
             round(attempts[1] / (attempts[1] + attempts[2]), 4)
             if attempts[1] + attempts[2]

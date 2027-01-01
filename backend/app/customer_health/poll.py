@@ -12,7 +12,7 @@ def main():
     if not settings.libreqos_enabled or not settings.integrations_admin_approved or settings.offline_mode:
         return
     with SessionLocal() as db:
-        ids=list(db.scalars(select(HealthServer.id).where(HealthServer.enabled.is_(True),HealthServer.approved.is_(True)).order_by(HealthServer.id).limit(10)))
+        ids=list(db.scalars(select(HealthServer.id).where(HealthServer.enabled.is_(True),HealthServer.approved.is_(True)).order_by(HealthServer.last_attempt_at.asc().nullsfirst(),HealthServer.id).limit(10)))
     for server_id in ids:
         with SessionLocal() as db:
             try:
@@ -20,12 +20,14 @@ def main():
             except IntegrationFailure:
                 db.rollback()
         # Retention does not depend on a successful remote poll or its interval.
-        with SessionLocal() as db:
-            try:
-                prune(db);db.commit()
-            except SQLAlchemyError:
-                db.rollback()
-                raise RuntimeError('Private customer health retention unavailable') from None
+        for _ in range(settings.libreqos_retention_batches):
+            with SessionLocal() as db:
+                try:
+                    deleted=prune(db);db.commit()
+                    if not deleted:break
+                except SQLAlchemyError:
+                    db.rollback()
+                    raise RuntimeError('Private customer health retention unavailable') from None
 
 
 if __name__=='__main__':

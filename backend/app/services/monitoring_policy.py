@@ -22,6 +22,16 @@ class ReliabilityPolicy(BaseModel):
     utilization_clear: float = Field(75, ge=0, le=100)
     temperature_enter: float = Field(80, ge=30, le=180)
     temperature_clear: float = Field(75, ge=20, le=180)
+    loss_enter: float = Field(20, gt=0, lt=100)
+    loss_clear: float = Field(5, ge=0, lt=100)
+    latency_enter: float = Field(250, gt=0, le=60000)
+    latency_clear: float = Field(150, ge=0, le=60000)
+    flap_enter: int = Field(3, ge=2, le=50)
+    flap_clear: int = Field(0, ge=0, le=49)
+    error_rate_enter: float = Field(1, gt=0, le=1e6)
+    error_rate_clear: float = Field(0.1, ge=0, le=1e6)
+    discard_rate_enter: float = Field(10, gt=0, le=1e6)
+    discard_rate_clear: float = Field(1, ge=0, le=1e6)
 
     @model_validator(mode="after")
     def hysteresis(self):
@@ -31,6 +41,11 @@ class ReliabilityPolicy(BaseModel):
             and self.capacity_clear > self.capacity_enter
             and self.utilization_clear < self.utilization_enter
             and self.temperature_clear < self.temperature_enter
+            and self.loss_clear < self.loss_enter
+            and self.latency_clear < self.latency_enter
+            and self.flap_clear < self.flap_enter
+            and self.error_rate_clear < self.error_rate_enter
+            and self.discard_rate_clear < self.discard_rate_enter
             and self.backoff_cap >= self.backoff_base
         ):
             raise ValueError("Invalid monitoring hysteresis/backoff")
@@ -63,7 +78,7 @@ class Fixture(BaseModel):
 class JobSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
     device_id: int = Field(ge=1)
-    kind: Literal["synthetic", "radio", "microwave", "mikrotik"] = "synthetic"
+    kind: Literal["synthetic", "radio", "microwave", "mikrotik", "snmp", "reachability"] = "synthetic"
     interval_seconds: int = Field(60, ge=15, le=86400)
     timeout_seconds: int = Field(10, ge=1, le=120)
     lease_seconds: int = Field(120, ge=15, le=300)

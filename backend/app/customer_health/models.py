@@ -27,6 +27,9 @@ class HealthServer(Base):
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     circuit_count: Mapped[int] = mapped_column(Integer, default=0)
     queue_totals: Mapped[dict] = mapped_column(JSON, default=dict)
+    contract_profile: Mapped[str] = mapped_column(String(40),default='v3_0_10',server_default='v3_0_10')
+    retention_days: Mapped[int] = mapped_column(Integer,default=30,server_default='30')
+    consecutive_failures: Mapped[int] = mapped_column(Integer,default=0,server_default='0')
 
 
 class HealthBinding(Base):
@@ -47,6 +50,7 @@ class HealthSample(Base):
         UniqueConstraint('server_id','circuit_id','observed_at',name='uq_health_observation'),
         Index('ix_health_history','server_id','circuit_id','observed_at'),
         Index('ix_health_retention','observed_at','id'),
+        Index('ix_health_circuit_retention_server','server_id','observed_at','id'),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     server_id: Mapped[int] = mapped_column(ForeignKey('customer_health_servers.id'))

@@ -1,14 +1,20 @@
 """Bounded private reads; never polls equipment or returns private topology to visitors."""
 
+import math
 from datetime import timedelta
 from sqlalchemy import select, func, or_
 from app.core.config import settings
 from app.customers.models import CustomerAccount, CustomerService, IncidentCustomer
 from app.customers.evidence import confirmed_impact, source_times_current
-from app.models.entities import Device, TelemetrySample, MaintenanceWindow, NetworkLink
+from app.models.entities import Device, TelemetrySample, NetworkLink
 from app.down_detector.models import OutageEpisode
 from app.services.rf_analytics_queries import utc
 from .models import now
+
+
+def finite_measurement(value):
+    """Response projection only; retain canonical stored observations unchanged."""
+    return value if isinstance(value, (int, float)) and math.isfinite(value) else None
 
 
 def collect(db, customer_id, service_id, *, at=None):
@@ -72,20 +78,14 @@ def collect(db, customer_id, service_id, *, at=None):
                 ,IncidentCustomer.evaluated_at<=at
             )
         )
-    maintenance = (
-        db.scalar(
-            select(MaintenanceWindow.id)
-            .where(
-                MaintenanceWindow.site_id == service.site_id,
-                MaintenanceWindow.status.in_(["scheduled", "in_progress", "active"]),
-                MaintenanceWindow.starts_at <= at,
-                MaintenanceWindow.ends_at > at,
-            )
-            .limit(1)
-        )
-        if service.site_id
-        else None
+    from app.services.maintenance_scope import current as maintenance_scope
+
+    # Includes the serving device, its recorded parents and the only upstream path.
+    maintenance = maintenance_scope(db, now=at).device(
+        service.device_id, service.site_id, category="reachability"
     )
+    if maintenance:
+        private["maintenance"] = maintenance
     safe["maintenance"] = maintenance is not None
     device = db.get(Device, service.device_id) if service.device_id else None
     if device:
@@ -124,6 +124,16 @@ def collect(db, customer_id, service_id, *, at=None):
                 .limit(10)
             )
         )
+        # Separate collectors write separate samples: an ICMP result carries no
+        # radio reading and must not hide the newest one.
+        newest = {
+            k: next((r for r in samples if finite_measurement(getattr(r, k)) is not None), None)
+            for k in ["signal_dbm", "latency_ms", "packet_loss_percent"]
+        }
+
+        def current(row):
+            return row is not None and 0 <= (at - utc(row.sampled_at)).total_seconds() <= 300
+
         if samples:
             sample = samples[0]
             fresh = 0 <= (at - utc(sample.sampled_at)).total_seconds() <= 300
@@ -132,35 +142,28 @@ def collect(db, customer_id, service_id, *, at=None):
                 {
                     "id": r.id,
                     "at": r.sampled_at.isoformat(),
-                    "latency_ms": r.latency_ms,
-                    "packet_loss_percent": r.packet_loss_percent,
-                    "signal_dbm": r.signal_dbm,
+                    "latency_ms": finite_measurement(r.latency_ms),
+                    "packet_loss_percent": finite_measurement(r.packet_loss_percent),
+                    "signal_dbm": finite_measurement(r.signal_dbm),
                 }
                 for r in samples
             ]
             private["capabilities"] = {
-                k: ("fresh" if fresh else "stale")
-                if getattr(sample, k) is not None
-                else "unavailable"
-                for k in ["signal_dbm", "latency_ms", "packet_loss_percent"]
+                k: ("fresh" if current(row) else "stale") if row else "unavailable"
+                for k, row in newest.items()
             }
             # Only this verified service's bounded numeric measurements, never names/IPs/raw payloads.
-            import math
-
             safe["measurements"] = {
-                k: getattr(sample, k)
-                if fresh
-                and isinstance(getattr(sample, k), (int, float))
-                and math.isfinite(getattr(sample, k))
-                else None
-                for k in ["signal_dbm", "latency_ms", "packet_loss_percent"]
+                k: getattr(row, k) if current(row) else None for k, row in newest.items()
             }
             from app.services.monitoring_alerts import vectors
 
-            for point in vectors(sample):
-                if point["metrics"].get("snr") is not None:
-                    private["snr_db"] = point["metrics"]["snr"]
-                    private["capabilities"]["snr_db"] = "fresh" if fresh else "stale"
+            for row in samples:
+                ratios = [p["metrics"]["snr"] for p in vectors(row) if p["metrics"].get("snr") is not None]
+                if ratios:
+                    private["snr_db"] = ratios[-1]
+                    private["capabilities"]["snr_db"] = "fresh" if current(row) else "stale"
+                    break
     private["backhaul_links"] = (
         [
             {"id": r.id, "status": "unavailable_without_fresh_link_evidence"}
@@ -208,6 +211,20 @@ def collect(db, customer_id, service_id, *, at=None):
                 else "stale",
             )
     from app.customer_health.service import safe_projection, evidence as health_evidence
+    from app.customers.powercode_health import profile as powercode_profile
+    from .evidence_categories import classify
     private["libreqos"] = health_evidence(db, service.id, at=at)
+    private["evidence_categories"] = classify(
+        db, service, private, at=at, powercode=powercode_profile(db, service.id, private["libreqos"], at=at)
+    )
     safe["customer_performance"] = safe_projection(private["libreqos"])
+    # Canonical authorization and measurement freshness are different facts.
+    # The operator view previously always fell back to "unavailable" because
+    # only the rejected paths populated source_status.
+    private['source_status'] = 'authorized_local_records'
+    private['telemetry_freshness'] = safe['evidence_status']
+    private['assessed_at'] = at.isoformat()
+    from .operations import outage_announcement
+    approved_notice=outage_announcement(db,service.id,at)
+    if approved_notice:safe['approved_announcement']=approved_notice
     return safe, private

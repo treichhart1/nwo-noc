@@ -192,6 +192,7 @@ def test_compose_reuses_all_core_services_without_owner_secrets_or_public_ports(
         "planning-worker",
         "fiber-sync-worker",
         "libreqos-worker",
+        "powercode-worker",
     }
     assert rendered["networks"] == {"isolated": {"internal": True}}
     health = rendered["services"]["libreqos-worker"]
@@ -201,6 +202,14 @@ def test_compose_reuses_all_core_services_without_owner_secrets_or_public_ports(
     assert health["pids_limit"] == 64 and health["read_only"]
     assert health["cap_drop"] == ["ALL"] and not health.get("ports")
     assert health["restart"] == "no"
+    powercode=rendered["services"]["powercode-worker"]
+    assert powercode["profiles"] == ["powercode-readonly"]
+    assert powercode["image"] == data["images"]["backend"]
+    assert powercode["cpus"] == 0.25 and powercode["mem_limit"] == "256m"
+    assert powercode["pids_limit"] == 64 and powercode["read_only"]
+    assert powercode["cap_drop"] == ["ALL"] and not powercode.get("ports")
+    assert powercode["restart"] == "no"
+    assert f"{host.etc / 'keys/signup'}:/run/nwo-noc-keys/signup:ro" in powercode['volumes']
     assert health["volumes"] == [
         f"{host.lib / 'monitoring'}:/var/lib/nwo-noc/monitoring:ro",
         f"{host.etc / 'keys/notifications'}:/run/nwo-noc-keys/notifications:ro",
@@ -225,7 +234,7 @@ def test_compose_reuses_all_core_services_without_owner_secrets_or_public_ports(
     assert all(
         v["restart"] == "on-failure:3"
         for k, v in rendered["services"].items()
-        if k not in {"migrate", "libreqos-worker"}
+        if k not in {"migrate", "libreqos-worker", "powercode-worker"}
     )
 
 
@@ -316,6 +325,39 @@ def test_units_are_scoped_and_restrict_application_privileges():
     assert "Restart=on-failure" in unit and "StartLimitBurst=3" in unit
     assert "EnvironmentFile=-/etc/nwo-noc/service.env" in unit
     assert "nwo-noc/current/scripts/host/manager.py" in unit
+
+
+@pytest.mark.parametrize("refusals,result,starts,ok", [
+    (0, b"success", 1, True),
+    (3, b"start-limit-hit", 4, True),
+    (99, b"start-limit-hit", 22, False),
+    (99, b"exit-code", 2, False),
+])
+def test_managed_start_waits_out_the_unchanged_start_limit(tmp_path, monkeypatch, refusals, result, starts, ok):
+    host, calls, waits = fake_host(tmp_path), [], []
+
+    def fake(argv, *, check=True, label="", **kwargs):
+        calls.append(argv)
+        if argv[1] == "show":
+            return SimpleNamespace(returncode=0, stdout=result + b"\n")
+        failed = sum(a[1] == "start" for a in calls) <= refusals
+        if failed and check:
+            raise host_manager.Reject(label)
+        return SimpleNamespace(returncode=int(failed), stdout=b"")
+
+    monkeypatch.setattr(host_manager, "run", fake)
+    monkeypatch.setattr(host_manager.time, "sleep", waits.append)
+    if ok:
+        host.start_units("nwo-noc-ingress.service", label="Synthetic start")
+    else:
+        with pytest.raises(host_manager.Reject, match="Synthetic start"):
+            host.start_units("nwo-noc-ingress.service", label="Synthetic start")
+    assert sum(a[1] == "start" for a in calls) == starts
+    assert 300 < host_manager.START_LIMIT_WAIT_SECONDS <= 330 and sum(waits) <= host_manager.START_LIMIT_WAIT_SECONDS
+    assert not any("reset-failed" in a for a in calls)
+    for name in ("nwo-noc.service", "nwo-noc-ingress.service"):
+        unit = (ROOT / "deploy/host" / name).read_text()
+        assert "StartLimitIntervalSec=300" in unit and "StartLimitBurst=3" in unit
 
 
 def test_nginx_is_private_image_configuration_and_preserves_upload_paths():
@@ -461,6 +503,8 @@ def test_generated_unit_port_and_local_keys_do_not_require_demo_data(
     with pytest.raises(ValueError):host_policy.validate_env({**env,"EMAIL_NATIVE_TRANSPORT_ENABLED":"true"})
     legacy={k:v for k,v in env.items() if not k.startswith("EMAIL_")}
     host_policy.validate_env(legacy)  # Supported NOC131 core upgrade: missing new flags stay disabled.
+    host_policy.validate_env({k:v for k,v in env.items() if k != "UISP_SERVERS_ENABLED"})
+    with pytest.raises(ValueError):host_policy.validate_env({**env,"UISP_SERVERS_ENABLED":"true"})
     assert all(env[k] == "false" for k in ("SMS_NATIVE_TRANSPORT_ENABLED", "SMS_NATIVE_WORKER_ENABLED", "SMS_CALLBACK_GATEWAY_ENABLED", "SMS_EGRESS_APPROVED"))
 
 
@@ -545,7 +589,7 @@ def test_quiesce_includes_only_running_optional_workers_and_resumes_them(tmp_pat
     host=fake_host(tmp_path);calls=[]
     def compose(*args,**kwargs):
         calls.append(args)
-        return CompletedProcess([],0,b'backend\nlibreqos-worker\nfiber-sync-worker\n')
+        return CompletedProcess([],0,b'backend\nlibreqos-worker\nfiber-sync-worker\npowercode-worker\n')
     monkeypatch.setattr(host,'compose',compose)
     for name in ('prepare_ingress','clear_stopped_frontend_socket'):
         monkeypatch.setattr(host,name,lambda:None)

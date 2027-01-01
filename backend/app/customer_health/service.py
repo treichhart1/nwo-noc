@@ -9,6 +9,7 @@ from app.notifications.secrets import unseal
 from app.integrations.read_only import IntegrationFailure
 from .models import HealthServer, HealthBinding, HealthSample, HealthServerSample, now
 from .libreqos import snapshot,address_candidates
+from . import node_api
 
 
 def utc(value):
@@ -26,36 +27,53 @@ def poll(db,server_id,*,transport=None,at=None):
         raise LookupError('Server unavailable')
     if not server.enabled or not server.approved or not settings.libreqos_enabled or not settings.integrations_admin_approved or (settings.offline_mode and transport is None):
         raise IntegrationFailure('disabled')
-    if server.last_attempt_at and (at-utc(server.last_attempt_at)).total_seconds()<server.interval_seconds:
+    retry_interval=min(3600,server.interval_seconds*2**min(server.consecutive_failures or 0,4)) if server.contract_profile==node_api.PROFILE else server.interval_seconds
+    if server.last_attempt_at and (at-utc(server.last_attempt_at)).total_seconds()<retry_interval:
         raise IntegrationFailure('overlap_skipped')
     server.last_attempt_at=at
     try:
         bindings=list(db.scalars(select(HealthBinding).where(HealthBinding.server_id==server_id).limit(server.reviewed_circuit_cap+1)))
         if len(bindings)>server.reviewed_circuit_cap:
             raise IntegrationFailure('limit_exceeded')
-        data=snapshot(server.origin,settings.libreqos_allowed_origins.split(','),unseal(settings.notifications_vault_key_file,server.credential),server.reviewed_circuit_cap,transport=transport)
+        collector=node_api.snapshot if server.contract_profile==node_api.PROFILE else snapshot
+        if server.contract_profile not in ('v3_0_10',node_api.PROFILE):raise IntegrationFailure('unsupported')
+        data=collector(server.origin,settings.libreqos_allowed_origins.split(','),unseal(settings.notifications_vault_key_file,server.credential),server.reviewed_circuit_cap,transport=transport)
         canonical=db.execute(select(CustomerService.id,Device.ip_address).join(Device,Device.id==CustomerService.device_id).where(CustomerService.source_deleted_at.is_(None),CustomerService.mapping_state=='verified').order_by(CustomerService.id).limit(10000)).all()
-        proposals=address_candidates(data['devices'],[{'service_id':sid,'ips':[ip]} for sid,ip in canonical if ip])
+        services=[{'service_id':sid,'ips':[ip]} for sid,ip in canonical if ip]
+        proposals=node_api.proposals(data['rollups'],services) if 'rollups' in data else address_candidates(data['devices'],services)
         count=0
-        for binding in bindings:
-            digest=data['identities'].get(binding.circuit_id,'0'*64)
-            metrics=data['metrics'].get(binding.circuit_id)
-            if digest!=binding.inventory_digest:
+        native_node=server.contract_profile==node_api.PROFILE
+        old_inventory=server.queue_totals.get('inventory',{}) if native_node else {}
+        known_ids=set(old_inventory)|set(data['identities'])|{b.circuit_id for b in bindings}
+        if len(known_ids)>10000:raise IntegrationFailure('limit_exceeded')
+        by_circuit={b.circuit_id:b for b in bindings}
+        candidates={r['circuit_id']:r for r in proposals}
+        for key in sorted(known_ids if native_node else by_circuit):
+            binding=by_circuit.get(key)
+            digest=data['identities'].get(key,old_inventory.get(key,binding.inventory_digest if binding else '0'*64))
+            metrics=data['metrics'].get(key)
+            if binding and digest!=binding.inventory_digest:
                 metrics={'availability':'mapping_review_required'}
             if metrics is None:
                 metrics={'availability':'unavailable_or_idle'}
-            db.add(HealthSample(server_id=server_id,circuit_id=binding.circuit_id,observed_at=at,inventory_digest=digest,metrics=metrics,evidence_kind='fixture' if transport else 'native_read'))
+            if native_node:metrics=metrics|{'association_proposal':candidates.get(key,{'status':'unmatched','candidate_service_ids':[],'automatic_binding':False})}
+            db.add(HealthSample(server_id=server_id,circuit_id=key,observed_at=at,inventory_digest=digest,metrics=metrics,evidence_kind='fixture' if transport else 'native_read'))
             count+=1
         server.version=data['version'];server.circuit_count=len(data['identities'])
-        server.status='connected';server.last_error=None;server.last_success_at=at
+        server.status='connected';server.last_error=None;server.last_success_at=at;server.consecutive_failures=0
+        if native_node:data['global_queues']['inventory']={key:data['identities'].get(key,old_inventory.get(key,by_circuit[key].inventory_digest if key in by_circuit else '0'*64)) for key in sorted(known_ids)}
         server.queue_totals=data['global_queues']
-        db.add(HealthServerSample(server_id=server_id,observed_at=at,metrics=data['global_queues'],evidence_kind='fixture' if transport else 'native_read'))
+        # The current registry belongs to the server identity; do not duplicate
+        # every circuit digest into each historical network observation.
+        history_metrics={k:v for k,v in data['global_queues'].items() if k!='inventory'}
+        db.add(HealthServerSample(server_id=server_id,observed_at=at,metrics=history_metrics,evidence_kind='fixture' if transport else 'native_read'))
         db.add(AuditLog(action='customer_health.read_poll',entity_type='health_server',entity_id=str(server.id),details={'samples':count,'read_only':True,'fixture':transport is not None}))
         db.flush()
-        return {'status':server.status,'samples':count,'identities':data['identities'],'global_queues':data['global_queues'],'association_proposals':proposals}
+        from .telemetry import server_projection
+        return {'status':server.status,'samples':count,'identities':dict(list(data['identities'].items())[:100]) if native_node else data['identities'],'global_queues':server_projection(data['global_queues']),'association_proposals':proposals[:100] if native_node else proposals,'proposal_preview_limit':100 if native_node else None}
     except (IntegrationFailure,ValueError,OSError) as error:
         code=error.code if isinstance(error,IntegrationFailure) else 'configuration_invalid'
-        server.status='error';server.last_error=code;db.flush()
+        server.status='error';server.last_error=code;server.consecutive_failures=min(10,(server.consecutive_failures or 0)+1);db.flush()
         db.add(AuditLog(action='customer_health.read_poll_failure',entity_type='health_server',entity_id=str(server_id),details={'code':code,'read_only':True}))
         return {'status':'error','error':code,'samples':0}
 
@@ -75,13 +93,17 @@ def findings(metrics,fresh):
             output.append({'pattern':'latency_under_load','direction':leg,'classification':'suspected','evidence':{'rtt_p50_ms':rtt,'utilization_percent':utilization}})
         if retransmits is not None and packets and retransmits/packets>=.05:
             output.append({'pattern':'retransmissions_observed','direction':leg,'classification':'suspected','evidence':{'retransmits':retransmits,'packets':packets}})
+        parent=(metrics.get('parent_utilization_percent') or {}).get(leg)
+        if parent is not None and parent>=90 and utilization is not None and utilization>=50:
+            output.append({'pattern':'logical_parent_capacity_pressure','direction':leg,'classification':'suspected','evidence':{'utilization_percent':parent,'scope':'logical_node_not_confirmed_tower'}})
     return output
 
 
 def evidence_batch(db,service_ids,*,at=None):
     at=at or now()
     cutoff=at-timedelta(seconds=settings.customer_support_source_max_age_seconds)
-    association_current=and_(CustomerService.mapping_state=='verified',CustomerService.source_deleted_at.is_(None),CustomerAccount.source_deleted_at.is_(None),CustomerService.last_synced_at>=cutoff,CustomerService.last_synced_at<=at,CustomerAccount.last_synced_at>=cutoff,CustomerAccount.last_synced_at<=at)
+    from app.customers.powercode_health import association_current as native_association_current
+    association_current=and_(CustomerService.mapping_state=='verified',CustomerService.source_deleted_at.is_(None),CustomerAccount.source_deleted_at.is_(None),CustomerService.last_synced_at>=cutoff,CustomerService.last_synced_at<=at,CustomerAccount.last_synced_at>=cutoff,CustomerAccount.last_synced_at<=at,native_association_current(CustomerService,CustomerAccount,at))
     latest=select(HealthSample.id).where(HealthSample.server_id==HealthBinding.server_id,HealthSample.circuit_id==HealthBinding.circuit_id).order_by(HealthSample.observed_at.desc()).limit(1).correlate(HealthBinding).scalar_subquery()
     rows=db.execute(select(HealthBinding,HealthServer,HealthSample,association_current.label('association_current')).join(HealthServer,HealthBinding.server_id==HealthServer.id).join(CustomerService,CustomerService.id==HealthBinding.service_id).join(CustomerAccount,CustomerAccount.id==CustomerService.customer_id).outerjoin(HealthSample,HealthSample.id==latest).where(HealthBinding.service_id.in_(service_ids)).order_by(HealthBinding.id).limit(1000)).all()
     output={}
@@ -98,7 +120,13 @@ def evidence(db,service_id,*,at=None):
 
 
 def safe_support(db,service_id,*,at=None):
-    return safe_projection(evidence(db,service_id,at=at))
+    rows=evidence(db,service_id,at=at)
+    result=safe_projection(rows)
+    from app.customers.powercode_health import profile as powercode_profile
+    source=powercode_profile(db,service_id,rows,at=at)
+    if source['status']=='current' and any(f.get('evidence_kind')=='native_read' for f in source['findings']):
+        result['performance_review_recommended']=True
+    return result
 
 
 def safe_projection(rows):
@@ -133,7 +161,12 @@ def ticket_preparation(db,service_id):
 def prune(db,*,at=None):
     if db.get_bind().dialect.name=='postgresql':
         db.execute(text("SET LOCAL statement_timeout='5000ms'"))
-    ids=select(HealthSample.id).where(HealthSample.observed_at<(at or now())-timedelta(days=30)).order_by(HealthSample.observed_at,HealthSample.id).limit(1000)
+    at=at or now()
+    policies=list(db.execute(select(HealthServer.id,HealthServer.retention_days).order_by(HealthServer.id).limit(101)))
+    if len(policies)>100:raise RuntimeError('Private health retention registry exceeds the bounded review limit')
+    if not policies:return 0
+    def expired(model):return or_(*(and_(model.server_id==sid,model.observed_at<at-timedelta(days=days)) for sid,days in policies))
+    ids=select(HealthSample.id).where(expired(HealthSample)).order_by(HealthSample.observed_at,HealthSample.id).limit(1000)
     count=db.execute(delete(HealthSample).where(HealthSample.id.in_(ids))).rowcount
-    server_ids=select(HealthServerSample.id).where(HealthServerSample.observed_at<(at or now())-timedelta(days=30)).order_by(HealthServerSample.observed_at,HealthServerSample.id).limit(1000)
+    server_ids=select(HealthServerSample.id).where(expired(HealthServerSample)).order_by(HealthServerSample.observed_at,HealthServerSample.id).limit(1000)
     return count+db.execute(delete(HealthServerSample).where(HealthServerSample.id.in_(server_ids))).rowcount

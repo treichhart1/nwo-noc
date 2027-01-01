@@ -18,14 +18,9 @@ def tickets(
     db=Depends(get_db),
     user=Depends(customer_operator),
 ):
-    rows = db.execute(
-        text("""
-        SELECT reference, created_at, wrapped_key, pii_ciphertext
-        FROM customer_support_tickets WHERE closed_at IS NULL
-        ORDER BY created_at DESC, reference LIMIT 51 OFFSET :offset
-    """),
-        {"offset": offset},
-    ).all()
+    from .models import Ticket
+    from .numbers import ticket_scope as number_ticket_scope
+    rows = db.execute(select(Ticket.reference,Ticket.created_at,Ticket.wrapped_key,Ticket.pii_ciphertext).where(Ticket.closed_at.is_(None),*number_ticket_scope(db,user,Ticket)).order_by(Ticket.created_at.desc(),Ticket.reference).limit(51).offset(offset)).all()
     try:
         items = [
             {
@@ -66,14 +61,14 @@ def close(reference: str, db=Depends(get_db), user=Depends(customer_operator)):
 
 # Conversations reuse canonical tickets and assignment scope.
 from datetime import timedelta
-from uuid import uuid4
-from typing import Literal
-from fastapi import Response
+from uuid import uuid4, UUID
+from typing import Literal, Annotated
+from fastapi import Response, Header
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, func, or_
 from app.api.deps import current_user, require_admin
 from app.models.entities import User
-from .models import Conversation, Event, now
+from .models import Conversation, Event, InboxState, now
 from . import engine
 from app.signup import crypto
 
@@ -102,7 +97,8 @@ class HumanReply(BaseModel):
 
 
 def scoped(db, ident, user, *, lock=False):
-    statement = select(Conversation).where(Conversation.id == ident)
+    from .numbers import scope as number_scope
+    statement = select(Conversation).where(Conversation.id == ident, *number_scope(db,user,Conversation))
     if lock:
         # Same namespace as delivery's session lock: staff takeover cannot race provider I/O.
         import hashlib
@@ -155,24 +151,42 @@ def conversations(
     offset: int = Query(0, ge=0, le=10000),
     db=Depends(get_db),
     user=Depends(current_user),
+    search: Annotated[str, Query(max_length=80)] = "",
+    state: Annotated[str, Query(max_length=40)] = "",
+    starred: bool = False,
+    unread: bool = False,
 ):
     response.headers["Cache-Control"] = "no-store"
     if user.role not in {"admin", "operator", "technician"}:
         raise HTTPException(403, "Support staff access required")
-    q = select(Conversation)
+    unread_count = (select(func.count(Event.id)).where(Event.conversation_id == Conversation.id, Event.kind == 'message', Event.id > func.coalesce(InboxState.read_through, 0)).correlate(Conversation, InboxState).scalar_subquery())
+    latest = (select(func.max(Event.id)).where(Event.conversation_id == Conversation.id, Event.kind == 'message', Event.processed_at.is_not(None)).correlate(Conversation).scalar_subquery())
+    from .numbers import scope as number_scope
+    q = select(Conversation, unread_count.label('unread_count'), func.coalesce(InboxState.starred, False).label('starred'), latest.label('latest_message_id')).outerjoin(InboxState, (InboxState.conversation_id == Conversation.id) & (InboxState.user_id == user.id))
+    q = q.where(*number_scope(db,user,Conversation))
+    if search.strip():
+        q = q.where(or_(Conversation.id.icontains(search.strip(), autoescape=True), Conversation.ticket_reference.icontains(search.strip(), autoescape=True)))
+    if state:
+        q = q.where(Conversation.state == state)
+    if starred:
+        q = q.where(InboxState.starred.is_(True))
+    if unread:
+        q = q.where(unread_count > 0)
     if user.role == "technician":
         q = q.where(Conversation.assigned_to == user.id)
-    rows = list(
-        db.scalars(
+    results = list(
+        db.execute(
             q.order_by(Conversation.created_at.desc(), Conversation.id)
             .offset(offset)
             .limit(51)
         )
     )
+    rows = [r[0] for r in results]
     return {
         "items": [
             {
                 "id": c.id,
+                "unread_count": count, "starred": star, "latest_message_id": last,
                 "verified": bool(c.verified_at),
                 "state": c.state,
                 "pending": c.pending,
@@ -182,7 +196,7 @@ def conversations(
                 "attempts": c.verification_attempts,
                 "created_at": c.created_at,
             }
-            for c in rows[:50]
+            for c, count, star, last in results[:50]
         ],
         "next_offset": offset + 50 if len(rows) > 50 else None,
         "activity": {
@@ -206,6 +220,9 @@ def detail(
     response.headers["Cache-Control"] = "no-store"
     c = scoped(db, ident, user)
     value = view(c, user)
+    reader = db.get(InboxState, (c.id, user.id))
+    value['starred'] = bool(reader and reader.starred)
+    value['latest_message_id'] = db.scalar(select(func.max(Event.id)).where(Event.conversation_id == c.id, Event.kind == 'message', Event.processed_at.is_not(None)))
     value["channels"] = [
         {
             "provider": r.provider,
@@ -222,6 +239,59 @@ def detail(
         )
     ]
     return value
+
+
+class InboxUpdate(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    starred: bool | None = None
+    read_through: int | None = Field(default=None, ge=0)
+
+
+@router.patch('/conversations/{ident}/inbox')
+def update_inbox(ident: str, body: InboxUpdate, db=Depends(get_db), user=Depends(current_user)):
+    c = scoped(db, ident, user, lock=True)
+    if body.read_through:
+        event = db.get(Event, body.read_through)
+        if not event or event.conversation_id != c.id or event.kind != 'message' or event.processed_at is None:
+            raise HTTPException(422, 'Read cursor must identify a processed customer request in this conversation')
+    row = db.get(InboxState, (c.id, user.id))
+    if row is None:
+        row = InboxState(conversation_id=c.id, user_id=user.id, read_through=0, starred=False)
+        db.add(row)
+    if body.starred is not None:
+        row.starred = body.starred
+    if body.read_through is not None:
+        row.read_through = max(row.read_through, body.read_through)
+    db.commit()
+    return {'starred': row.starred, 'read_through': row.read_through}
+
+
+class InternalNote(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=2000)
+    request_key: UUID
+
+
+@router.post('/conversations/{ident}/notes')
+def internal_note(ident: str, body: InternalNote, db=Depends(get_db), user=Depends(current_user)):
+    c = scoped(db, ident, user, lock=True)
+    key = 'note:' + str(body.request_key)
+    prior = db.scalar(select(Event).where(Event.conversation_id == c.id, Event.request_key == key))
+    digest = crypto.digest('support_internal_note', body.text)
+    if prior:
+        if prior.digest != digest:
+            raise HTTPException(409, 'Note request already used for different content')
+        return {'recorded': True}
+    data = engine.operator_data(c)
+    notes = data.setdefault('internal_notes', [])
+    if len(notes) >= 200:
+        raise HTTPException(409, 'Conversation note limit reached; use the canonical ticket workspace')
+    notes.append({'text': body.text, 'actor': user.id, 'at': now().isoformat()})
+    engine.save_operator(c, data)
+    db.add(Event(conversation_id=c.id, request_key=key, kind='staff_note', digest=digest, processed_at=now()))
+    engine.audit(db, c, 'internal_note_recorded', user.id)
+    db.commit()
+    return {'recorded': True}
 
 
 @router.post("/conversations/{ident}/verification")
@@ -253,6 +323,16 @@ def update_conversation(
     ident: str, body: UpdateConversation, db=Depends(get_db), user=Depends(current_user)
 ):
     c = scoped(db, ident, user, lock=True)
+    if not body.takeover:
+        from .numbers import destination, route
+        cfg=channels.policy(db)[1]
+        bindings=list(db.scalars(select(SupportBinding).where(SupportBinding.conversation_id==c.id,SupportBinding.ciphertext!='').limit(2)))
+        if bindings:
+            try:
+                provider,number=destination(db,c,cfg)
+                rule=route(cfg,provider,number)
+                if not rule or rule.purpose!='support':raise ValueError()
+            except ValueError:raise HTTPException(409,'This business number requires human handling') from None
     if user.role == "technician" and body.assigned_to != c.assigned_to:
         raise HTTPException(403, "Assignment requires operator approval")
     if body.assigned_to:
@@ -353,13 +433,19 @@ def human_reply(
                     409, "Verified support email permission unavailable"
                 ) from None
         else:
-            provider, destination = binding.provider, unlock(binding.ciphertext)["peer"]
+            from .numbers import destination as number_destination
+            try:
+                provider, number = number_destination(db,c,channels.policy(db)[1])
+            except ValueError:raise HTTPException(409,'Unambiguous active number association required') from None
+            binding=db.scalar(select(SupportBinding).where(SupportBinding.conversation_id==c.id,SupportBinding.provider==provider,SupportBinding.number==number))
+            destination = unlock(binding.ciphertext)["peer"]
         try:
             did = enqueue(
                 db,
                 c,
                 source_key="staff:" + str(uuid4()),
                 purpose="human",
+                requested_by=user.id,
                 provider=provider,
                 destination=destination,
                 number=binding.number if body.send_sms else None,
@@ -604,6 +690,7 @@ def support_settings(
     response.headers["Cache-Control"] = "no-store"
     row, cfg = channels.policy(db)
     return {
+        "staff": [{'id':r.id,'name':r.username,'role':r.role} for r in db.scalars(select(User).where(User.is_active.is_(True),User.role.in_(['admin','operator','technician'])).order_by(User.username,User.id).limit(200))],
         "config": cfg.model_dump(mode="json"),
         "revision": row.revision if row else 0,
         "fingerprint": crypto.digest(
@@ -638,8 +725,35 @@ def support_settings(
 
 @router.put("/settings")
 def save_support_settings(
-    body: SupportConfig, db=Depends(get_db), user=Depends(require_admin)
+    body: SupportConfig, db=Depends(get_db), user=Depends(require_admin),
+    if_match: Annotated[str | None, Header(alias="If-Match")] = None
 ):
+    prior = db.get(SupportPolicy,1)
+    if if_match is not None and if_match != str(prior.revision if prior else 0):
+        raise HTTPException(409,"Support policy changed; reload before saving. No configuration was overwritten")
+    previous_config = SupportConfig.model_validate(prior.config if prior else {})
+    explicit_routes = {(r.provider,r.number) for r in body.phone_routes}
+    if any(body.numbers.get(r.provider)==r.number and (r.provider,r.number) not in explicit_routes for r in previous_config.phone_routes):
+        raise HTTPException(409,"Keep a disabled restriction when revoking a dedicated number; remove its dedicated assignment before deleting the restriction")
+    previous = previous_config.registration_records
+    if body.registration_records[:len(previous)] != previous:
+        raise HTTPException(409,'Registration history is append-only; append a new status observation')
+    if any(r.observed_at>now() for r in body.registration_records[len(previous):]):
+        raise HTTPException(422,'Registration evidence cannot be future-dated')
+    from app.notifications.models import NotificationPlan
+    for mode in body.outage_modes:
+        plan=db.get(NotificationPlan,mode.plan_id)
+        if not plan or plan.kind not in {'outage','update','extended','maintenance','rescheduled'}:
+            raise HTTPException(422,'Outage mode requires an existing canonical incident or maintenance notice')
+        if mode.enabled and (plan.status not in {'approved','complete'} or not now()<mode.expires_at<=now()+timedelta(days=7)):
+            raise HTTPException(422,'Enabled outage mode requires reviewed source and expiry within7days')
+    for shift in body.on_call_shifts:
+        person=db.get(User,shift.staff_id)
+        if not person or not person.is_active or person.role not in {'admin','operator','technician'}:
+            raise HTTPException(422,'On-call shifts require active support staff')
+    from app.customers.models import CustomerAccount
+    if any(not db.get(CustomerAccount,r.customer_id) for r in body.priority_rules):
+        raise HTTPException(422,'Priority policies require canonical customer records')
     row = db.get(SupportPolicy, 1)
     if not row:
         row = SupportPolicy(id=1, config=body.model_dump(mode="json"), revision=1)
@@ -695,6 +809,18 @@ def authorize_support(
             409,
             "Review the exact enabled configuration before independent authorization",
         )
+    for number_rule in cfg.phone_routes:
+        if not number_rule.enabled:continue
+        from .numbers import registration_status
+        if registration_status(cfg,number_rule.provider,number_rule.number)!="approved":
+            raise HTTPException(409,"Record reviewed provider registration evidence for every enabled business number; no carrier approval is inferred")
+        provider_row = db.get(SMSProviderConfig, number_rule.provider)
+        if not provider_row or number_rule.number not in provider_row.config.get('support_senders',[]):
+            raise HTTPException(409,'Every enabled business number requires independent provider approval')
+        for staff_id in number_rule.staff_ids:
+            member=db.get(User,staff_id)
+            if not member or not member.is_active or member.role not in {'admin','operator','technician'}:
+                raise HTTPException(422,'Enabled number routes require active support staff')
     p = db.get(SMSProviderConfig, cfg.provider)
     if not p or cfg.numbers.get(cfg.provider) not in p.config.get(
         "support_senders", []
@@ -980,3 +1106,96 @@ def policy_audit(db, user, action, **details):
 
 # Extend this router, preserving its existing routes and authorization contracts.
 from . import workspace_routes
+
+
+class OnCallAcknowledgement(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    request_key: UUID
+
+
+@router.get('/operations')
+def communications_operations(response:Response,offset:int=Query(0,ge=0,le=100000),db=Depends(get_db),user=Depends(current_user)):
+    if user.role not in {'admin','operator','technician'}:raise HTTPException(403,'Support staff access required')
+    response.headers['Cache-Control']='no-store'
+    from .models import Ticket
+    from .numbers import ticket_scope as number_ticket_scope
+    from .operations import status
+    cfg=channels.policy(db)[1]
+    q=select(Ticket).where(Ticket.closed_at.is_(None),Ticket.wrapped_key!='',Ticket.status.notin_(['closed','resolved']),*number_ticket_scope(db,user,Ticket))
+    if user.role=='technician':q=q.where(Ticket.assigned_to==user.id)
+    rows=list(db.scalars(q.order_by(Ticket.created_at,Ticket.reference).offset(offset).limit(51)))
+    try:channels.policy(db,authorized=True);authorized=True
+    except ValueError:authorized=False
+    return {'on_call_enabled':cfg.on_call_enabled and authorized,'on_call_configured':cfg.on_call_enabled,'tickets':[{'reference':t.reference,'assigned_to':t.assigned_to,'state':t.status,**status(db,t,cfg,now())} for t in rows[:50]],'next_offset':offset+50 if len(rows)>50 else None, 'registration_scope':'Operator-recorded provider evidence; not carrier/legal approval or live delivery verification','activation_scope':'Provider, host and recipient authorizations remain independent; this workspace does not activate them'}
+
+
+@router.post('/operations/tickets/{reference}/acknowledge')
+def acknowledge_on_call(reference:str,body:OnCallAcknowledgement,db=Depends(get_db),user=Depends(current_user)):
+    from .operations import acknowledge
+    acknowledge(db,reference,user,body.request_key);db.commit();return {'acknowledged':True,'customer_delivery':False}
+
+
+from .campaigns import Campaign
+
+
+def campaign_view(db,plan):
+    from .campaigns import body
+    from app.notifications.models import NotificationRecipient
+    from collections import Counter
+    recipients=list(db.scalars(select(NotificationRecipient).where(NotificationRecipient.plan_id==plan.id).order_by(NotificationRecipient.id).limit(2501)))
+    return {'id':plan.id,'state':plan.status,'fingerprint':plan.fingerprint,'due_at':plan.due_at,'body':body(plan),'purpose':plan.snapshot['communications']['purpose'],'provider':plan.snapshot['communications']['provider'],'number':plan.snapshot['communications']['number'],'selected_service_ids':plan.target.get('service_ids',[]),'eligible_customer_ids':[r.customer_id for r in recipients if r.state=='eligible'],'recipient_counts':dict(Counter(r.reason for r in recipients)),'estimated_cost_microunits':plan.estimated_cost_microunits,'submission_scope':'Draft/queue state; not verified carrier delivery'}
+
+
+@router.post('/operations/messages')
+def prepare_customer_message(body:Campaign,db=Depends(get_db),user=Depends(require_admin)):
+    from .campaigns import create
+    try:
+        plan=create(db,body,user.id);db.commit();return campaign_view(db,plan)
+    except (ValueError,LookupError,OSError):raise HTTPException(409,'Message source, consent, evidence, schedule or sender requires review') from None
+
+
+@router.get('/operations/messages')
+def customer_messages(response:Response,offset:int=Query(0,ge=0,le=10000),db=Depends(get_db),user=Depends(require_admin)):
+    from app.notifications.models import NotificationPlan
+    response.headers['Cache-Control']='no-store'
+    rows=list(db.scalars(select(NotificationPlan).where(NotificationPlan.kind=='customer_broadcast').order_by(NotificationPlan.id.desc()).offset(offset).limit(26)))
+    return {'items':[campaign_view(db,p) for p in rows[:25]],'next_offset':offset+25 if len(rows)>25 else None}
+
+
+class MessageReview(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    fingerprint:str=Field(pattern=r'^[a-f0-9]{64}$')
+
+
+@router.post('/operations/messages/{identifier}/approve')
+def approve_customer_message(identifier:int,body:MessageReview,db=Depends(get_db),user=Depends(require_admin)):
+    from app.notifications import service
+    from app.notifications.models import NotificationPlan
+    plan=db.get(NotificationPlan,identifier)
+    if not plan or plan.kind!='customer_broadcast':raise HTTPException(404,'Customer message unavailable')
+    if plan.status!='draft':raise HTTPException(409,'Only a current draft can be approved')
+    if not any(r['state']=='eligible' for r in plan.snapshot['audience']):raise HTTPException(409,'No eligible customer recipients; resolve the suppression or source review first')
+    try:service.approve(db,identifier,user.id,expected_fingerprint=body.fingerprint)
+    except (ValueError,LookupError,OSError):raise HTTPException(409,'Review the current recipients, source, controls and exact fingerprint before approval') from None
+    db.commit();return {'state':plan.status,'native_release_required':True,'note':'Uses existing SMS provider delivery authorization; no live message was sent'}
+
+
+@router.post('/operations/messages/{identifier}/cancel')
+def cancel_customer_message(identifier:int,db=Depends(get_db),user=Depends(require_admin)):
+    from app.notifications.models import NotificationPlan
+    from app.notifications.service import lock,audit
+    lock(db);plan=db.get(NotificationPlan,identifier)
+    if not plan or plan.kind!='customer_broadcast':raise HTTPException(404,'Customer message unavailable')
+    plan.status='cancelled'
+    for d in db.scalars(select(NotificationDelivery).where(NotificationDelivery.plan_id==identifier,NotificationDelivery.state.in_(['queued','retry']))):d.state='cancelled'
+    audit(db,user.id,'customer_message_cancelled',plan_id=identifier);db.commit()
+    return {'cancelled':True,'warning':'Submitted or accepted messages cannot be recalled; ambiguous attempts remain quarantined'}
+
+
+@router.get('/operations/correlation')
+def customer_support_correlation(response:Response,offset:int=Query(0,ge=0,le=100000),days:int=Query(90,ge=1,le=366),site_id:int|None=Query(None,ge=1),db=Depends(get_db),user=Depends(require_admin)):
+    from app.finance.routes import financial_access
+    financial_access(user,db)
+    from .correlation import report
+    response.headers['Cache-Control']='no-store'
+    return report(db,offset=offset,days=days,site_id=site_id)

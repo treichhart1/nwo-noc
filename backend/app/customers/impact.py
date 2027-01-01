@@ -24,6 +24,16 @@ class Target:
     link_id: int | None = None
 
 
+@dataclass(frozen=True)
+class InterfaceTarget(Target):
+    """One port of a device. Customers behind a port are not recorded."""
+    interface_index: int | None = None
+
+
+def recorded_target(value):
+    return (InterfaceTarget if value.get("interface_index") else Target)(**value)
+
+
 def target_for(db, *, incident_id=None, maintenance_id=None, target=None):
     if incident_id:
         row = db.get(Incident, incident_id)
@@ -111,6 +121,18 @@ def evidence_path(roots, links, destination, excluded_sites=(), excluded_links=(
 
 
 def analyze(db, target, services):
+    if getattr(target, "interface_index", None):
+        # Never widen one port to every customer of its device.
+        return [
+            {
+                "service_id": svc.id,
+                "customer_id": svc.customer_id,
+                "classification": "unknown",
+                "reason": "interface_customers_not_recorded",
+                "evidence": {"target": {k: v for k, v in vars(target).items() if v}, "claim": "potential dependency impact only"},
+            }
+            for svc in services
+        ]
     sites = {s.id: s for s in db.scalars(select(Site))}
     links = list(db.scalars(select(NetworkLink)))
     sectors = {s.id: s for s in db.scalars(select(Sector))}

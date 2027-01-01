@@ -12,6 +12,12 @@ from app.services.monitoring_collectors import (
     MODULATIONS,
 )
 from app.services.rf_analytics_queries import utc
+from app.services.standard_observation import (
+    reachability_points,
+    routing_points,
+    specifications as enrolled_rules,
+    standard_points,
+)
 
 
 def vectors(row):
@@ -160,13 +166,19 @@ def vectors(row):
                 ),
                 context=("mikrotik-read-only",),
             )
+            if value.get("routing"):
+                routing_points(value["routing"], item, at, 64)
+        elif "standard_v1" in raw:
+            standard_points(raw["standard_v1"], item, at)
+        elif "reachability_v1" in raw:
+            reachability_points(raw["reachability_v1"], item)
     except (ValueError, KeyError, TypeError):
         return []
     return out
 
 
-def rules(points, now, policy):
-    specifications = {
+def rules(points, now, policy, specifications=None):
+    specifications = specifications if specifications is not None else {
         "low_signal": (
             "signal",
             lambda v: v < policy.signal_enter,
@@ -507,7 +519,7 @@ def process(db, device_id, *, now, policy, history_rows=None):
     seen = set()
     for key, points in series.items():
         latest = points[-1]
-        for name, state in rules(points, now, policy).items():
+        for name, state in rules(points, now, policy, enrolled_rules(key, policy)).items():
             if key.startswith("microwave:") and name == "wireless_outage":
                 name = "carrier_failure"
                 state["severity"] = "warning"

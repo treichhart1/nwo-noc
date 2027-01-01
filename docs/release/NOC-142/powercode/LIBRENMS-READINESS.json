@@ -1,0 +1,427 @@
+{
+  "previous_audit": {
+    "baseline": "e0176a85dbdbf9250f633b24792953e9c1515ca8",
+    "tree": "ca1a91a2c8d5394b3a12cd9ad53614f376304cad"
+  },
+  "scope": "Software status only. IMPLEMENTED means source plus passing synthetic tests; no LibreNMS or live equipment was contacted.",
+  "decision": "NO-GO for LibreNMS retirement",
+  "activation_gap": "The signed read-only host worker accepts only its existing collector kinds. Standard SNMP, UPS, sensors and ICMP fail closed there until its signed scope is extended and reviewed.",
+  "capabilities": [
+    {
+      "capability": "SNMP v2c",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "MISSING",
+      "evidence": "Off by default. Needs two host switches and a per-device exception with address, reason, reference and expiry. Encrypted community, GET only, no downgrade from v3, clear GUI warning.",
+      "source": [
+        "backend/app/integrations/standard_snmp.py",
+        "backend/app/monitoring_enrollment.py"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_monitoring_enrollment.py"
+      ],
+      "supported_models_and_firmware": "Only equipment that cannot use SNMPv3",
+      "required_security_configuration": "Both SNMP_LEGACY_V2C switches plus the expiring exception; isolated management network",
+      "remaining": "Owner decision per device; replace the equipment where possible",
+      "owner_documentation_needed": "None",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "SNMP v3",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "PARTIAL",
+      "evidence": "Mapped vendor profiles plus standard profiles with fixed OIDs. GET only, bounded, SHA-256/AES authPriv.",
+      "source": [
+        "backend/app/integrations/radio_snmp.py",
+        "backend/app/integrations/standard_snmp.py"
+      ],
+      "test": [
+        "backend/tests/test_radio_snmp.py",
+        "backend/tests/test_standard_monitoring.py"
+      ],
+      "supported_models_and_firmware": "Any model that answers the standard MIB; each exact model and firmware is recorded at enrollment. None certified live.",
+      "required_security_configuration": "SNMPv3 authPriv (SHA-256/AES), approved address, sealed credentials, SNMP_STANDARD_ENABLED, administrator approval",
+      "remaining": "Compare algorithms and values on each exact model",
+      "owner_documentation_needed": "Vendor MIBs only for vendor-specific metrics",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Device reachability",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "PARTIAL",
+      "evidence": "Bounded ICMP echo: responding state, latency, measured loss, stale and unknown states, repeated-failure and recovery thresholds, parent dependency. Kept apart from management and collector failures.",
+      "source": [
+        "backend/app/integrations/icmp_reachability.py",
+        "backend/app/services/monitoring_alerts.py"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_standard_monitoring_postgres.py",
+        "backend/tests/test_monitoring_correlation_postgres.py"
+      ],
+      "supported_models_and_firmware": "Any device that answers ICMP",
+      "required_security_configuration": "REACHABILITY_ICMP_ENABLED, approved address, unprivileged ICMP socket for the service group",
+      "remaining": "Authorized ICMP from the NOC host; timeout and recovery comparison",
+      "owner_documentation_needed": "None",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Interface throughput",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "PARTIAL",
+      "evidence": "IF-MIB with name-verified identity, 32 and 64 bit counters, wrap, reset, restart and discontinuity handling, utilization, flapping and history graphs. RouterOS counters as before.",
+      "source": [
+        "backend/app/integrations/standard_snmp.py",
+        "backend/app/services/standard_observation.py",
+        "frontend/src/ui/TimeSeries.tsx"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_standard_monitoring_postgres.py",
+        "backend/tests/test_mikrotik_native.py"
+      ],
+      "supported_models_and_firmware": "Any model that answers the standard MIB; each exact model and firmware is recorded at enrollment. None certified live.",
+      "required_security_configuration": "SNMPv3 authPriv (SHA-256/AES), approved address, sealed credentials, SNMP_STANDARD_ENABLED, administrator approval",
+      "remaining": "Compare rates with the device and LibreNMS for each model",
+      "owner_documentation_needed": "None",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Interface errors and discards",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "PARTIAL",
+      "evidence": "RX/TX errors and discards as rates with enter and clear thresholds. Missing counters stay unavailable.",
+      "source": [
+        "backend/app/integrations/standard_snmp.py",
+        "backend/app/services/standard_observation.py"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_standard_monitoring_postgres.py"
+      ],
+      "supported_models_and_firmware": "Any model that answers the standard MIB; each exact model and firmware is recorded at enrollment. None certified live.",
+      "required_security_configuration": "SNMPv3 authPriv (SHA-256/AES), approved address, sealed credentials, SNMP_STANDARD_ENABLED, administrator approval",
+      "remaining": "Counter support per exact model",
+      "owner_documentation_needed": "None",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "CPU and memory",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "PARTIAL",
+      "evidence": "HOST-RESOURCES-MIB processors and storage; RouterOS resource reads.",
+      "source": [
+        "backend/app/integrations/standard_snmp.py",
+        "backend/app/integrations/mikrotik_native.py"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_mikrotik_native.py"
+      ],
+      "supported_models_and_firmware": "Any model that answers the standard MIB; each exact model and firmware is recorded at enrollment. None certified live. RouterOS 6 and 7 fixtures; exact router models not certified",
+      "required_security_configuration": "SNMPv3 authPriv (SHA-256/AES), approved address, sealed credentials, SNMP_STANDARD_ENABLED, administrator approval; API-SSL with verified certificate, read-only account, fixed read list",
+      "remaining": "Value comparison per model",
+      "owner_documentation_needed": "Vendor MIB where the standard MIB is absent, including SwOS",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Hardware temperature",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "PARTIAL",
+      "evidence": "ENTITY-SENSOR-MIB with reported unit, scale and operational state; typed RouterOS 7 health values.",
+      "source": [
+        "backend/app/integrations/standard_snmp.py",
+        "backend/app/integrations/mikrotik_advanced.py"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_mikrotik_advanced.py"
+      ],
+      "supported_models_and_firmware": "Any model that answers the standard MIB; each exact model and firmware is recorded at enrollment. None certified live. RouterOS 6 and 7 fixtures; exact router models not certified",
+      "required_security_configuration": "SNMPv3 authPriv (SHA-256/AES), approved address, sealed credentials, SNMP_STANDARD_ENABLED, administrator approval; API-SSL with verified certificate, read-only account, fixed read list",
+      "remaining": "Sensor index and placement review",
+      "owner_documentation_needed": "Vendor MIB for non-standard sensors",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Voltage and power supplies",
+      "implementation_status": "PARTIAL",
+      "previous_status": "PARTIAL",
+      "evidence": "DC voltage by ENTITY-SENSOR, UPS voltages, RouterOS 7 voltage and PSU state, optical and PoE readings.",
+      "source": [
+        "backend/app/integrations/standard_snmp.py",
+        "backend/app/integrations/mikrotik_advanced.py"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_mikrotik_advanced.py"
+      ],
+      "supported_models_and_firmware": "Any model that answers the standard MIB; each exact model and firmware is recorded at enrollment. None certified live. RouterOS 6 and 7 fixtures; exact router models not certified",
+      "required_security_configuration": "SNMPv3 authPriv (SHA-256/AES), approved address, sealed credentials, SNMP_STANDARD_ENABLED, administrator approval; API-SSL with verified certificate, read-only account, fixed read list",
+      "remaining": "Exact PSU field names on installed routers",
+      "owner_documentation_needed": "RouterOS 6 PSU field documentation; vendor PSU MIBs for other switches",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "OSPF neighbors",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "PARTIAL",
+      "evidence": "OSPF-MIB by enrolled neighbor and RouterOS 6/7 reads, with session history, alerts and recovery.",
+      "source": [
+        "backend/app/integrations/standard_snmp.py",
+        "backend/app/integrations/mikrotik_advanced.py",
+        "backend/app/services/monitoring_alerts.py"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_standard_monitoring_postgres.py",
+        "backend/tests/test_monitoring_correlation_postgres.py"
+      ],
+      "supported_models_and_firmware": "Any model that answers the standard MIB; each exact model and firmware is recorded at enrollment. None certified live. RouterOS 6 and 7 fixtures; exact router models not certified",
+      "required_security_configuration": "SNMPv3 authPriv (SHA-256/AES), approved address, sealed credentials, SNMP_STANDARD_ENABLED, administrator approval; API-SSL with verified certificate, read-only account, fixed read list",
+      "remaining": "Observe a planned adjacency change",
+      "owner_documentation_needed": "None for OSPFv2; OSPFv3 not covered",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "BGP neighbors",
+      "implementation_status": "PARTIAL",
+      "previous_status": "MISSING",
+      "evidence": "RouterOS 7 sessions by a fixed optional read, and BGP4-MIB for enrolled IPv4 peers, with history, alerts and recovery.",
+      "source": [
+        "backend/app/integrations/mikrotik_advanced.py",
+        "backend/app/integrations/standard_snmp.py",
+        "backend/app/services/monitoring_alerts.py"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_standard_monitoring_postgres.py",
+        "backend/tests/test_monitoring_correlation_postgres.py"
+      ],
+      "supported_models_and_firmware": "RouterOS 7 fixtures; routers with BGP4-MIB",
+      "required_security_configuration": "Optional routing reads must be enabled per router; API-SSL with verified certificate, read-only account, fixed read list",
+      "remaining": "Observe a planned session change",
+      "owner_documentation_needed": "RouterOS 6 BGP peer fields; IPv6 peers need a vendor MIB",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Licensed microwave",
+      "implementation_status": "PARTIAL",
+      "previous_status": "PARTIAL",
+      "evidence": "Vendor-neutral carrier and link model: RSL, transmit power, SNR, modulation and its changes, bandwidth, capacity, throughput, errors, temperature, several carriers, both directions, history.",
+      "source": [
+        "backend/app/services/microwave_model.py",
+        "backend/app/integrations/microwave_snmp.py"
+      ],
+      "test": [
+        "backend/tests/test_microwave.py",
+        "backend/tests/test_microwave_postgres.py"
+      ],
+      "supported_models_and_firmware": "No model certified",
+      "required_security_configuration": "SNMPv3 authPriv mapping per exact model",
+      "remaining": "Exact installed model, firmware and licenses",
+      "owner_documentation_needed": "See the three vendor rows",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Aviat",
+      "implementation_status": "EXTERNALLY_BLOCKED",
+      "previous_status": "EXTERNALLY_BLOCKED",
+      "evidence": "Secure mapped foundation exists. No OID was invented.",
+      "source": [
+        "docs/release/NOC-139/SUPPORTED-METRICS.json"
+      ],
+      "test": [
+        "backend/tests/test_microwave.py"
+      ],
+      "supported_models_and_firmware": "Exact model unknown; 11 GHz is a band, not a model",
+      "required_security_configuration": "SNMPv3 authPriv; the feature may need a license",
+      "remaining": "One supervised read after documentation",
+      "owner_documentation_needed": "Exact model and firmware, SNMPv3 license status, official MIB archive with checksum",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "AF11",
+      "implementation_status": "EXTERNALLY_BLOCKED",
+      "previous_status": "EXTERNALLY_BLOCKED",
+      "evidence": "No profile exists and none is inferred from another vendor.",
+      "source": [
+        "docs/release/NOC-139/HARDWARE-COMPATIBILITY.md"
+      ],
+      "test": [
+        "backend/tests/test_microwave.py"
+      ],
+      "supported_models_and_firmware": "Exact AF11 hardware revision unknown",
+      "required_security_configuration": "Secure read path not documented",
+      "remaining": "One supervised read after documentation",
+      "owner_documentation_needed": "Exact model and firmware, official MIB or UISP field contract, proof of a secure read path",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "RACOM RAy3",
+      "implementation_status": "EXTERNALLY_BLOCKED",
+      "previous_status": "EXTERNALLY_BLOCKED",
+      "evidence": "Typed foundation exists. The reviewed guide lists SNMPv1/v2c only.",
+      "source": [
+        "docs/release/NOC-139/OFFICIAL-SOURCES.md"
+      ],
+      "test": [
+        "backend/tests/test_microwave.py"
+      ],
+      "supported_models_and_firmware": "Exact RAy3 firmware unknown",
+      "required_security_configuration": "SNMPv3 not proven. SNMPv2c would need the separate exception and a reviewed profile",
+      "remaining": "One supervised read after documentation",
+      "owner_documentation_needed": "Official MIB for the installed firmware and a written statement on SNMPv3 support",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "UPS monitoring",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "MISSING",
+      "evidence": "Standard UPS-MIB: charge, runtime, battery condition, input and output voltage, load, utility loss, battery operation, transfers, low battery and communication failure. Linked to the site and tower power correlation. No tests, shutdown or restart.",
+      "source": [
+        "backend/app/integrations/standard_snmp.py",
+        "backend/app/tower_health/analytics.py",
+        "backend/app/down_detector/engine.py"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_standard_monitoring_postgres.py"
+      ],
+      "supported_models_and_firmware": "UPS cards that implement RFC 1628; none certified live",
+      "required_security_configuration": "SNMPv3 authPriv (SHA-256/AES), approved address, sealed credentials, SNMP_STANDARD_ENABLED, administrator approval",
+      "remaining": "Confirm RFC 1628 support and voltage limits per unit; observe a supervised transfer",
+      "owner_documentation_needed": "Vendor MIB for UPS cards without RFC 1628",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Environmental sensors",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "PARTIAL",
+      "evidence": "Cabinet and equipment temperature, humidity, DC voltage, AC presence, supply state and door contacts, with thresholds, hysteresis, history and recovery.",
+      "source": [
+        "backend/app/integrations/standard_snmp.py",
+        "backend/app/tower_health/contracts.py"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring.py",
+        "backend/tests/test_standard_monitoring_postgres.py"
+      ],
+      "supported_models_and_firmware": "Sensors in ENTITY-SENSOR-MIB; none certified live",
+      "required_security_configuration": "SNMPv3 authPriv (SHA-256/AES), approved address, sealed credentials, SNMP_STANDARD_ENABLED, administrator approval",
+      "remaining": "Confirm sensor index, unit and contact meaning on site",
+      "owner_documentation_needed": "Vendor MIB for non-standard sensors",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Historical graphs",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "IMPLEMENTED",
+      "evidence": "Existing RF history plus interface, reachability, system, power and environment graphs up to 7 days, with gaps shown.",
+      "source": [
+        "backend/app/api/standard_monitoring_routes.py",
+        "frontend/src/ui/TimeSeries.tsx"
+      ],
+      "test": [
+        "backend/tests/test_standard_monitoring_postgres.py",
+        "frontend/tests/monitoring-acceptance.mjs"
+      ],
+      "supported_models_and_firmware": "All enrolled devices",
+      "required_security_configuration": "Operator sign-in",
+      "remaining": "Live freshness and storage sizing",
+      "owner_documentation_needed": "None",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Device discovery",
+      "implementation_status": "PARTIAL",
+      "previous_status": "PARTIAL",
+      "evidence": "Reviewed UISP inventory and native IPAM observations. Deliberately no address scan and no automatic enrollment.",
+      "source": [
+        "backend/app/integrations/imports.py"
+      ],
+      "test": [
+        "backend/tests/test_native_inventory.py"
+      ],
+      "supported_models_and_firmware": "UISP and RouterOS inventory",
+      "required_security_configuration": "Existing UISP and RouterOS authorization",
+      "remaining": "Review ambiguous matches; enroll each device",
+      "owner_documentation_needed": "None",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Alerting",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "IMPLEMENTED",
+      "evidence": "Repetition, hysteresis, deduplication, acknowledgement, escalation, recovery and parent suppression that keeps each alert recorded. Pushover, Slack, SMS and email share one path.",
+      "source": [
+        "backend/app/services/monitoring_alerts.py",
+        "backend/app/notifications/pushover_service.py"
+      ],
+      "test": [
+        "backend/tests/test_monitoring_reliability.py",
+        "backend/tests/test_monitoring_correlation_postgres.py",
+        "backend/tests/test_pushover_postgres.py"
+      ],
+      "supported_models_and_firmware": "All enrolled devices",
+      "required_security_configuration": "Provider, host and event approvals are separate",
+      "remaining": "Pilot thresholds and one supervised message per provider",
+      "owner_documentation_needed": "None",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Maintenance suppression",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "PARTIAL",
+      "evidence": "One scope for device, interface, site, link, parent and downstream maintenance. Readings and alerts are still recorded; only notifications are held.",
+      "source": [
+        "backend/app/services/maintenance_scope.py"
+      ],
+      "test": [
+        "backend/tests/test_monitoring_correlation_postgres.py",
+        "backend/tests/test_down_detector.py"
+      ],
+      "supported_models_and_firmware": "All enrolled devices",
+      "required_security_configuration": "Existing maintenance permissions",
+      "remaining": "One real maintenance window",
+      "owner_documentation_needed": "None",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Retention",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "IMPLEMENTED",
+      "evidence": "Bounded history retention, unchanged.",
+      "source": [
+        "backend/app/customer_health/service.py"
+      ],
+      "test": [
+        "backend/tests/test_libreqos_node_postgres.py"
+      ],
+      "supported_models_and_firmware": "All",
+      "required_security_configuration": "Administrator policy",
+      "remaining": "Storage sizing and long-duration qualification",
+      "owner_documentation_needed": "None",
+      "live_acceptance": "NOT TESTED"
+    },
+    {
+      "capability": "Recovery",
+      "implementation_status": "IMPLEMENTED",
+      "previous_status": "IMPLEMENTED",
+      "evidence": "Encrypted backup and independent second-guest restore are automated. The latest VM runs failed before the restore step; see TASK-LOG.md.",
+      "source": [
+        "tests/installer/pilot_vms.py",
+        "scripts/host/manager.py"
+      ],
+      "test": [
+        "tests/installer/pilot_vms.py",
+        "backend/tests/test_host_installer.py"
+      ],
+      "supported_models_and_firmware": "Ubuntu 24.04 x86-64-v2 host",
+      "required_security_configuration": "Signed package and age recipient key",
+      "remaining": "Current-source VM pass, physical off-site restore, production signing",
+      "owner_documentation_needed": "None",
+      "live_acceptance": "NOT TESTED"
+    }
+  ]
+}

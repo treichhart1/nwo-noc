@@ -110,7 +110,10 @@ def summarize_support_windows(windows):
             'scope':'Five independent original20-peer/200-per-hour fixtures, active only during the six timed rounds AFTER each retained-history seed. No long-lived verification or rate-limit bypass. Every support DB retained until final disposable cleanup.'}
 
 
-def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False, combined=False, combined_profile=None, matched_layout=None, longrun_customers=None, storage_profile=None, storage_customers=None):
+def measure(backend, postgres, output, *, soak=False, stack_profile=False, extended=False, mature=False, longrun=False, verify_source=False, support_load=False, combined=False, combined_profile=None, matched_layout=None, longrun_customers=None, storage_profile=None, storage_customers=None, devices=1000):
+    require_devices(devices)
+    if devices!=1000 and (stack_profile or storage_profile or matched_layout or (extended and not longrun)):raise ValueError('Separate diagnostics keep the original 1000-device workload')
+    if devices!=1000 and (longrun and longrun_customers is None or combined and combined_profile is None):raise ValueError('Explicit customer profile required')
     if storage_customers is not None and (storage_profile is None or type(storage_customers) is not int or storage_customers not in (500,1000,2500)):
         raise ValueError('Storage combined workload requires an explicit storage profile and approved synthetic capacity')
     if storage_profile is not None:
@@ -165,8 +168,8 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
               'database_observations':[],
               'diagnostic_scope':'Additional read-only observations outside timed rounds; PG counters are cluster-wide/cumulative and may lag; disabled I/O timings are null',
               'controller_boot_id_sha256':__import__('hashlib').sha256(Path('/proc/sys/kernel/random/boot_id').read_bytes()).hexdigest(),
-              'records':records,'target_seconds':15,'target_status':'NOT TESTED'}
-    if longrun or (mature and verify_source):report.update(verified_longrun_source(backend,full_clean=longrun))
+              'records':records,'target_devices':devices,'target_seconds':15,'target_status':'NOT TESTED'}
+    if longrun or verify_source:report.update(verified_longrun_source(backend,full_clean=longrun))
     def controller_progress(phase, event):
         if not storage_profile:return
         from datetime import datetime,timezone
@@ -248,7 +251,9 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 '-e','DATABASE_URL=postgresql+psycopg://synthetic:synthetic-ci-only@db:5432/nwo_noc',
                 '-e','APP_ENV=staging','-e','OFFLINE_MODE=true','-e','SYNTHETIC_MONITORING_ENABLED=true','-e','RF_SCHEDULER_ENABLED=true',
                 *(['-e','NOC_MONITORING_STACK_PROFILE=1'] if stack_profile else []),
-                '--entrypoint','python',backend,'-m','app.monitoring_combined' if combined else 'app.monitoring_longrun' if longrun else 'app.monitoring_mature' if mature else 'app.monitoring_extended' if extended else 'app.monitoring_soak' if soak else 'app.monitoring_benchmark']
+                '--entrypoint','python',backend,'-m','app.monitoring_combined' if combined else 'app.monitoring_longrun' if longrun else 'app.monitoring_mature' if mature else 'app.monitoring_extended' if extended else 'app.monitoring_soak' if soak else 'app.monitoring_benchmark',
+                *(['--devices',str(devices)] if devices!=1000 and not (longrun or combined) else [])]
+            scale=",'--devices','"+str(devices)+"'" if devices!=1000 else ''
             if combined_profile is not None:
                 report['combined_single_profile']=combined_profile
             if storage_profile:
@@ -271,8 +276,8 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                 bootstrap="import json,runpy; from pathlib import Path; p={'cpu_max':Path('/sys/fs/cgroup/cpu.max').read_text().strip(),'memory_max':Path('/sys/fs/cgroup/memory.max').read_text().strip()}; q=p['cpu_max'].split(); assert len(q)==2 and q[0].isdigit() and q[1].isdigit() and int(q[0])==2*int(q[1]) and int(q[1])>0 and p['memory_max']=='805306368'; print(json.dumps({'qualified_resource':p}),flush=True); runpy.run_module('MODULE_NAME',run_name='__main__')".replace('MODULE_NAME',module)
                 if storage_profile:
                     bootstrap=bootstrap.replace("runpy.run_module('"+module+"',run_name='__main__')", "import sys; sys.path.insert(0,'/diagnostic'); runpy.run_path('/diagnostic/storage_polling_fixture.py',run_name='__main__')")
-                if longrun_customers is not None:bootstrap="import sys; sys.argv=['app.monitoring_longrun','--customers','"+str(longrun_customers)+"']; "+bootstrap
-                if combined_profile is not None and not matched_layout:bootstrap="import sys; sys.argv=['app.monitoring_combined','--customers','"+str(combined_profile)+"']; "+bootstrap
+                if longrun_customers is not None:bootstrap="import sys; sys.argv=['app.monitoring_longrun','--customers','"+str(longrun_customers)+"'"+scale+"]; "+bootstrap
+                if combined_profile is not None and not matched_layout:bootstrap="import sys; sys.argv=['app.monitoring_combined','--customers','"+str(combined_profile)+"'"+scale+"]; "+bootstrap
                 if matched_layout:bootstrap="import sys; sys.argv=['app.monitoring_matched','--layout','"+matched_layout+"']; "+bootstrap
                 arguments[1]='create';arguments.remove('--rm');arguments[-2:]=['-c',bootstrap]
                 command(arguments)
@@ -322,11 +327,11 @@ def measure(backend, postgres, output, *, soak=False, stack_profile=False, exten
                     stream.write(result.stderr.replace('synthetic-ci-only','[REDACTED]'))
                 raise RuntimeError('Diagnostic/benchmark process failed; completed reports, protected stderr and journals retained')
             if mature and not combined and [r.get('seed_samples_per_device') for r in rows] != ([1000] if storage_profile else [0,60,100,1000,2000]):raise ValueError('Incomplete mature history profiles; all results retained')
-            if [r.get('devices') for r in rows] != ([1000] if storage_profile else [1000]*(1 if combined_profile else 3) if combined else [1000]*5 if mature else [1000] if soak else [250,500,1000]):raise ValueError('Incomplete benchmark evidence')
+            if [r.get('devices') for r in rows] != ([1000] if storage_profile else [devices]*(1 if combined_profile else 3) if combined else [devices]*5 if mature else [devices] if soak else standard_sizes(devices)):raise ValueError('Incomplete benchmark evidence')
             for row in rows:
                 if row['samples_and_unique_receipts'] != row['devices']*expected_rounds or len(row['rounds']) != expected_rounds:raise ValueError('Lost sample/receipt evidence')
                 if row.get('spool_parent') != 'explicit_private_volume':raise ValueError('Durable outbox profile was not used')
-        samples=[round['elapsed_seconds'] for record in records if record['devices']==1000 for round in record['rounds']]
+        samples=[round['elapsed_seconds'] for record in records if record['devices']==devices for round in record['rounds']]
         report['sustained'] = soak
         report.update(min_seconds=min(samples),median_seconds=statistics.median(samples),max_seconds=max(samples),
                       target_status='PASS' if max(samples)<=15 else 'FAIL', measured_rounds=len(samples))
@@ -432,15 +437,31 @@ def require_durable_profile(report, *, allow_storage_diagnostic=False):
         raise ValueError('PostgreSQL durability evidence is incomplete')
 
 
-def require_acceptance(report):
+def standard_sizes(devices):
+    return [size for size in (250,500,1000) if size<=devices]
+
+
+def require_devices(devices):
+    # 1000 stays the acceptance workload. 500 is the owner-approved capacity class of one
+    # host (docs/release/PERFORMANCE-POLICY.md) and never proves 1000.
+    if type(devices) is not int or devices not in (500,1000):raise ValueError('Designated 500 or 1000 device workload required')
+
+
+def require_target(report, devices):
+    require_devices(devices)
+    if report.get('target_devices',1000)!=devices:raise ValueError('Report was measured for another device count')
+
+
+def require_acceptance(report, *, devices=1000):
+    require_target(report,devices)
     if report.get('extended_diagnostic') or report.get('mature_diagnostic') or any(r.get('extended_diagnostic') or r.get('mature_diagnostic') for r in report.get('records', [])):
         raise ValueError('Diagnostic execution cannot certify performance acceptance')
     """Release gate: recompute the complete original profile, never trust a label."""
     require_durable_profile(report)
     records = report.get('records', [])
-    expected = {(repeat, size) for repeat in (1,2,3) for size in (250,500,1000)}
+    expected = {(repeat, size) for repeat in (1,2,3) for size in standard_sizes(devices)}
     identities = [(row.get('repeat'), row.get('devices')) for row in records]
-    if len(records) != 9 or len(set(identities)) != 9 or set(identities) != expected:
+    if len(records) != len(expected) or len(set(identities)) != len(expected) or set(identities) != expected:
         raise ValueError('All independent invocations and workload sizes required')
     times = []
     for row in records:
@@ -460,15 +481,16 @@ def require_acceptance(report):
                 raise ValueError('Invalid timing or missing samples')
             if result.get('phase_profile_inclusive', {}).get('durability.fsync', {}).get('calls', 0) < size*3:
                 raise ValueError('File and directory fsync evidence is incomplete')
-            if size == 1000:
+            if size == devices:
                 times.append(seconds)
     if (len(times) != 18 or report.get('measured_rounds') != 18
             or report.get('target_seconds') != 15 or report.get('target_status') != 'PASS'
             or max(times) > 15):
-        raise ValueError('Full durable 1000-device 15-second target failed; complete evidence retained')
+        raise ValueError(f'Full durable {devices}-device 15-second target failed; complete evidence retained')
 
 
-def require_soak(report):
+def require_soak(report, *, devices=1000):
+    require_target(report,devices)
     if report.get('extended_diagnostic') or report.get('mature_diagnostic') or any(r.get('extended_diagnostic') or r.get('mature_diagnostic') for r in report.get('records', [])):
         raise ValueError('Diagnostic execution cannot certify performance acceptance')
     """Fail closed on weakened or incomplete sustained evidence; standard gate is unchanged."""
@@ -478,11 +500,11 @@ def require_soak(report):
     row=rows[0]
     if row.get('diagnostic_sampling_enabled'):
         raise ValueError('Diagnostic stack profiles cannot certify performance acceptance')
-    if (row.get('devices')!=1000 or row.get('sites')!=40 or row.get('concurrency')!=8
+    if (row.get('devices')!=devices or row.get('sites')!=40 or row.get('concurrency')!=8
         or not row.get('sustained') or isinstance(row.get('wall_seconds'),bool)
         or not isinstance(row.get('wall_seconds'),(float,int))
         or not math.isfinite(row['wall_seconds']) or row['wall_seconds']<1770
-        or row.get('scheduled_interval_seconds')!=30 or row.get('samples_and_unique_receipts')!=60000
+        or row.get('scheduled_interval_seconds')!=30 or row.get('samples_and_unique_receipts')!=devices*60
         or row.get('spool_parent')!='explicit_private_volume'):
         raise ValueError('Sustained workload or wall clock changed')
     rounds=row.get('rounds',[])
@@ -492,11 +514,52 @@ def require_soak(report):
     for result in rounds:
         seconds=result.get('elapsed_seconds')
         if (isinstance(seconds,bool) or not isinstance(seconds,(float,int))
-            or not math.isfinite(seconds) or not 0 < seconds <= 15 or result.get('samples')!=1000
-            or result.get('phase_profile_inclusive',{}).get('durability.fsync',{}).get('calls',0)<3000):
+            or not math.isfinite(seconds) or not 0 < seconds <= 15 or result.get('samples')!=devices
+            or result.get('phase_profile_inclusive',{}).get('durability.fsync',{}).get('calls',0)<devices*3):
             raise ValueError('Sustained timing, samples or fsync requirement failed')
     if report.get('measured_rounds')!=60 or report.get('target_seconds')!=15 or report.get('target_status')!='PASS':
         raise ValueError('Sustained summary incomplete')
+
+
+def require_mature(report, *, devices=1000):
+    """Every retained-history depth, complete and within the unchanged 15-second target."""
+    require_target(report,devices)
+    profiles = report.get("records", [])
+    if [r.get("seed_samples_per_device") for r in profiles] != [0, 60, 100, 1000, 2000]:
+        raise ValueError("Every mature dataset profile required")
+    for profile in profiles:
+        depth = profile["seed_samples_per_device"]
+        rows = profile.get("rounds", [])
+        if (
+            len(rows) != 6
+            or profile.get("devices") != devices
+            or profile.get("sites") != 40
+        ):
+            raise ValueError("Complete mature workload required")
+        for n, row in enumerate(rows, 1):
+            state = row.get("stability", {})
+            if (
+                row.get("round") != n
+                or not 0 < row.get("elapsed_seconds", 0) <= 15
+                or row.get("samples") != devices
+                or state.get("samples") != (depth + n) * devices
+                or state.get("receipts") != (depth + n) * devices
+                or any(
+                    state.get(k) != 0
+                    for k in [
+                        "leased",
+                        "due",
+                        "outbox",
+                        "incorrect_device_counts",
+                        "duplicate_sample_slots",
+                        "incorrect_receipt_devices",
+                    ]
+                )
+            ):
+                raise ValueError(
+                    "Mature performance/integrity remains unresolved; no rc.2"
+                )
+    return True
 
 
 def require_isolation(companion):
@@ -508,6 +571,7 @@ def require_isolation(companion):
 
 
 def require_matched(report):
+    require_target(report,1000)
     require_durable_profile(report)
     from qualified_environment import validate
     validate(report.get('execution_environment',{}))
@@ -526,7 +590,8 @@ def require_matched(report):
     if row.get('combined_workload',{}).get('errors') or row.get('combined_workload',{}).get('pool_checked_out_at_stop')!=0:raise ValueError('Matched workload failed')
     return True
 
-def require_six_hour(report):
+def require_six_hour(report, *, devices=1000):
+    require_target(report,devices)
     require_durable_profile(report)
     from qualified_environment import validate
     validate(report.get('execution_environment',{}))
@@ -538,14 +603,15 @@ def require_six_hour(report):
     if count not in (500,1000,2500) or c.get('errors')!=[] or c.get('pool_checked_out_at_stop')!=0 or c.get('worker_threads')!=1 or c.get('database_pool_size')!=1 or c.get('dashboard_http_concurrency')!=1 or not c.get('same_backend_resource_limit') or c.get('successful_authentications',0)<40 or len(c.get('cycles',[]))<1800 or c.get('fixture_http_requests',0)<280:raise ValueError('Continuous bounded combined activity required throughout six hours')
     for cycle in c['cycles']:
         if cycle.get('canonical_tickets')!=1 or cycle.get('summary',{}).get('active_services')!=count or cycle.get('summary',{}).get('active_customers')!=count or not cycle.get('summary',{}).get('counts_reconciled'):raise ValueError('Six-hour customer/ticket totals do not reconcile')
-    if row.get('devices')!=1000 or row.get('sites')!=40 or row.get('concurrency')!=8 or row.get('seed_samples_per_device')!=1000 or row.get('wall_seconds',0)<21600 or row.get('samples_and_unique_receipts')!=721000 or len(rounds)!=721:raise ValueError('Six full measured hours and original workload required')
+    if row.get('devices')!=devices or row.get('sites')!=40 or row.get('concurrency')!=8 or row.get('seed_samples_per_device')!=1000 or row.get('wall_seconds',0)<21600 or row.get('samples_and_unique_receipts')!=devices*721 or len(rounds)!=721:raise ValueError('Six full measured hours and original workload required')
     for n,r in enumerate(rounds,1):
         state=r.get('stability',{});pool=r.get('runtime_diagnostics',{}).get('pool',{})
-        if r.get('round')!=n or not 0<r.get('elapsed_seconds',0)<=15 or r.get('samples')!=1000 or state.get('samples')!=(1000+n)*1000 or state.get('receipts')!=(1000+n)*1000 or any(state.get(k)!=0 for k in ('leased','due','outbox','incorrect_device_counts','duplicate_sample_slots','incorrect_receipt_devices')) or pool.get('checked_out')!=0 or pool.get('checkouts')!=pool.get('checkins') or r.get('phase_profile_inclusive',{}).get('durability.fsync',{}).get('calls',0)<3000:raise ValueError('Six-hour performance/durability/integrity remains failed; every round retained')
+        if r.get('round')!=n or not 0<r.get('elapsed_seconds',0)<=15 or r.get('samples')!=devices or state.get('samples')!=(1000+n)*devices or state.get('receipts')!=(1000+n)*devices or any(state.get(k)!=0 for k in ('leased','due','outbox','incorrect_device_counts','duplicate_sample_slots','incorrect_receipt_devices')) or pool.get('checked_out')!=0 or pool.get('checkouts')!=pool.get('checkins') or r.get('phase_profile_inclusive',{}).get('durability.fsync',{}).get('calls',0)<devices*3:raise ValueError('Six-hour performance/durability/integrity remains failed; every round retained')
     return True
 
 
-def require_combined(report, *, profile=None):
+def require_combined(report, *, profile=None, devices=1000):
+    require_target(report,devices)
     from qualified_environment import validate
     if report.get('matched_diagnostic'):raise ValueError('Matched diagnosis cannot qualify combined workload')
     require_durable_profile(report)
@@ -563,7 +629,7 @@ def require_combined(report, *, profile=None):
     for count,row in zip(expected,records):
         companion=row.get('combined_workload',{})
         require_isolation(companion)
-        if row.get('devices')!=1000 or row.get('sites')!=40 or row.get('concurrency')!=8 or row.get('sustained') is not True or row.get('scheduled_interval_seconds')!=30 or row.get('seed_samples_per_device')!=1000 or len(row.get('rounds',[]))!=60 or row.get('samples_and_unique_receipts')!=60000 or row.get('wall_seconds',0)<1770:
+        if row.get('devices')!=devices or row.get('sites')!=40 or row.get('concurrency')!=8 or row.get('sustained') is not True or row.get('scheduled_interval_seconds')!=30 or row.get('seed_samples_per_device')!=1000 or len(row.get('rounds',[]))!=60 or row.get('samples_and_unique_receipts')!=devices*60 or row.get('wall_seconds',0)<1770:
             raise ValueError('Complete unchanged combined monitoring workload required')
         cycles=companion.get('cycles',[])
         if companion.get('customer_mappings')!=count or companion.get('errors')!=[] or companion.get('pool_checked_out_at_stop')!=0 or len(cycles)<100 or companion.get('fixture_http_requests',0)<20 or companion.get('successful_authentications',0)<2 or companion.get('worker_threads')!=1 or companion.get('dashboard_http_concurrency')!=1 or companion.get('database_pool_size')!=1 or not companion.get('same_backend_resource_limit'):
@@ -575,9 +641,9 @@ def require_combined(report, *, profile=None):
         for n,r in enumerate(row['rounds'],1):
             state=r.get('stability',{})
             pool=r.get('runtime_diagnostics',{}).get('pool',{})
-            if pool.get('checked_out')!=0 or pool.get('checkouts')!=pool.get('checkins') or r.get('phase_profile_inclusive',{}).get('durability.fsync',{}).get('calls',0)<3000:
+            if pool.get('checked_out')!=0 or pool.get('checkouts')!=pool.get('checkins') or r.get('phase_profile_inclusive',{}).get('durability.fsync',{}).get('calls',0)<devices*3:
                 raise ValueError('Combined connection or filesystem durability evidence incomplete')
-            if r.get('combined_customer_mappings')!=count or r.get('round')!=n or not 0<r.get('elapsed_seconds',0)<=15 or r.get('samples')!=1000 or state.get('samples')!=(1000+n)*1000 or state.get('receipts')!=(1000+n)*1000 or any(state.get(k)!=0 for k in ('leased','due','outbox','incorrect_device_counts','duplicate_sample_slots','incorrect_receipt_devices')):
+            if r.get('combined_customer_mappings')!=count or r.get('round')!=n or not 0<r.get('elapsed_seconds',0)<=15 or r.get('samples')!=devices or state.get('samples')!=(1000+n)*devices or state.get('receipts')!=(1000+n)*devices or any(state.get(k)!=0 for k in ('leased','due','outbox','incorrect_device_counts','duplicate_sample_slots','incorrect_receipt_devices')):
                 raise ValueError('Combined performance or integrity failed; all rounds retained')
     return True
 
@@ -591,7 +657,7 @@ def main(argv=None):
                    help='Fail after retaining evidence unless every full-durable round meets the unchanged target')
     p.add_argument('--soak',action='store_true',help='Additional 60-round real-clock durable soak; does not replace original benchmark')
     p.add_argument('--diagnostic-stacks',action='store_true',help='One separately labelled diagnostic repeat; cannot certify acceptance')
-    p.add_argument('--verify-source',action='store_true',help='Bind mature diagnostic to exact committed backend source before rc.2 qualification')
+    p.add_argument('--verify-source',action='store_true',help='Bind mature or original profiles to exact committed backend source before rc.2 qualification')
     p.add_argument('--mature-diagnostic',action='store_true',help='Separate0/60/100/1000/2000 retained-samples/device diagnostics')
     p.add_argument('--six-hour-diagnostic',action='store_true',help='Separate721-round six-hour diagnostic; never acceptance')
     p.add_argument('--extended-diagnostic',action='store_true',help='Separate120-round60-minute diagnostic; never an acceptance substitute')
@@ -601,7 +667,9 @@ def main(argv=None):
     p.add_argument('--combined-diagnostic',action='store_true',help='Separate shared-schema500/1000/2500 customer workload with60real-clock mature rounds each')
     p.add_argument('--support-load',action='store_true',help='Additional bounded synthetic support worker on the same durable PostgreSQL instance; original monitoring profile unchanged')
     p.add_argument('--storage-profile',choices=tuple(STORAGE_PROFILES),help='Separate fixed PG16 storage experiment; cannot certify acceptance')
+    p.add_argument('--devices',type=int,choices=(500,1000),default=1000,help='Designated device count; 500 is a separate capacity class and never qualifies 1000')
     a=p.parse_args(argv)
+    if a.devices!=1000 and (a.storage_profile or a.matched_layout or a.diagnostic_stacks or a.extended_diagnostic):p.error('Separate diagnostics keep the original 1000-device workload')
     if a.storage_profile and any((a.require_target,a.soak,a.diagnostic_stacks,a.extended_diagnostic,a.mature_diagnostic,a.six_hour_diagnostic,a.support_load,a.matched_layout,a.combined_profile,a.combined_diagnostic,a.longrun_customers)):
         p.error('Storage experiment is separate; never combine with an acceptance mode')
     if a.matched_layout and any((a.combined_diagnostic,a.six_hour_diagnostic,a.extended_diagnostic,a.mature_diagnostic,a.soak,a.require_target,a.support_load)):p.error('Separate matched diagnosis required')
@@ -626,16 +694,18 @@ def main(argv=None):
     elif a.soak:options={'soak':True}
     elif a.diagnostic_stacks:options={'stack_profile':True}
     if a.support_load:options['support_load']=True
+    if a.verify_source and a.require_target:options['verify_source']=True
+    if a.devices!=1000:options['devices']=a.devices
     report=measure(a.backend,a.postgres,a.output,**options)
 
-    if a.longrun_customers:require_six_hour(report)
+    if a.longrun_customers:require_six_hour(report,devices=a.devices)
     if a.storage_profile:
         from storage_experiments import require_storage
         require_storage(report)
     if a.matched_layout:require_matched(report)
-    if a.combined_diagnostic:require_combined(report,profile=a.combined_profile)
+    if a.combined_diagnostic:require_combined(report,profile=a.combined_profile,devices=a.devices)
     if a.require_target:
-        require_soak(report) if a.soak else require_acceptance(report)
+        require_soak(report,devices=a.devices) if a.soak else require_acceptance(report,devices=a.devices)
 
 
 if __name__=='__main__':

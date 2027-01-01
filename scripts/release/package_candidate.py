@@ -12,6 +12,7 @@ import tempfile
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"host"))
 from lab import audit_json
+from integration_manifest import migration_inventory
 
 VERSION = 'noc-140f-unqualified'
 BASELINE = 'b01514ff4a119005a1967dc710d8dc83e3c9a96c'
@@ -100,7 +101,27 @@ def evidence_files(folder, commit, tree, *, required_images=frozenset()):
     return files,sorted(sboms),summaries
 
 
-def assemble(root, evidence, output, *, qualification=None):
+def performance_status(proof, timing):
+    """State plainly what the package proves about speed. Shared runners never qualify it."""
+    status={'status':'NOT QUALIFIED','authority':'Dedicated Ubuntu 24.04 host that passes qualification_preflight.py',
+            'policy':'docs/release/PERFORMANCE-POLICY.md','outstanding':['original','combined','six-hour'],
+            'shared_runner_diagnostics':timing or 'NOT PROVIDED'}
+    if proof is not None:status.update(status='HOST RESULTS VERIFIED; OWNER REVIEW REQUIRED',outstanding=['owner review and acceptance'])
+    return status
+
+
+def timing_diagnostics(folder):
+    """Recompute both recorded shared-runner results from their raw reports; failures stay included."""
+    from shared_runner_timing import GATES,OVER,REPORTS,record
+    rows=[]
+    for profile in GATES:
+        stored=json.loads((folder/f'timing-{profile}.json').read_text())
+        if stored!=record(folder/REPORTS[profile],profile,1 if stored['timing']==OVER else 0):raise ValueError('Shared-runner diagnostic does not match its report')
+        rows.append(stored)
+    return rows
+
+
+def assemble(root, evidence, output, *, qualification=None, timing=None):
     root=root.resolve()
     if git(root,'rev-parse','--is-shallow-repository').strip()!=b'false':raise ValueError('Full source history required; shallow checkout rejected')
     try:git(root,'merge-base','--is-ancestor',BASELINE,'HEAD')
@@ -109,21 +130,26 @@ def assemble(root, evidence, output, *, qualification=None):
     if output.resolve().is_relative_to(root):raise ValueError('Output must be outside clean source')
     if git(root,'status','--porcelain','--untracked-files=all').strip():raise ValueError('Clean reviewed source required')
     commit=git(root,'rev-parse','HEAD').decode().strip();tree=git(root,'rev-parse','HEAD^{tree}').decode().strip()
+    migrations={name:git(root,'show',commit+':'+name).decode() for name in git(root,'ls-tree','-r','--name-only',commit,'--','backend/alembic/versions').decode().splitlines() if name.endswith('.py')}
+    head=migration_inventory(sources=migrations)[-1]['revision']
     tracked=set(git(root,'ls-files').decode().splitlines())
     if not set(REQUIRED)<=tracked:raise ValueError('Incomplete installer source')
     version=VERSION
     proof=None
     if qualification is not None:
-        from collect_qualification import validate
+        from collect_qualification import REPORTS,validate
         proof=json.loads(qualification.read_text());validate(proof,commit)
-        if any(proof[k].get('source_tree')!=tree for k in ['long_duration','mature','combined']):raise ValueError('Long-duration source tree mismatch')
+        if any(proof[k].get('source_tree')!=tree for k in REPORTS):raise ValueError('Host evidence source tree mismatch')
         version='noc-140-rc.2'
-    required_images={proof[mode][role] for mode in ("long_duration","mature","combined") for role in ("backend","postgres")} if proof is not None else frozenset()
+    required_images={proof[mode][role] for mode in REPORTS for role in ("backend","postgres")} if proof is not None else set()
+    diagnostics=timing_diagnostics(timing) if timing is not None else None
+    required_images|={row[role] for row in diagnostics or [] for role in ("backend","postgres")}
     files,sboms,summaries=evidence_files(evidence,commit,tree,required_images=required_images)
     if proof is not None:
         files['qualification.json']=(json.dumps(proof,indent=2,sort_keys=True)+'\n').encode()
     manifest={'format':1,'version':version,'archive':f'nwo-noc-{version}-{commit[:12]}.tar.gz','purpose':'controlled-test candidate','production_authorized':False,
-              'repository':'treichhart1/nwo-noc','commit':commit,'tree':tree,'migration_head':'0043_customer_health',
+              'performance_qualification':performance_status(proof,diagnostics),
+              'repository':'treichhart1/nwo-noc','commit':commit,'tree':tree,'migration_head':head,
               'build_material_image_references':json.loads((root/'deploy/image-lock.json').read_text()),
               'tested_runtime_image_identities':[{'image_id':r['image_id'],'high':r['high'],'critical':r['critical'],'total':r['total']} for r in summaries],
               'sboms':sboms,'images_included':False,
@@ -146,6 +172,7 @@ def assemble(root, evidence, output, *, qualification=None):
     files['START-HERE.md']=f'''# {version} — controlled test only
 
 Source: {commit}\nTree: {tree}\nProduction authorization: NO.
+Performance: {manifest['performance_qualification']['status']}. Timings from shared CI runners are diagnostics only; see docs/release/PERFORMANCE-POLICY.md.
 
 Verify the independently reviewed outer SHA256 first, extract without root, then:
 
@@ -170,7 +197,7 @@ python3 scripts/host/preflight.py --json
 python3 scripts/host/lab.py plan --commit {commit} --tree {tree}
 ```
 
-Read docs/release/NOC-140F/INSTALLATION.md and the existing handbook before any separately authorized future preparation/installation. The bundle retains only the candidate and explicitly required non-ancestor integration audit history, without merging alternative branches. Unqualified artifacts are review-only. No automatic host changes. This package contains source/history, templates, migration history, complete supplied SBOM/scan evidence and utilities; images are not shipped or approved. Legal, vendor-native risks, VPN/MFA, production signing, hardware/provider and physical off-site recovery acceptance remain open. Checksums are integrity, not authentication or production approval. No production signing keys exist in this package.
+Read docs/release/NOC-143/INSTALL-VM106.md, docs/release/NOC-140F/INSTALLATION.md and the existing handbook before any separately authorized future preparation/installation. The bundle retains only the candidate and explicitly required non-ancestor integration audit history, without merging alternative branches. Unqualified artifacts are review-only. No automatic host changes. This package contains source/history, templates, migration history, complete supplied SBOM/scan evidence and utilities; images are not shipped or approved. Legal, vendor-native risks, VPN/MFA, production signing, hardware/provider and physical off-site recovery acceptance remain open. Checksums are integrity, not authentication or production approval. No production signing keys exist in this package.
 '''.encode()
     files['CONTENTS.sha256']=''.join(hashlib.sha256(raw).hexdigest()+'  '+name+'\n' for name,raw in sorted(files.items())).encode()
     archive=output/manifest['archive']
@@ -191,5 +218,6 @@ if __name__=='__main__':
     parser.add_argument('--evidence',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--qualification',type=Path,help='Authenticated two-workflow first-attempt13/13 evidence; only then prepare rc.2')
-    a=parser.parse_args();m=assemble(a.source,a.evidence,a.output,qualification=a.qualification)
-    print(json.dumps({'version':m['version'],'commit':m['commit'],'tree':m['tree'],'production_authorized':False}))
+    parser.add_argument('--shared-runner-timing',type=Path,help='Folder with both CI monitoring reports and their recorded diagnostics; required by the CI release job')
+    a=parser.parse_args();m=assemble(a.source,a.evidence,a.output,qualification=a.qualification,timing=a.shared_runner_timing)
+    print(json.dumps({'version':m['version'],'commit':m['commit'],'tree':m['tree'],'production_authorized':False,'performance':m['performance_qualification']['status'],'archive_sha256':(a.output/'SHA256SUMS').read_text().split()[0]}))

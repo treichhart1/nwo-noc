@@ -554,6 +554,8 @@ def test_stale_monitoring_never_reports_current_measurements(context):
         row.sampled_at = now() - timedelta(hours=1)
         db.flush()
         safe, private = collect(db, i["customer"], i["service"])
+        assert private["source_status"] == "authorized_local_records" and private["telemetry_freshness"] == "stale"
+        assert "source_status" not in safe and "telemetry_freshness" not in safe
         assert safe["evidence_status"] == "stale" and all(
             v is None for v in safe["measurements"].values()
         )

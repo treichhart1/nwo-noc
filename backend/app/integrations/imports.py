@@ -2,12 +2,18 @@
 from datetime import timedelta
 import hashlib
 import json
+import re
 from sqlalchemy import select,func
 from sqlalchemy.exc import IntegrityError
 from app.models.entities import Device, Site, NetworkLink, Sector, IntegrationBinding
 from app.integrations.normalization import identifier,mapping,text,number,mac,uisp_device
 
 MODELS={'device':Device,'site':Site,'link':NetworkLink,'sector':Sector}
+
+def uisp_source(source):
+    if source != 'uisp' and (not isinstance(source,str) or not re.fullmatch(r'uisp:[a-z][a-z0-9-]{0,23}',source)):
+        raise ValueError('Explicit UISP source namespace required')
+    return source
 
 
 def binding(db,integration,kind,external):
@@ -51,7 +57,15 @@ def apply(db,integration,kind,external,values,now,*,observed=None,existing=None)
     return item,conflicts
 
 
-def import_inventory(db,snapshot,now,credentials=(),*,progress=None):
+def import_inventory(db,snapshot,now,credentials=(),*,progress=None,source='uisp',site_mappings=None):
+    source=uisp_source(source)
+    site_mappings=site_mappings or {}
+    if not isinstance(site_mappings,dict) or len(site_mappings)>256:
+        raise ValueError('Bounded reviewed site mappings required')
+    for external,site_id in site_mappings.items():
+        identifier(external,credentials)
+        if type(site_id) is not int or site_id<1 or db.get(Site,site_id) is None:
+            raise ValueError('Reviewed canonical site does not exist')
     def safe_id(value):return identifier(value,credentials)
     count=skipped=conflicts=0
     seen=set()
@@ -63,8 +77,23 @@ def import_inventory(db,snapshot,now,credentials=(),*,progress=None):
             seen.add(('site',external))
             values={'name':text(raw.get('name') or external,secrets=credentials),
                 'site_type':'core-pop' if raw.get('type')=='pop' else 'tower'}
-            existing=db.scalar(select(Site).where(Site.name==values['name']))
-            with db.begin_nested():_,n=apply(db,'uisp','site',external,values,now,existing=existing)
+            previous=binding(db,source,'site',external)
+            if external in site_mappings:
+                existing=db.get(Site,site_mappings[external])
+                if previous and previous.site_id!=existing.id:
+                    conflicts+=1;continue
+                # An explicit canonical association does not transfer ownership
+                # of its name, address or other operator-maintained metadata.
+                values={}
+            else:
+                existing=db.scalar(select(Site).where(Site.name==values['name']))
+                if source!='uisp' and existing is not None and previous is None:
+                    conflicts+=1;continue
+                if previous and 'name' not in (previous.values or {}):
+                    # A reviewed association never grants ownership of the
+                    # canonical site's name, even if a later batch omits a map.
+                    values={}
+            with db.begin_nested():_,n=apply(db,source,'site',external,values,now,existing=existing)
             conflicts+=n
         except (ValueError,TypeError,IntegrityError):skipped+=1
     for raw in snapshot.get('devices',[]):
@@ -77,37 +106,44 @@ def import_inventory(db,snapshot,now,credentials=(),*,progress=None):
                 values.pop('status',None);skipped+=1
             if observed:values['last_seen']=observed
             if values.get('site_id'):
-                site_id=mapped_id(db,'uisp','site',values['site_id'])
+                site_id=mapped_id(db,source,'site',values['site_id'])
                 if site_id:values['wisp_site_id']=site_id
-                elif values.get('site_name'):
+                elif source=='uisp' and values.get('site_name'):
                     site=db.scalar(select(Site).where(Site.name==values['site_name']))
                     if site:values['wisp_site_id']=site.id
-            existing=db.scalar(select(Device).where(Device.source=='uisp',Device.external_id==external))
+            existing=db.scalar(select(Device).where(Device.source==source,Device.external_id==external))
             if existing is None and values.get('mac_address'):
                 canonical=func.upper(func.replace(func.replace(Device.mac_address,':',''),'-',''))
                 matches=list(db.scalars(select(Device).where(canonical==values['mac_address'].replace(':',''))))
                 if len(matches)>1:conflicts+=1;continue
-                if matches:existing=matches[0]
+                if matches:
+                    if source!='uisp' and matches[0].source!=source:
+                        conflicts+=1;continue
+                    existing=matches[0]
             if existing is not None:
                 values.pop('enabled',None)
                 if values.get('mac_address') and existing.mac_address and mac(existing.mac_address)!=values['mac_address']:
                     conflicts+=1;continue
                 if existing.last_seen and (observed is None or observed<existing.last_seen):
                     values.pop('status',None);values.pop('last_seen',None);conflicts+=1
-            if existing is not None and existing.source!='uisp':
+            if existing is not None and existing.source!=source:
                 values={k:v for k,v in values.items() if k=='wisp_site_id'}
                 conflicts+=1
             with db.begin_nested():
-                item,n=apply(db,'uisp','device',external,values,now,observed=observed,existing=existing)
-                if item is not None:item.raw_data={'integration_provenance':{'uisp_id':external}}
+                item,n=apply(db,source,'device',external,values,now,observed=observed,existing=existing)
+                if item is not None and (item.raw_data is None or isinstance(item.raw_data,dict)):
+                    original=item.raw_data or {}
+                    provenance=original.get('integration_provenance')
+                    provenance=provenance if isinstance(provenance,dict) else {}
+                    item.raw_data={**original,'integration_provenance':{**provenance,'uisp_id':external,**({'uisp_server':source} if source!='uisp' else {})}}
             conflicts+=n;count+=1
         except (ValueError,TypeError,IntegrityError):skipped+=1
     for raw in snapshot.get('devices',[]):
         ident=mapping(mapping(raw).get('identification'));parent=ident.get('parentId')
         if not parent:continue
         try:
-            item_id=mapped_id(db,'uisp','device',safe_id(ident.get('id')))
-            parent_id=mapped_id(db,'uisp','device',safe_id(parent))
+            item_id=mapped_id(db,source,'device',safe_id(ident.get('id')))
+            parent_id=mapped_id(db,source,'device',safe_id(parent))
             if not item_id or not parent_id or item_id==parent_id:conflicts+=1;continue
             item=db.get(Device,item_id)
             if item.parent_device_id is None:item.parent_device_id=parent_id
@@ -122,21 +158,21 @@ def import_inventory(db,snapshot,now,credentials=(),*,progress=None):
                 seen.add((kind,external))
                 values={'name':text(raw.get('name') or external,secrets=credentials)}
                 if kind=='link':
-                    a=mapped_id(db,'uisp','site',safe_id(raw.get('fromSiteId')))
-                    z=mapped_id(db,'uisp','site',safe_id(raw.get('toSiteId')))
+                    a=mapped_id(db,source,'site',safe_id(raw.get('fromSiteId')))
+                    z=mapped_id(db,source,'site',safe_id(raw.get('toSiteId')))
                     if not a or not z or a==z:raise ValueError('unresolved sites')
                     values|={'a_site_id':a,'z_site_id':z,'link_type':'unlicensed-wireless',
                         'capacity_mbps':number(raw.get('capacityMbps'))}
-                    for source,target in [('fromDeviceId','a_device_id'),('toDeviceId','z_device_id')]:
-                        if raw.get(source):values[target]=mapped_id(db,'uisp','device',safe_id(raw[source]))
+                    for source_field,target in [('fromDeviceId','a_device_id'),('toDeviceId','z_device_id')]:
+                        if raw.get(source_field):values[target]=mapped_id(db,source,'device',safe_id(raw[source_field]))
                 else:
-                    site_id=mapped_id(db,'uisp','site',safe_id(raw.get('siteId')))
+                    site_id=mapped_id(db,source,'site',safe_id(raw.get('siteId')))
                     if not site_id:raise ValueError('unresolved site')
                     values|={'site_id':site_id,'frequency_mhz':number(raw.get('frequencyMhz'),100,100000),
                         'channel_width_mhz':number(raw.get('channelWidthMhz'),1,5000),
                         'capacity_mbps':number(raw.get('capacityMbps'))}
-                    if raw.get('deviceId'):values['device_id']=mapped_id(db,'uisp','device',safe_id(raw['deviceId']))
-                with db.begin_nested():_,n=apply(db,'uisp',kind,external,values,now)
+                    if raw.get('deviceId'):values['device_id']=mapped_id(db,source,'device',safe_id(raw['deviceId']))
+                with db.begin_nested():_,n=apply(db,source,kind,external,values,now)
                 conflicts+=n
             except (ValueError,TypeError,IntegrityError):skipped+=1
     return count,skipped,conflicts

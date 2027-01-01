@@ -23,6 +23,29 @@ def test_reviewed_inputs_and_plan_make_no_host_changes(tmp_path):
     command=plan(d,'six-hour',tmp_path)[0];assert '--longrun-customers' in command and command[-1]=='500'
 
 
+
+def test_500_device_class_is_explicit_in_every_measured_command(tmp_path):
+    p,d,at=fixture(tmp_path)
+    for devices in (None,1000,500):
+        if devices:d['devices']=devices
+        p.write_text(json.dumps(d));assert inputs(p,phase='six-hour',at=at)==d
+        for phase in ('original','combined','six-hour'):
+            for command in plan(d,phase,tmp_path):
+                assert ('--devices' in command)==(devices==500)
+                if devices==500:assert command[command.index('--devices')+1]=='500'
+    for bad in (250,True,'500',501):
+        d['devices']=bad;p.write_text(json.dumps(d))
+        with pytest.raises(ValueError):inputs(p,phase='six-hour',at=at)
+
+
+def test_separate_diagnostics_have_no_500_device_variant(tmp_path):
+    from pilot_benchmark import main,measure
+    for mode in (['--diagnostic-stacks'],['--extended-diagnostic'],['--matched-layout','process']):
+        with pytest.raises(SystemExit):main(['--backend','b','--postgres','p','--output',str(tmp_path/'x.json'),'--devices','500',*mode])
+    for options in ({'devices':250},{'devices':500,'extended':True},{'devices':500,'combined':True}):
+        with pytest.raises(ValueError):measure('b','p',tmp_path/'x.json',**options)
+
+
 @pytest.mark.parametrize('bad',['short_lease','naive_lease','purpose','approval','mutable_image','scan_hash','scan_identity','high','stale','public_file','capacity'])
 def test_unsafe_runner_inputs_rejected(tmp_path,bad):
     p,d,at=fixture(tmp_path)
@@ -98,7 +121,7 @@ def test_prepare_writes_private_exclusive_inputs_with_real_files(tmp_path,monkey
     monkeypatch.setattr(runner.subprocess,'check_output',output)
     target=tmp_path/'reviewed-inputs.json'
     args=SimpleNamespace(security=scans,backend=ids[0],postgres=ids[1],
-        authorization_reference='synthetic isolated test',lease_expires_at='2026-12-14T00:00:00Z',customers=500,inputs=target)
+        authorization_reference='synthetic isolated test',lease_expires_at='2026-12-14T00:00:00Z',customers=500,devices=500,inputs=target)
     runner.prepare(args)
     assert target.stat().st_mode&0o777==0o600
     original=target.read_bytes();assert json.loads(original)['backend']['image_id']==ids[0]
@@ -130,3 +153,24 @@ def test_execution_creates_private_command_log_and_preserves_failure(tmp_path,mo
     assert 'failed diagnostic retained' in log.read_text()
     assert json.loads((directory/'execution.json').read_text())['status']=='FAIL'
     assert 'command-0.log' in (directory/'SHA256SUMS').read_text()
+
+
+@pytest.mark.parametrize('slowest,code',[(15.0,0),(15.001,1),(None,1)])
+def test_original_phase_fails_on_a_slow_or_missing_mature_result(tmp_path,monkeypatch,slowest,code):
+    import qualification_runner as runner
+    from collect_qualification import PHASES
+    from types import SimpleNamespace
+    data={'backend':{'image_id':'sha256:'+'a'*64},'postgres':{'image_id':'sha256:'+'b'*64},
+          'customer_profile':500,'source_commit':'c'*40,'source_tree':'d'*40,
+          'lease_expires_at':(datetime.now(timezone.utc)+timedelta(hours=24)).isoformat()}
+    monkeypatch.setattr(runner,'inputs',lambda *a,**k:data)
+    monkeypatch.setattr(runner,'preflight',lambda *a,**k:{'status':'PASS'})
+    def execute(command,**kwargs):
+        target=Path(command[command.index('--output')+1])
+        if target.name=='mature.json' and slowest is not None:
+            report=proof()['mature'];report['records'][-1]['rounds'][0]['elapsed_seconds']=slowest;target.write_text(json.dumps(report))
+        return SimpleNamespace(returncode=0)
+    monkeypatch.setattr(runner.subprocess,'run',execute)
+    assert runner.run(SimpleNamespace(inputs=tmp_path/'inputs.json',phase='original',evidence=tmp_path,execute=True))==code
+    summary=json.loads(next(tmp_path.glob('run-*/execution.json')).read_text())
+    assert len(summary['results'])==PHASES['original'] and summary['status']==('FAIL' if code else 'PASS')

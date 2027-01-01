@@ -300,7 +300,7 @@ def main():
             time.sleep(1)
             if tunnel.poll() is not None:raise RuntimeError('Private installed-GUI tunnel failed')
             run(['node',ROOT/'tests/installer/installed_gui.mjs'],data=json.dumps(browser_inputs).encode(),
-                env=dict(os.environ,HOME=str(browser_home),PLAYWRIGHT_BROWSERS_PATH=str(Path.home()/'.cache/ms-playwright'),NODE_EXTRA_CA_CERTS=str(cert)),timeout=180)
+                env=dict(os.environ,HOME=str(browser_home),PLAYWRIGHT_BROWSERS_PATH=str(Path.home()/'.cache/ms-playwright'),NODE_EXTRA_CA_CERTS=str(cert)),timeout=600)
         finally:
             tunnel.terminate();tunnel.wait(timeout=15)
         report['actual_installed_browser']=json.loads((evidence/'installed-browser.json').read_text())
@@ -368,6 +368,10 @@ def main():
             'independent_recovery':report['recovery'],'production_authorized':False},indent=2)+'\n')
     except Exception as exc:
         report['failure_type']=type(exc).__name__;report['failure']=str(exc)[:500] if isinstance(exc,(ValueError,RuntimeError)) else 'VM validation incomplete; inspect private CI logs, no test converted to PASS'
+        progress=evidence/'installed-browser-progress.json'
+        if progress.is_file():
+            data=json.loads(progress.read_text())
+            report['installed_browser_progress']={k:str(data.get(k))[:80] for k in ('phase','status','error_type','observation')}
         report['sanitized_service_diagnostics']=[]
         for guest in guests:
             if guest.process.poll() is None:

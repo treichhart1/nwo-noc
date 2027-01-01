@@ -16,7 +16,7 @@ test('operator reviews private customer mappings, consent and maintenance or inc
  const integration=page.getByRole('region',{name:'Powercode integration',exact:true})
  await expect(integration).toContainText('blocked_contract_verification')
  await expect(integration).toContainText('200 customers')
- await expect(integration).toContainText('Native connection and external writes remain unavailable')
+ await expect(integration).toContainText('External writes remain disabled')
  const search=page.getByLabel('Customer, account, service, tower or access point',{exact:true})
  await search.fill('Synthetic Powercode Customer 0001');await page.getByRole('button',{name:'Search customers',exact:true}).click()
  await expect(region.getByRole('row').filter({hasText:'NOC95-C0001'})).toContainText('***0001')
