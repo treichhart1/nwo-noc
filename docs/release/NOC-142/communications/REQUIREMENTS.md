@@ -1,6 +1,8 @@
 # Customer communications and AI support audit
 
 > **Superseded for Pushover (2026-12-27):** the official documentation was obtained and native Pushover is implemented and tested with synthetic responses. See D038 in `COMPLETION.md`. Text below is kept as history.
+>
+> **Also superseded:** this first audit came before the work in [WORKSPACE.md](WORKSPACE.md) and [INBOX.md](INBOX.md), which added the inbox state, outage replies, on-call, several numbers with staff grants, VIP rules, reviewed and scheduled messages, degradation notices and the correlation report. Open items are in the [final list](../../NOC-144/README.md).
 
 Baseline `c5f368b346f3b69493e74999b17a145d2a6c2148`. Source/test-definition audit, not current execution or live acceptance. No requirement removed.
 

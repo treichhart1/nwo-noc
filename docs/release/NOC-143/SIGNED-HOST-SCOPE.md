@@ -40,6 +40,8 @@ Not possible by any setting: SNMP SET, walks, scans, caller-supplied OIDs, free 
 
 ## Prepare a collectors file
 
+Every `device_id` must already be in the inventory with the same address. Equipment that UISP does not know is added with the [reviewed import](../NOC-144/VM106-ACCEPTANCE.md#c3-add-the-router-to-the-inventory).
+
 Keep it on the NOC host, owned by root with mode `0600`. It holds **no credentials**. Never commit the real file.
 
 ```json

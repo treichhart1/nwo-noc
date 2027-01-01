@@ -1,12 +1,12 @@
 # Owner checklist
 
-The single list of what is still needed. Items that are already recorded are not repeated here. **Never send a password, key or private address through chat or GitHub.** Documents go to a private location, with their source and SHA-256.
+The detailed form of the [final list](../NOC-144/README.md), for ticking off. Items that are already recorded are not repeated here. **Never send a password, key or private address through chat or GitHub.** Documents go to a private location, with their source and SHA-256.
 
 ## Do first, in this order
 
-1. [ ] Wait until one commit passes all 26 CI jobs. No action needed.
+1. [ ] Check the [existing qualification VM](../NOC-144/QUALIFICATION-VM-CHECK.md). The commit to qualify must have passed all 26 CI jobs.
 2. [ ] Decide on repository privacy and how CI runs afterwards: [assessment](REPOSITORY-PRIVACY.md).
-3. [ ] Create the temporary qualification machine and run the three phases: [procedure](QUALIFICATION-HOST.md). Moving the timing decision there is approved ([policy](../PERFORMANCE-POLICY.md)); return the evidence for review.
+3. [ ] Prepare the qualification machine and run the three phases: [procedure](QUALIFICATION-HOST.md). Moving the timing decision there is approved ([policy](../PERFORMANCE-POLICY.md)); return the evidence for review.
 4. [ ] Review and accept the results in writing, then decide on the controlled installation on VM106 (section 10).
 
 5. [x] Lasting copies of the [old artifacts CI needs](REPOSITORY-PRIVACY.md#artifacts-that-ci-still-needs) are in the repository. Nothing to do.

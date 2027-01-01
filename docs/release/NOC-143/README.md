@@ -1,5 +1,7 @@
 # NOC-143 completion report
 
+> Later work and the current list of blockers: [NOC-144](../NOC-144/README.md).
+
 Final qualification and deployment preparation. Development is frozen except for critical defects.
 
 ## GO / NO-GO
@@ -19,7 +21,9 @@ A commit cannot contain its own results. For the commit that contains this file,
 
 | Commit | Run | Result |
 |---|---|---|
-| `915407f` | [push 52300698731](https://github.com/treichhart1/nwo-noc/actions/runs/52300698731) | Still running when written, but **will fail**: host package job, sustained timing step. Its log was not available yet, so the round time is not confirmed |
+| `effd23a` | [push 52313626404](https://github.com/treichhart1/nwo-noc/actions/runs/52313626404) | **Passed**, 13 of 13. Slowest shared-runner rounds: standard 8.658 s, sustained 9.929 s |
+| `effd23a` | [PR 52313633387](https://github.com/treichhart1/nwo-noc/actions/runs/52313633387) | **Passed**, 13 of 13. Shared-runner diagnostic over 15 s: standard 3 of 18 rounds, slowest 19.31 s; sustained 7 of 60, slowest 20.416 s. Not a pass for round time |
+| `915407f` | [push 52300698731](https://github.com/treichhart1/nwo-noc/actions/runs/52300698731) | **Failed**: host package job, 7 of 60 sustained rounds over 15 s, slowest 21.031 s, on slow storage. No data lost; then the RF release job |
 | `915407f` | [PR 52300710565](https://github.com/treichhart1/nwo-noc/actions/runs/52300710565) | **Passed**, 13 of 13 |
 | `cd0b099` | [push 52260568531](https://github.com/treichhart1/nwo-noc/actions/runs/52260568531) | **Failed**: two sustained rounds took 15.020 and 15.101 s on a slow processor; then the release job. [Analysis](PERFORMANCE.md#same-source-different-test-machines) |
 | `cd0b099` | [PR 52260575106](https://github.com/treichhart1/nwo-noc/actions/runs/52260575106) | **Passed**, 13 of 13 |

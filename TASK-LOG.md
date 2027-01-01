@@ -2,12 +2,12 @@
 
 Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 
-- **Updated:** 2026-12-28 UTC by Claude Code (NOC-143)
+- **Updated:** 2027-01-01 UTC by Claude Code (NOC-144)
 - **Active executor:** none; released after the push that contains this entry
 - **Branch / pull request:** `feature/noc-142-production-completion`, [#156](https://github.com/treichhart1/nwo-noc/pull/156), draft and stacked
-- **Commit:** the one containing this entry; previous pushed commit `915407fbf447453cf82b4aa5bfcd182512e85959`
+- **Commit:** the one containing this entry; previous pushed commit `effd23a7b2b453a6acf3fbd9fb90ed72c2b444e0`
 - **Migration head:** `0049_pushover_notifications` (`0001`-`0048` unchanged; no new migration)
-- **Decisions:** installation, live monitoring, production and LibreNMS retirement are all NO-GO. See the [NOC-143 report](docs/release/NOC-143/README.md)
+- **Decisions:** installation, live monitoring, production and LibreNMS retirement are all NO-GO. See the [final list](docs/release/NOC-144/README.md)
 - **Performance:** NOT QUALIFIED. Round time is judged only on the dedicated host ([policy](docs/release/PERFORMANCE-POLICY.md))
 - **Feature freeze:** only critical defects, missing security controls and existing acceptance requirements
 
@@ -31,11 +31,21 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 | `0322c04` | [PR 52234503063](https://github.com/treichhart1/nwo-noc/actions/runs/52234503063) | **Passed**, 13 of 13 |
 | `cd0b099` | [push 52260568531](https://github.com/treichhart1/nwo-noc/actions/runs/52260568531) | **Failed**: host package job, sustained rounds of 15.020 and 15.101 s on a slow processor; then the RF release job |
 | `cd0b099` | [PR 52260575106](https://github.com/treichhart1/nwo-noc/actions/runs/52260575106) | **Passed**, 13 of 13 |
-| `915407f` | [push 52300698731](https://github.com/treichhart1/nwo-noc/actions/runs/52300698731) | Still running when written, but **will fail**: host package job, sustained timing step. Its log was not available yet, so the round time is not confirmed |
+| `915407f` | [push 52300698731](https://github.com/treichhart1/nwo-noc/actions/runs/52300698731) | **Failed**: host package job, 7 of 60 sustained rounds over 15 s, slowest 21.031 s, on slow storage. No data lost; then the RF release job |
 | `915407f` | [PR 52300710565](https://github.com/treichhart1/nwo-noc/actions/runs/52300710565) | **Passed**, 13 of 13 |
+| `effd23a` | [push 52313626404](https://github.com/treichhart1/nwo-noc/actions/runs/52313626404) | **Passed**, 13 of 13. Slowest shared-runner rounds: standard 8.658 s, sustained 9.929 s |
+| `effd23a` | [PR 52313633387](https://github.com/treichhart1/nwo-noc/actions/runs/52313633387) | **Passed**, 13 of 13. Shared-runner diagnostic over 15 s: standard 3 of 18 rounds, slowest 19.31 s; sustained 7 of 60, slowest 20.416 s. Not a pass for round time |
 | This commit | Look up by commit | Not known when written |
 
-No commit since `0c97fcb` has 26 of 26. The host package jobs of the `fcb269e`, `22fc729` and `011394d` push runs passed.
+`effd23a` is the first commit since `0c97fcb` with 26 of 26, both on the first attempt. Its package (archive SHA-256 `8c0f7a02be260952ca2137c38e1c9aa14a4696b60c9f2463400ce8c630d392d9`) was downloaded and every checksum matched. **It is superseded** by the correction below. The host package jobs of the `fcb269e`, `22fc729` and `011394d` push runs passed.
+
+## Done in NOC-144
+
+- **Corrected (D051):** equipment that UISP does not know could not be enrolled with its real vendor, so SNMP, UPS and sensor monitoring could not be set up on an installed host. The reviewed import now takes `vendor` and `site`. The VM acceptance test used a direct database insert, which hid this; it now uses the import. No migration.
+- **Documents:** [final list](docs/release/NOC-144/README.md), [check of the existing qualification VM](docs/release/NOC-144/QUALIFICATION-VM-CHECK.md) and [VM106 installation and acceptance](docs/release/NOC-144/VM106-ACCEPTANCE.md).
+- **Host procedure:** its Docker block closed the SSH session on an error; corrected. It now uses `/srv/noc-144`, so older test files stay untouched, and starts the three phases with one command.
+- **Not done here:** the three qualification phases. No computer of the owner is attached to the development session.
+- **Verified locally:** default backend suite 2,887 passed, 1,623 skipped (nearly all need PostgreSQL); 32 inventory tests on PostgreSQL; signed-scope tests; Bandit. The VM check commands were run against stand-in Proxmox tools, not a real node.
 
 ## Done in NOC-143
 
@@ -98,18 +108,16 @@ The owner approved this in writing on 2026-12-28. No limit, workload, quota, dur
 
 ## Open
 
-1. All 26 jobs on one commit, on the first attempt. Slow rounds on GitHub no longer block this. Do not push unchanged or documentation-only commits to get a faster runner.
+1. 26 of 26 jobs for this commit, on the first attempt. Then it replaces `effd23a` as the candidate. Slow rounds on GitHub do not block this.
 2. **The dedicated host** for the original, combined 360-round and six-hour runs: [procedure](docs/release/NOC-143/QUALIFICATION-HOST.md).
-3. No outbound path for messages on the installed host (D048). Owner decision.
-4. Vendor documents: Aviat, RACOM RAy3, AF11, RouterOS 6.
-5. Everything in the [owner checklist](docs/release/NOC-143/OWNER-CHECKLIST.md).
+3. Everything in the [final list](docs/release/NOC-144/README.md): owner actions, external dependencies and production blockers.
 
 ## Next assignment
 
 Performance qualification, then controlled installation. No new features.
 
-1. Read the workflow results for this commit and record the run numbers here.
-2. If all 26 pass, this commit is the unqualified test candidate. Record the archive SHA-256 from the push run (job `RF offline release acceptance`). Use the push run: the pull request run packages a temporary merge commit. The accepted commit stays the one that passed; a later log-only commit does not replace it.
-3. Owner: create the temporary machine and run `original`, `combined` and `six-hour`.
+1. Read the workflow results for this commit and record the run numbers here with the next real change, not in a commit of their own.
+2. If all 26 pass, download the package of the **push** run and verify it. The pull request run packages a temporary merge commit. The accepted commit stays the one that passed; a later log-only commit does not replace it.
+3. Owner: run the two read-only checks of the existing qualification VM, then the three phases.
 4. Check the returned evidence with `collect_qualification.py` and update the decisions.
 5. Owner: review and accept the results in writing, then decide on installation on VM106.

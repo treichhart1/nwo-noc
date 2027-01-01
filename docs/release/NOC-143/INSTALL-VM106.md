@@ -1,5 +1,7 @@
 # Installation guide for VM106
 
+The whole sequence, with the live checks that follow, is in [VM106 installation and acceptance](../NOC-144/VM106-ACCEPTANCE.md). This page explains the installation part.
+
 **Not authorized yet.** Start only after written approval that names the accepted commit and the archive SHA-256. The package is a *controlled-test candidate*, not a production release. It installs with every integration off.
 
 Stay with the existing design: Ubuntu 24.04, Docker, private loopback HTTPS on port 18090, systemd services and encrypted backups.

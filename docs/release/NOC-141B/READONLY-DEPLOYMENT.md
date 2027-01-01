@@ -177,6 +177,9 @@ recovered installation starts offline and requires new host-bound authorization.
 
 ## Reviewed native inventory — routers absent from UISP
 
+> Since NOC-144 a row may also carry `vendor` (MikroTik if left out) and may name `site` instead of `site_id`,
+> so switches, UPS units and sensors can be enrolled for SNMP and ICMP.
+
 The existing device screen can edit canonical records but has no create action.
 Do not insert rows manually or manufacture UISP exports. This root-only local
 import uses the same canonical devices and integration provenance records. It

@@ -3064,6 +3064,33 @@
           "scope": "CI run 52198463816 found it; 2 of 260 loads stalled before the change, 0 of 264 after"
         }
       ]
+    },
+    {
+      "id": "D051",
+      "module": "Monitoring enrollment",
+      "feature": "Equipment of any vendor",
+      "implementation_status": "CORRECTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "The reviewed inventory import recorded every new device as MikroTik, so a switch, UPS or sensor unknown to UISP could not be monitored on an installed host. It now takes a vendor and a site name.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI, including the independent VM job"
+      ],
+      "acceptance_criteria": [
+        "A device of another vendor is enrolled by the supported import and collected under the signed scope"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/integrations/local_inventory.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "scope": "test_native_inventory.py; the installer acceptance now enrolls its SNMP switch through the same import"
+        }
+      ]
     }
   ]
 }

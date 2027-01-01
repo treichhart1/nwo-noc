@@ -78,13 +78,14 @@ def second_format(work, passed, *, host, state, release, run, entry, execute, fo
     while json.loads(run(["docker", "inspect", agent]).stdout)[0]["State"].get("Health", {}).get("Status") != "healthy":
         if time.monotonic() > deadline: raise RuntimeError("SNMP fixture did not become ready")
         time.sleep(1)
-    switch = json.loads(execute(f'''from app.core.database import SessionLocal
-from app.models.entities import Device
-import json
-with SessionLocal() as db:
- d=Device(source='manual',external_id='core-synthetic-switch',name='Synthetic core switch',vendor='Synthetic',ip_address={address!r},wisp_site_id={site_id!r},enabled=True,authorized=True)
- db.add(d);db.commit();print(json.dumps(d.id))
-'''))
+    # The supported path for equipment UISP does not know; never a manual database row.
+    inventory = folder / "switch-inventory.json"
+    core.write(inventory, json.dumps({"format": "noc-native-inventory-v1", "devices": [
+        {"external_id": "core-synthetic-switch", "name": "Synthetic core switch", "vendor": "Synthetic", "address": address, "site_id": site_id}]}))
+    importer = ["python3", str(release / "scripts/host/core_monitoring.py"), "import-devices", "--snapshot-file", str(inventory), "--administrator", "admin"]
+    reviewed = json.loads(run(importer).stdout)["source_sha256"]
+    switch = json.loads(run([*importer, "--approve-sha256", reviewed]).stdout)["devices"][0]["device_id"]
+    passed("core_reviewed_snmp_equipment_enrollment_without_manual_database_rows")
     router, router_address = routers[0]
     collectors = {"snmpv2c_approved": False, "enrolled": [
         {"kind": "snmp", "device_id": switch, "address": address, "interval_seconds": 60, "credential": "fixture-switch",

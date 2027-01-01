@@ -4,6 +4,8 @@ For all performance runs: original, combined and six-hour. This machine alone de
 
 **Not yet tried on a real host.** The Proxmox commands follow the Proxmox manual but were not run. The candidate check in section 3 was run with a real CI package. The phase script and the benchmark checks are covered by tests. Stop at the first error and keep its output.
 
+**Already have a qualification VM?** First run the two [read-only checks](../NOC-144/QUALIFICATION-VM-CHECK.md). If it is suitable, skip section 1 and any part of section 2 that is already done.
+
 ## Requirements
 
 | Item | Required by the checker | Use this |
@@ -95,18 +97,15 @@ sudo apt-get update && sudo apt-get -y full-upgrade && sudo apt-get install -y c
 Reconnect. Install Docker from its own signed repository. The key check must match:
 
 ```bash
-set -e
-curl -fsS --proto '=https' https://download.docker.com/linux/ubuntu/gpg -o /tmp/docker.asc
-test "$(gpg --show-keys --with-colons /tmp/docker.asc | awk -F: '$1=="fpr"{print $10; exit}')" = 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
-sudo install -m 0755 -d /etc/apt/keyrings && sudo install -m 0644 /tmp/docker.asc /etc/apt/keyrings/docker.asc
-echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable' | sudo tee /etc/apt/sources.list.d/docker.list
-sudo apt-get update && sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-sudo usermod -aG docker "$USER"
-sudo install -d -m 0700 -o "$USER" -g "$(id -gn)" /srv/noc-qualification /srv/noc-qualification/evidence
-set +e
+curl -fsS --proto '=https' https://download.docker.com/linux/ubuntu/gpg -o /tmp/docker.asc \
+  && test "$(gpg --show-keys --with-colons /tmp/docker.asc | awk -F: '$1=="fpr"{print $10; exit}')" = 9DC858229FC7DD38854AE2D88D81803C0EBFCD88 \
+  && sudo install -m 0755 -d /etc/apt/keyrings && sudo install -m 0644 /tmp/docker.asc /etc/apt/keyrings/docker.asc \
+  && echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable' | sudo tee /etc/apt/sources.list.d/docker.list \
+  && sudo apt-get update && sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin \
+  && sudo usermod -aG docker "$USER" && echo "Docker ready"
 ```
 
-Docker access equals root access, which is acceptable only because this machine is disposable. Log out and in again, then compare with the table above:
+Continue only if the last line says `Docker ready`. Docker access equals root access, which is acceptable only because this machine is disposable. Log out and in again, then compare with the table above:
 
 ```bash
 nproc; free -h; df -h /; findmnt -no FSTYPE,OPTIONS /; docker info --format '{{.ServerVersion}} cgroup v{{.CgroupVersion}} {{.CgroupDriver}} {{.Driver}}'; docker compose version; timedatectl show -p NTPSynchronized
@@ -114,22 +113,32 @@ nproc; free -h; df -h /; findmnt -no FSTYPE,OPTIONS /; docker info --format '{{.
 
 ## 3. Check the candidate and build the images
 
-Use the package from the accepted **push** run, and the commit, tree and archive SHA-256 handed over with it. The package says `NOT QUALIFIED`; that is correct until these runs are accepted. Sign in to GitHub on the management computer, open that run, download the artifact `nwo-noc-test-installation-package` and unzip it. GitHub keeps it for 30 days. Copy the `.tar.gz` inside it to the machine:
+Use the package from the accepted **push** run, and the commit, tree and archive SHA-256 handed over with it. The package says `NOT QUALIFIED`; that is correct until these runs are accepted. Sign in to GitHub on the management computer, open that run, download the artifact `nwo-noc-test-installation-package` and unzip it. GitHub keeps it for 30 days. Make a new private folder on the machine; an older `/srv/noc-qualification` stays as it is:
 
 ```bash
-scp nwo-noc-*.tar.gz nocqual@ADDRESS:/srv/noc-qualification/candidate.tar.gz
+sudo install -d -m 0700 -o "$USER" -g "$(id -gn)" /srv/noc-144 /srv/noc-144/evidence
 ```
 
-On the machine, set the three approved values:
+From the management computer, copy the `.tar.gz` to it:
 
 ```bash
+scp nwo-noc-*.tar.gz nocqual@ADDRESS:/srv/noc-144/candidate.tar.gz
+```
+
+On the machine, save the approved values once. Use your own approval reference and the real end of the reservation in UTC, at least 30 hours ahead. Do not write a time you have not reserved.
+
+```bash
+cat > ~/noc-144.env <<'VALUES'
+export NOC_QUALIFICATION_ROOT=/srv/noc-144
 export COMMIT=PASTE_THE_COMMIT TREE=PASTE_THE_TREE ARCHIVE_SHA256=PASTE_THE_ARCHIVE_SHA256
+export AUTH_REFERENCE='YOUR-APPROVAL-REFERENCE' LEASE_EXPIRES_AT='YYYY-MM-DDTHH:MM:SSZ'
+VALUES
 ```
 
 Check the archive, its contents and the source inside it. Continue only if the last line says `Source verified`:
 
 ```bash
-cd /srv/noc-qualification && echo "$ARCHIVE_SHA256  candidate.tar.gz" | sha256sum -c - \
+. ~/noc-144.env && cd "$NOC_QUALIFICATION_ROOT" && echo "$ARCHIVE_SHA256  candidate.tar.gz" | sha256sum -c - \
   && mkdir candidate && tar -xzf candidate.tar.gz -C candidate --strip-components=1 \
   && (cd candidate && sha256sum --quiet -c CONTENTS.sha256) \
   && git clone -q --no-checkout candidate/source.bundle source && git -C source checkout -q --detach "$COMMIT" \
@@ -140,7 +149,7 @@ cd /srv/noc-qualification && echo "$ARCHIVE_SHA256  candidate.tar.gz" | sha256su
 The machine needs no GitHub account or key, so this also works after the repository becomes private.
 
 ```bash
-docker build -t noc143-backend:test backend && docker build -t noc143-postgres:test -f deploy/Dockerfile.postgres .
+cd /srv/noc-144/source && docker build -t noc143-backend:test backend && docker build -t noc143-postgres:test -f deploy/Dockerfile.postgres .
 ```
 
 Look at the disk before spending a day on it. This writes a small file for about two minutes and removes it:
@@ -153,14 +162,8 @@ Read the `fdatasync` line under "one 8kB write". This is a warning, not a gate. 
 
 ## 4. Check the host
 
-Use your approval reference and the real end of the reservation in UTC. Do not write a time you have not reserved.
-
 ```bash
-export AUTH_REFERENCE='YOUR-APPROVAL-REFERENCE' LEASE_EXPIRES_AT='YYYY-MM-DDTHH:MM:SSZ'
-```
-
-```bash
-scripts/release/qualify_phase.sh original
+. ~/noc-144.env && cd /srv/noc-144/source && scripts/release/qualify_phase.sh original
 ```
 
 This scans both images, records their identities, contents and source, checks the host and prints the plan. It runs no benchmark. Every check must say `PASS`. `BLOCKED` names the reason and the remedy; correct the machine, never the checker. Two small test containers are started and removed; one is stopped on purpose for using too much memory.
@@ -173,33 +176,23 @@ Work inside `tmux`, so a lost SSH connection does not end the run. Detach with C
 tmux new -s noc
 ```
 
-**Original profiles**
+Start all three phases in the right order. Each one starts only if the one before it passed:
 
 ```bash
-scripts/release/qualify_phase.sh original --execute
+. ~/noc-144.env && cd /srv/noc-144/source && scripts/release/qualify_phase.sh original --execute && scripts/release/qualify_phase.sh combined --execute && scripts/release/qualify_phase.sh six-hour --execute && echo "ALL PHASES PASSED"
 ```
 
-**Combined workload**, only after the original phase passed
+To run one phase alone, use only its part, for example `scripts/release/qualify_phase.sh combined --execute`.
 
-```bash
-scripts/release/qualify_phase.sh combined --execute
-```
-
-**Genuine six-hour endurance run**, only after the combined phase passed
-
-```bash
-scripts/release/qualify_phase.sh six-hour --execute
-```
-
-Each command repeats the scan and host check first, because scans may be at most 24 hours old. If a reservation ends too soon, set a new real `LEASE_EXPIRES_AT`. During a run, do not reboot, update, snapshot, back up, migrate or suspend the machine.
+Each phase repeats the scan and host check first, because scans may be at most 24 hours old. If a reservation ends too soon, the phase refuses to start; put a new real `LEASE_EXPIRES_AT` in `~/noc-144.env`. During a run, do not reboot, update, snapshot, back up, migrate or suspend the machine.
 
 **Extra measurement of the new collectors.** This is information, not an acceptance gate, and it does not replace a phase. It shows whether the 18 to 20 second round seen on the development host also occurs on proper hardware. Run it after the phases:
 
 ```bash
-cd /srv/noc-qualification/source && python3 -m venv /srv/noc-qualification/venv && /srv/noc-qualification/venv/bin/pip install -q --require-hashes --only-binary=:all: -r backend/requirements-test.lock
+cd /srv/noc-144/source && python3 -m venv /srv/noc-144/venv && /srv/noc-144/venv/bin/pip install -q --require-hashes --only-binary=:all: -r backend/requirements-test.lock
 docker run -d --rm --name noc143-collector-db -p 127.0.0.1:55499:5432 -e POSTGRES_DB=nwo_noc -e POSTGRES_USER=nwo_noc -e POSTGRES_PASSWORD=disposable-test-only noc143-postgres:test && sleep 10
 export DATABASE_URL=postgresql+psycopg://nwo_noc:disposable-test-only@127.0.0.1:55499/nwo_noc
-(cd backend && for run in 1 2 3; do RF_INTEGRATION_TEST_DATABASE_URL=$DATABASE_URL SECRET_KEY=disposable-test-only-disposable-test-only ADMIN_PASSWORD=disposable-test-only /srv/noc-qualification/venv/bin/python -m pytest -q -s tests/test_combined_collectors_postgres.py; done) 2>&1 | tee /srv/noc-qualification/evidence/collectors.log
+(cd backend && for run in 1 2 3; do RF_INTEGRATION_TEST_DATABASE_URL=$DATABASE_URL SECRET_KEY=disposable-test-only-disposable-test-only ADMIN_PASSWORD=disposable-test-only /srv/noc-144/venv/bin/python -m pytest -q -s tests/test_combined_collectors_postgres.py; done) 2>&1 | tee /srv/noc-144/evidence/collectors.log
 docker rm -f noc143-collector-db
 ```
 
@@ -212,17 +205,17 @@ Accept a phase only if the last line says `"status": "PASS"`. That line appears 
 Each run has a private `run-<time>` directory with the host check, logs, raw results, `execution.json` and `SHA256SUMS`. Include failed runs.
 
 ```bash
-cd /srv/noc-qualification/evidence && for d in run-*/; do (cd "$d" && sha256sum --quiet -c SHA256SUMS && echo "$d OK"); done
+cd /srv/noc-144/evidence && for d in run-*/; do (cd "$d" && sha256sum --quiet -c SHA256SUMS && echo "$d OK"); done
 ```
 
 ```bash
-cd /srv/noc-qualification && tar -czf noc143-qualification-evidence.tar.gz evidence attempts && sha256sum noc143-qualification-evidence.tar.gz && ls -lh noc143-qualification-evidence.tar.gz
+cd /srv/noc-144 && tar -czf noc143-qualification-evidence.tar.gz evidence attempts && sha256sum noc143-qualification-evidence.tar.gz && ls -lh noc143-qualification-evidence.tar.gz
 ```
 
 On the **management computer**, copy it and compare the hash:
 
 ```bash
-scp nocqual@ADDRESS:/srv/noc-qualification/noc143-qualification-evidence.tar.gz . && sha256sum noc143-qualification-evidence.tar.gz
+scp nocqual@ADDRESS:/srv/noc-144/noc143-qualification-evidence.tar.gz . && sha256sum noc143-qualification-evidence.tar.gz
 ```
 
 Attach that file and its hash to the development session. There `collect_qualification.py` checks every file, the host checks, the source, the images and all rounds, together with both CI runs. The result is summarized under `docs/release/NOC-143/evidence/`. Do not attach it to GitHub while the repository is public. The data is synthetic, but logs can name the machine.

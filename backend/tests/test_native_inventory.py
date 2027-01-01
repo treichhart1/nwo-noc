@@ -80,6 +80,33 @@ def test_rejected_inventory_is_atomic(postgres_db,kind):
     assert db.scalar(select(func.count()).select_from(Device))==before
 
 
+def test_equipment_of_another_vendor_can_be_enrolled_for_snmp_and_icmp(postgres_db):
+    # UISP does not know a UPS or switch. Without this import the signed SNMP and
+    # ICMP scope has no inventory record to match, and the worker refuses to start.
+    db=postgres_db;value=setup(db);value['devices'][1]['vendor']='Example UPS'
+    site=value['devices'][1].pop('site_id');value['devices'][1]['site']='Synthetic native site'
+    applied=call(db,value,apply=True);ids=[r['device_id'] for r in applied['devices']]
+    router,ups=(db.get(Device,i) for i in ids)
+    assert (router.vendor,ups.vendor)==('MikroTik','Example UPS')
+    assert ups.wisp_site_id==site
+    assert ups.enabled and ups.authorized and not ups.monitor_enabled and ups.status=='unknown' and ups.ip_address=='192.0.2.2'
+    assert call(db,value,apply=True)['devices']==applied['devices']
+    value['devices'][1]['vendor']='Another vendor'
+    with pytest.raises(ValueError):call(db,value,apply=True)
+    db.rollback();assert db.get(Device,ids[1]).vendor=='Example UPS'
+    value['devices'][1]|={'vendor':'Example UPS','site':'Unknown site'}
+    with pytest.raises(ValueError):call(db,value,apply=True)
+    db.rollback()
+    value['devices'][1]|={'site':'Synthetic native site','site_id':site}
+    with pytest.raises(ValueError):call(db,value,apply=True)
+
+
+@pytest.mark.parametrize('vendor',['',' ',' padded','x'*121,'line\nbreak',None,7])
+def test_vendor_is_bounded_text(vendor):
+    value=data(1);value['devices'][0]['vendor']=vendor
+    with pytest.raises(ValueError):validate(json.dumps(value).encode())
+
+
 def test_native_contract_bounded_and_no_implicit_device_fields():
     with pytest.raises(ValueError):validate(b'x'*262145)
     value=data(1);value['devices']*=129

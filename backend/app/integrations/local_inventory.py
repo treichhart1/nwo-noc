@@ -1,5 +1,9 @@
 """Reviewed native equipment inventory, never discovery or collector activation.
 
+Any vendor: equipment that UISP does not know, such as a switch, UPS or sensor,
+has no other supported way into the inventory. A row without a vendor is MikroTik.
+A row names its existing site by record ID or by the exact name on the Sites screen.
+
 Uses canonical Device/IntegrationBinding records and the UISP reconciliation lock.
 No source snapshot, contact information, credentials or device commands are read.
 """
@@ -15,6 +19,14 @@ from app.integrations.imports import apply, binding
 from app.models.entities import AuditLog, Device, Integration, Site, User
 
 
+def text_field(value,maximum):
+    return isinstance(value,str) and 1<=len(value)<=maximum and value==value.strip() and not any(ord(c)<32 or ord(c)==127 for c in value)
+
+
+def vendor(row):
+    return row.get('vendor','MikroTik')
+
+
 def validate(raw):
     if len(raw)>262144:
         raise ValueError('Bounded native inventory required')
@@ -26,14 +38,19 @@ def validate(raw):
         raise ValueError('One to256 explicitly named devices required')
     ids,addresses=set(),set()
     for row in rows:
-        if not isinstance(row,dict) or set(row)!={'external_id','name','address','site_id'}:
+        if not isinstance(row,dict) or set(row)-{'vendor'} not in ({'external_id','name','address','site_id'},{'external_id','name','address','site'}):
             raise ValueError('Exact native metadata fields required')
         if not isinstance(row['external_id'],str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,120}',row['external_id']):
             raise ValueError('Stable operator equipment reference required')
         if not isinstance(row['name'],str) or not 1<=len(row['name'])<=255 or any(ord(c)<32 or ord(c)==127 for c in row['name']):
             raise ValueError('Bounded equipment name required')
+        if not text_field(vendor(row),120):
+            raise ValueError('Bounded equipment vendor required')
         address=management_address(row['address'])
-        if type(row['site_id']) is not int or row['site_id']<1:
+        if 'site' in row:
+            if not text_field(row['site'],255):
+                raise ValueError('Existing canonical site required')
+        elif type(row['site_id']) is not int or row['site_id']<1:
             raise ValueError('Existing canonical site required')
         if row['external_id'] in ids or address in addresses:
             raise ValueError('Duplicate equipment reference or management address')
@@ -59,7 +76,8 @@ def import_inventory(db,raw,*,administrator,approved_sha256=None):
         db.flush()
     now=datetime.now(timezone.utc);result=[];created=0
     for row in rows:
-        if db.get(Site,row['site_id']) is None:
+        site=db.scalar(select(Site).where(Site.name==row['site'])) if 'site' in row else db.get(Site,row['site_id'])
+        if site is None:
             raise ValueError('Site association requires review')
         link=binding(db,'operator-native','device',row['external_id'])
         linked=db.get(Device,link.device_id) if link else None
@@ -70,13 +88,13 @@ def import_inventory(db,raw,*,administrator,approved_sha256=None):
         if link is not None and (linked is None or linked is not device):
             raise ValueError('Stable identity or management address changed; review existing record')
         if device is not None:
-            if (device.vendor or '').casefold()!='mikrotik' or device.wisp_site_id!=row['site_id'] or not device.enabled or not device.authorized:
+            if (device.vendor or '').casefold()!=vendor(row).casefold() or device.wisp_site_id!=site.id or not device.enabled or not device.authorized:
                 raise ValueError('Existing equipment identity, site or authorization conflict')
             # Never overwrite operator/source metadata, permissions or associations.
             values={}
         else:
-            values={'name':row['name'],'ip_address':row['address'],'vendor':'MikroTik',
-                    'wisp_site_id':row['site_id'],'enabled':True,'authorized':True,
+            values={'name':row['name'],'ip_address':row['address'],'vendor':vendor(row),
+                    'wisp_site_id':site.id,'enabled':True,'authorized':True,
                     'monitor_enabled':False,'status':'unknown'}
             created+=1
         if link is None:

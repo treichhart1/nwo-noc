@@ -111,5 +111,6 @@ These entries need final exact-source CI. None has live acceptance.
 | D048 | Notifications: Outbound message path on the installed host | MISSING | The signed scope covers equipment and data sources only. Provider addresses change, so exact addresses do not fit. Needs an owner decision. |
 | D049 | GUI: Ten workspaces empty at the general address; broken tower names | CORRECTED_ACTUAL_BROWSER_TESTED | Opening ?workspace= for a workspace with its own address showed an empty page. It now redirects. Tower names no longer break in mid-word. |
 | D050 | GUI: Maintenance left a refused request open | CORRECTED_ACTUAL_BROWSER_TESTED | A reply refused by the per-minute limit was never read, so the browser kept it open and the page hid the reason. The page now reads it and shows the reason. |
+| D051 | Monitoring enrollment: Equipment of any vendor | CORRECTED_POSTGRESQL_TESTED | The reviewed inventory import recorded every new device as MikroTik, so a switch, UPS or sensor unknown to UISP could not be monitored on an installed host. It now takes a vendor and a site name. |
 
 See the [LibreNMS replacement matrix](powercode/LIBRENMS-READINESS.md), [RouterOS lanes](monitoring/ROUTER-LANES.md) [production readiness](PRODUCTION-READINESS.md) and the [NOC-143 report](../NOC-143/README.md).
