@@ -81,7 +81,7 @@ def host_run(directory, phase):
     }
 
 
-def require_host_runs(proof, commit):
+def require_host_runs(proof, commit, devices=1000):
     """Every performance report must come from a complete phase on a qualified host."""
     runs = proof["host_runs"]
     if set(runs) != set(PHASES):
@@ -95,6 +95,7 @@ def require_host_runs(proof, commit):
             execution.get("status") != "PASS"
             or execution.get("phase") != phase
             or execution.get("source_commit") != commit
+            or execution.get("devices", 1000) != devices
             or len(results) != commands
             or any(row.get("return_code") != 0 for row in results)
         ):
@@ -109,7 +110,7 @@ def require_host_runs(proof, commit):
         ):
             raise ValueError("Passed dedicated-host preflight required: " + phase)
         inputs = checks["reviewed_inputs_and_lifetime"]["evidence"]
-        if inputs.get("source_commit") != commit or any(
+        if inputs.get("source_commit") != commit or inputs.get("devices", 1000) != devices or any(
             inputs[role]["image_id"] != images[role] for role in images
         ):
             raise ValueError("Host inputs do not match the measured source and images")
@@ -124,7 +125,8 @@ def require_host_runs(proof, commit):
         raise ValueError("One exact source tree required for every host report")
 
 
-def validate(proof, commit):
+def validate(proof, commit, devices=1000):
+    """devices=500 is the separate capacity class of one host; it never proves 1,000."""
     if not isinstance(proof, dict) or set(proof) != {"workflows", "host_runs", *REPORTS}:
         raise ValueError("Two CI workflows and every dedicated-host report required")
     for mode in REPORTS:
@@ -134,13 +136,13 @@ def validate(proof, commit):
     for mode, gate in (("standard", require_acceptance), ("sustained", require_soak)):
         if "support_load_limits" not in proof[mode]:
             raise ValueError("Original workload with concurrent support load required")
-        gate(proof[mode])
+        gate(proof[mode], devices=devices)
     inputs = []
     for mode in ("combined", "combined_repeat"):
         combined = proof[mode]
         if combined.get("source_commit") != commit or combined.get("verified_backend_source") is not True:
             raise ValueError("Exact-source combined workload evidence required")
-        require_combined(combined)
+        require_combined(combined, devices=devices)
         inputs += [row.get("input_sha256") for row in combined.get("combined_execution_proofs") or []]
     if len(inputs) != 6 or len(set(inputs)) != 6 or None in inputs:
         raise ValueError("Two independent combined runs, 360 rounds in total, required")
@@ -152,9 +154,9 @@ def validate(proof, commit):
         or not mature.get("mature_diagnostic")
     ):
         raise ValueError("Exact-source complete mature diagnostic required")
-    require_mature(mature)
+    require_mature(mature, devices=devices)
     longrun = proof["long_duration"]
-    require_six_hour(longrun)
+    require_six_hour(longrun, devices=devices)
     if (
         longrun.get("source_commit") != commit
         or longrun.get("verified_backend_source") is not True
@@ -187,7 +189,7 @@ def validate(proof, commit):
     record = records[0]
     rounds = record.get("rounds", [])
     if (
-        record.get("devices") != 1000
+        record.get("devices") != devices
         or record.get("sites") != 40
         or record.get("concurrency") != 8
     ):
@@ -196,7 +198,7 @@ def validate(proof, commit):
         record.get("wall_seconds", 0) < 21600
         or len(rounds) != 721
         or record.get("seed_samples_per_device") != 1000
-        or record.get("samples_and_unique_receipts") != 721000
+        or record.get("samples_and_unique_receipts") != 721 * devices
     ):
         raise ValueError(
             "At least six actual monitoring hours and all samples required"
@@ -207,8 +209,8 @@ def validate(proof, commit):
         if (
             row.get("round") != n
             or not 0 < row.get("elapsed_seconds", 0) <= 15
-            or state.get("samples") != 1000000 + n * 1000
-            or state.get("receipts") != 1000000 + n * 1000
+            or state.get("samples") != (1000 + n) * devices
+            or state.get("receipts") != (1000 + n) * devices
             or any(
                 state.get(k) != 0
                 for k in [
@@ -220,18 +222,18 @@ def validate(proof, commit):
                     "incorrect_receipt_devices",
                 ]
             )
-            or row.get("samples") != 1000
+            or row.get("samples") != devices
             or row.get("phase_profile_inclusive", {})
             .get("durability.fsync", {})
             .get("calls")
-            != 3000
+            != 3 * devices
             or pool.get("checked_out") != 0
             or pool.get("checkouts") != pool.get("checkins")
         ):
             raise ValueError(
                 "Long-duration performance/integrity remains unresolved; no rc.2"
             )
-    require_host_runs(proof, commit)
+    require_host_runs(proof, commit, devices)
     proof = proof["workflows"]
     if not isinstance(proof, list) or len(proof) != 2:
         raise ValueError("Two independent workflow records required")
@@ -297,6 +299,7 @@ if __name__ == "__main__":
     p.add_argument("--pr-run", type=int, required=True)
     for phase in PHASES:
         p.add_argument(f"--{phase}-run", type=Path, required=True, help="Unpacked run directory of this phase")
+    p.add_argument("--devices", type=int, choices=(500, 1000), default=1000)
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
     proof = {"host_runs": {}}
@@ -304,10 +307,12 @@ if __name__ == "__main__":
         reports, proof["host_runs"][phase] = host_run(getattr(a, phase.replace("-", "_") + "_run"), phase)
         proof.update(reports)
     proof["workflows"] = [collect(a.push_run), collect(a.pr_run)]
-    validate(proof, a.commit)
+    validate(proof, a.commit, a.devices)
     with a.output.open("x") as f:
         json.dump(proof, f, indent=2)
         f.write("\n")
     print(
-        "Both exact-head workflows and all three host phases passed; evidence recorded. Production remains unauthorized."
+        f"Both exact-head workflows and all three host phases passed at {a.devices} devices; evidence recorded. "
+        + ("1,000 devices remains NOT QUALIFIED. " if a.devices < 1000 else "")
+        + "Production remains unauthorized."
     )

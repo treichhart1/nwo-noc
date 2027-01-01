@@ -49,4 +49,9 @@ def test_phase_script_checks_the_host_first_and_runs_only_when_told(tmp_path, bl
     assert result.returncode == (2 if blocked else 0), result.stderr
     calls = [c for c in (tmp_path/'calls').read_text().splitlines()]
     assert ['execute' if '--execute' in c else 'plan' if ' run ' in c else 'prepare' if ' prepare ' in c else Path(c.split()[0]).name for c in calls] == ran
+    lines = (tmp_path/'calls').read_text()
+    assert '--customers 1000 --devices 1000 ' in lines
+    subprocess.run(['bash', str(script), 'six-hour'], env=env | {'QUALIFICATION_DEVICES': '500', 'NOC_QUALIFICATION_ROOT': str(tmp_path/'q500')}, capture_output=True)
+    assert '--customers 1000 --devices 500 ' in (tmp_path/'calls').read_text()
+    assert subprocess.run(['bash', str(script), 'six-hour'], env=env | {'QUALIFICATION_DEVICES': '250'}, capture_output=True).returncode == 2
     assert subprocess.run(['bash', str(script), 'shorter'], env=env, capture_output=True).returncode == 2

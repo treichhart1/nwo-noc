@@ -155,6 +155,10 @@ def health(db, *, now=None, offset=0, limit=50):
             func.min(Job.next_due_at).filter(
                 Job.enabled.is_(True), Job.next_due_at <= now, Job.state != "leased"
             ),
+            func.count(func.distinct(Job.device_id)).filter(Job.enabled.is_(True)),
+            func.count(func.distinct(Job.device_id)).filter(
+                Job.enabled.is_(False), Job.last_error == "limit_exceeded"
+            ),
         )
     ).one()
     attempts = db.execute(
@@ -237,6 +241,9 @@ def health(db, *, now=None, offset=0, limit=50):
         "operator_disabled":operator_disabled,
         "execution_enabled": False,
         "jobs_total": counts[0],
+        "device_limit": settings.rf_scheduler_max_devices,
+        "devices_polled": counts[6],
+        "devices_refused_by_limit": counts[7],
         "queue_backlog": counts[1],
         "leased_jobs": counts[2],
         "expired_leases": counts[3],

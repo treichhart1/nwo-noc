@@ -5,10 +5,10 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 - **Updated:** 2027-01-01 UTC by Claude Code (NOC-144)
 - **Active executor:** none; released after the push that contains this entry
 - **Branch / pull request:** `feature/noc-142-production-completion`, [#156](https://github.com/treichhart1/nwo-noc/pull/156), draft and stacked
-- **Commit:** the one containing this entry; previous pushed commit `effd23a7b2b453a6acf3fbd9fb90ed72c2b444e0`
+- **Commit:** the one containing this entry; previous pushed commit `b9fe3c7849142de51ffebaf9624490f0e471f51d`
 - **Migration head:** `0049_pushover_notifications` (`0001`-`0048` unchanged; no new migration)
 - **Decisions:** installation, live monitoring, production and LibreNMS retirement are all NO-GO. See the [final list](docs/release/NOC-144/README.md)
-- **Performance:** NOT QUALIFIED. Round time is judged only on the dedicated host ([policy](docs/release/PERFORMANCE-POLICY.md))
+- **Performance:** NOT QUALIFIED. Round time is judged only on the dedicated host ([policy](docs/release/PERFORMANCE-POLICY.md)). The owner's server is to be qualified for 500 devices; 1,000 stays NOT QUALIFIED there
 - **Feature freeze:** only critical defects, missing security controls and existing acceptance requirements
 
 ## Workflow results
@@ -35,9 +35,21 @@ Rules: [AGENTS.md](AGENTS.md). Live workflow results win over this file.
 | `915407f` | [PR 52300710565](https://github.com/treichhart1/nwo-noc/actions/runs/52300710565) | **Passed**, 13 of 13 |
 | `effd23a` | [push 52313626404](https://github.com/treichhart1/nwo-noc/actions/runs/52313626404) | **Passed**, 13 of 13. Slowest shared-runner rounds: standard 8.658 s, sustained 9.929 s |
 | `effd23a` | [PR 52313633387](https://github.com/treichhart1/nwo-noc/actions/runs/52313633387) | **Passed**, 13 of 13. Shared-runner diagnostic over 15 s: standard 3 of 18 rounds, slowest 19.31 s; sustained 7 of 60, slowest 20.416 s. Not a pass for round time |
+| `b9fe3c7` | [push 53198041398](https://github.com/treichhart1/nwo-noc/actions/runs/53198041398) | 11 passed and the host package job still running when this was written; look it up |
+| `b9fe3c7` | [PR 53198046690](https://github.com/treichhart1/nwo-noc/actions/runs/53198046690) | **Passed**, 13 of 13 |
 | This commit | Look up by commit | Not known when written |
 
 `effd23a` is the first commit since `0c97fcb` with 26 of 26, both on the first attempt. Its package (archive SHA-256 `8c0f7a02be260952ca2137c38e1c9aa14a4696b60c9f2463400ce8c630d392d9`) was downloaded and every checksum matched. **It is superseded** by the correction below. The host package jobs of the `fcb269e`, `22fc729` and `011394d` push runs passed.
+
+## 500-device class (owner approval 2027-01-01)
+
+- **Trial** on the owner's server, source `b9fe3c7`, information only: 500 devices at most 9.4 s; 1,000 devices over 15 s in all 18 rounds ([figures](docs/release/NOC-144/TRIAL-500.md)). No faster machine of the owner was available. The owner first kept 1,000 only, then approved a separate 500-device class with every other rule unchanged ([wording](docs/release/PERFORMANCE-POLICY.md#500-device-class)).
+- **Test tools:** `QUALIFICATION_DEVICES=500` on the host and `collect_qualification.py --devices 500`. The default stays 1,000 everywhere, GitHub still runs 1,000, and evidence for one count is refused for the other.
+- **Product (D052):** at most 500 devices are polled one by one; extra ones are refused and shown, and polled ones keep running. A signed scope with more is refused. No migration.
+- **Rented server:** after approving, the owner decided to rent a server for the test. Not ordered or checked yet. It can run the unchanged 1,000-device phases (leave `QUALIFICATION_DEVICES` out). That does not qualify the owner's own server, which keeps its 500 limit and needs its own 500-device phases.
+- **Supersedes** the `b9fe3c7` candidate.
+- **Still open:** the UISP read of about 600 radios at the same time is not measured.
+- **Verified locally:** default backend suite 2,900 passed, 1,625 skipped; 452 monitoring tests on PostgreSQL; the standard, combined (six rounds, 1,000 customers) and mature-history workloads at 500 devices, up to 1,000 stored samples per device. Integrity only; this host cannot qualify. The warning was checked in a browser. Not run here: installer VM, container images, and the host phases.
 
 ## Done in NOC-144
 
@@ -108,8 +120,8 @@ The owner approved this in writing on 2026-12-28. No limit, workload, quota, dur
 
 ## Open
 
-1. 26 of 26 jobs for this commit, on the first attempt. Then it replaces `effd23a` as the candidate. Slow rounds on GitHub do not block this.
-2. **The dedicated host** for the original, combined 360-round and six-hour runs: [procedure](docs/release/NOC-143/QUALIFICATION-HOST.md).
+1. 26 of 26 jobs for this commit, on the first attempt. Then it is the candidate. Slow rounds on GitHub do not block this.
+2. **The dedicated host** for the original, combined 360-round and six-hour runs at 500 devices. The VM exists and is prepared up to section 2: [procedure](docs/release/NOC-143/QUALIFICATION-HOST.md).
 3. Everything in the [final list](docs/release/NOC-144/README.md): owner actions, external dependencies and production blockers.
 
 ## Next assignment
@@ -118,6 +130,6 @@ Performance qualification, then controlled installation. No new features.
 
 1. Read the workflow results for this commit and record the run numbers here with the next real change, not in a commit of their own.
 2. If all 26 pass, download the package of the **push** run and verify it. The pull request run packages a temporary merge commit. The accepted commit stays the one that passed; a later log-only commit does not replace it.
-3. Owner: run the two read-only checks of the existing qualification VM, then the three phases.
-4. Check the returned evidence with `collect_qualification.py` and update the decisions.
+3. Owner: run the three phases at 500 devices on the prepared VM. It shares a server with a running production system, which has priority.
+4. Check the returned evidence with `collect_qualification.py --devices 500` and update the decisions.
 5. Owner: review and accept the results in writing, then decide on installation on VM106.

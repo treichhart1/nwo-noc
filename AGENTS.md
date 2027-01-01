@@ -31,6 +31,7 @@ Out of scope: Splynx, Preseem, UISP CRM billing, Sonar, commercial licensing, mu
 
 - 13 jobs per workflow; the push and pull request runs make 26 per commit.
 - 1,000 devices, 40 POPs, every designated round at most 15 seconds, original CPU and memory quotas, history depths and PostgreSQL durability, complete samples and unique receipts.
+- The owner's own production host has a separate 500-device class with every other limit unchanged (owner approval 2027-01-01, [policy](docs/release/PERFORMANCE-POLICY.md#500-device-class)). It never proves 1,000 devices, which stays NOT QUALIFIED there. GitHub still runs 1,000.
 - The 210-second read-only worker check, combined 360-round profiles and a genuine six-hour run. Shorter runs do not substitute.
 - Round time is judged only on the dedicated host, where `scripts/release/qualification_preflight.py` passes (owner approval 2026-12-28, [policy](docs/release/PERFORMANCE-POLICY.md)). GitHub's shared runners still run the standard and sustained profiles on every commit: a slow round is recorded as a diagnostic, never as a pass, and any other failure fails the job.
 - Everything else stays mandatory on GitHub Actions. Never push unchanged or documentation-only commits to get a faster runner.

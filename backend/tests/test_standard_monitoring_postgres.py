@@ -410,3 +410,41 @@ def test_support_evidence_separates_categories_without_claiming_a_cause(bench):
     assert {e.get("rule") for e in category(view, "site_power_failure")["evidence"]} >= {"commercial_power_lost"}
     assert category(view, "account_or_service_status")["status"] == "not_supported"
     assert "evidence_categories" not in json.dumps(view["safe"], default=str)
+
+
+def test_host_device_limit_keeps_polled_devices_and_shows_the_refused_ones(bench, monkeypatch):
+    """500 is the class approved for the production host; one more is refused, visibly."""
+    x = bench
+    assert type(settings).model_fields["rf_scheduler_max_devices"].default == 500
+    monkeypatch.setattr(settings, "rf_scheduler_max_devices", 2)
+    others = [Device(name=f"Limit {n}", source="synthetic", external_id=f"limit-{n}", role="switch", enabled=True, authorized=True,
+                     wisp_site_id=x.a.id) for n in range(2)]
+    x.db.add_all(others)
+    x.db.flush()
+
+    def manifest(*devices, interval=60):
+        return x.private("manifest.json", [{"kind": "reachability", "device_id": d.id, "interval_seconds": interval,
+                                            "config_file": x.private("icmp.json", x.icmp)} for d in devices])
+
+    def state():
+        x.db.flush()
+        return {j.device_id: (j.enabled, j.last_error) for j in x.db.scalars(select(MonitoringJob).where(MonitoringJob.kind == "reachability"))}
+
+    # The router is listed last but is already polled, so a newcomer is the one refused.
+    monkeypatch.setattr(settings, "rf_scheduler_manifest_file", manifest(*others, x.router))
+    for _ in range(2):  # A repeated tick changes nothing and writes no second audit row.
+        scheduler.configured(x.db)
+        assert state() == {x.router.id: (True, None), others[0].id: (True, None), others[1].id: (False, "limit_exceeded")}
+    assert x.db.scalar(select(func.count()).select_from(AuditLog).where(AuditLog.action == "monitoring.device_limit_refused")) == 1
+    view = health(x.db)
+    assert (view["device_limit"], view["devices_polled"], view["devices_refused_by_limit"]) == (2, 2, 1)
+    later = datetime.now(timezone.utc) + timedelta(hours=1)
+    assert f"reachability:{others[1].id}" not in [key for key, _ in scheduler.claim(x.db, "limit", now=later)]
+    # Removing one device makes room; the refused one starts without other action.
+    monkeypatch.setattr(settings, "rf_scheduler_manifest_file", manifest(others[1], x.router))
+    scheduler.configured(x.db)
+    assert state()[others[1].id] == (True, None) and health(x.db)["devices_refused_by_limit"] == 0
+    # Twice the measured poll rate uses twice the capacity.
+    monkeypatch.setattr(settings, "rf_scheduler_manifest_file", manifest(others[1], x.router, interval=15))
+    scheduler.configured(x.db)
+    assert sorted(enabled for enabled, _ in state().values()) == [False, False, True]

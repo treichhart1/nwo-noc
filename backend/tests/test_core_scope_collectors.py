@@ -84,6 +84,19 @@ def test_scope_two_fails_closed(value):
         check(value)
 
 
+def test_signed_scope_stays_within_the_approved_device_limit():
+    from app.core.config import Settings
+    from app.core_readonly_policy import MAX_POLLED_DEVICES
+    assert MAX_POLLED_DEVICES == Settings.model_fields["rf_scheduler_max_devices"].default == 500
+
+    def fleet(count):  # Device 1 is the router of the base scope.
+        return second([entry("reachability", n, address=f"198.18.{n // 250}.{n % 250 + 1}") for n in range(2, count + 1)])
+
+    check(fleet(500))
+    with pytest.raises(ValueError, match="approved to poll"):
+        check(fleet(501))
+
+
 def test_authorization_expires_and_is_bound_to_one_host_and_source():
     value = second([entry()])
     assert check(value)["collectors"]["enrolled"][0]["address"] == "192.0.2.2"

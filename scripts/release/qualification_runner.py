@@ -15,7 +15,7 @@ def prepare(args):
     for path in args.security.glob('image-*.json'):
         if not path.is_file() or path.is_symlink() or path.stat().st_size>50*1024**2:raise ValueError('Bounded regular scanner report required')
         body=json.loads(path.read_text());reports.append((path,body.get('Metadata',{}).get('ImageID')))
-    data={'purpose':'offline-qualification-only','source_commit':sha,'source_tree':tree,'authorization_reference':args.authorization_reference,'lease_expires_at':args.lease_expires_at,'customer_profile':args.customers}
+    data={'purpose':'offline-qualification-only','source_commit':sha,'source_tree':tree,'authorization_reference':args.authorization_reference,'lease_expires_at':args.lease_expires_at,'customer_profile':args.customers,'devices':args.devices}
     for role,ref in [('backend',args.backend),('postgres',args.postgres)]:
         if not IMAGE.fullmatch(ref):raise ValueError('Use exact immutable scanned image IDs, never mutable tags')
         ident=subprocess.check_output(['docker','image','inspect','--format','{{.Id}}',ref],text=True,timeout=30).strip()
@@ -28,7 +28,7 @@ def prepare(args):
 
 
 def plan(data,phase,directory):
-    common=[sys.executable,str(ROOT/'scripts/release/pilot_benchmark.py'),'--backend',data['backend']['image_id'],'--postgres',data['postgres']['image_id']]
+    common=[sys.executable,str(ROOT/'scripts/release/pilot_benchmark.py'),'--backend',data['backend']['image_id'],'--postgres',data['postgres']['image_id'],*(['--devices',str(data['devices'])] if data.get('devices',1000)!=1000 else [])]
     if phase=='six-hour':return [common+['--output',str(directory/'six-hour.json'),'--six-hour-diagnostic','--longrun-customers',str(data['customer_profile'])]]
     if phase=='original':return [common+['--output',str(directory/'standard.json'),'--require-target','--support-load','--verify-source'],common+['--output',str(directory/'sustained.json'),'--soak','--require-target','--support-load','--verify-source'],common+['--output',str(directory/'mature.json'),'--mature-diagnostic','--verify-source']]
     if phase=='matched':return [common+['--output',str(directory/('matched-'+layout+'.json')),'--matched-layout',layout] for layout in ['inline','process']]
@@ -58,7 +58,7 @@ def run(args):
         if args.phase=='original':
             # The mature profile records its rounds without judging them; the phase must judge them.
             from pilot_benchmark import require_mature
-            try:require_mature(json.loads((directory/'mature.json').read_text()));code=0
+            try:require_mature(json.loads((directory/'mature.json').read_text()),devices=data.get('devices',1000));code=0
             except (OSError,ValueError) as error:code=1;print(json.dumps({'mature_check':str(error)}))
             results.append({'check':'mature','return_code':code})
         if args.phase=='combined':
@@ -66,7 +66,7 @@ def run(args):
                 paths=[str(directory/f'combined-{run}-{cap}.json') for cap in [500,1000,2500]]
                 result=subprocess.run([sys.executable,str(ROOT/'scripts/release/combine_workloads.py'),'--profiles',*paths,'--output',str(directory/f'combined-{run}.json')],cwd=ROOT,check=False,timeout=120);results.append({'reconciliation':run,'return_code':result.returncode})
     finally:
-        summary={'source_commit':data['source_commit'],'source_tree':data['source_tree'],'phase':args.phase,'results':results,'status':'PASS' if len(results)>=len(commands) and all(r['return_code']==0 for r in results) else 'FAIL','production_authorized':False}
+        summary={'source_commit':data['source_commit'],'source_tree':data['source_tree'],'phase':args.phase,'devices':data.get('devices',1000),'results':results,'status':'PASS' if len(results)>=len(commands) and all(r['return_code']==0 for r in results) else 'FAIL','production_authorized':False}
         (directory/'execution.json').write_text(json.dumps(summary,indent=2)+'\n')
         files=sorted(p for p in directory.rglob('*') if p.is_file() and p.name!='SHA256SUMS');(directory/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.relative_to(directory).as_posix()+'\n' for p in files));print(json.dumps(summary))
     return 0 if summary['status']=='PASS' else 1
@@ -74,7 +74,7 @@ def run(args):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();sub=p.add_subparsers(dest='command',required=True)
-    prep=sub.add_parser('prepare');prep.add_argument('--customers',type=int,choices=(500,1000,2500),required=True);prep.add_argument('--backend',required=True);prep.add_argument('--postgres',required=True);prep.add_argument('--security',type=Path,required=True);prep.add_argument('--authorization-reference',required=True);prep.add_argument('--lease-expires-at',required=True);prep.add_argument('--inputs',type=Path,required=True)
+    prep=sub.add_parser('prepare');prep.add_argument('--customers',type=int,choices=(500,1000,2500),required=True);prep.add_argument('--devices',type=int,choices=(500,1000),default=1000);prep.add_argument('--backend',required=True);prep.add_argument('--postgres',required=True);prep.add_argument('--security',type=Path,required=True);prep.add_argument('--authorization-reference',required=True);prep.add_argument('--lease-expires-at',required=True);prep.add_argument('--inputs',type=Path,required=True)
     start=sub.add_parser('run');start.add_argument('--inputs',type=Path,required=True);start.add_argument('--evidence',type=Path,required=True);start.add_argument('--phase',choices=('original','combined','matched','six-hour'),required=True);start.add_argument('--execute',action='store_true')
     args=p.parse_args()
     if args.command=='prepare':prepare(args)

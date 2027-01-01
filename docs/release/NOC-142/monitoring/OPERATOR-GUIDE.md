@@ -69,6 +69,12 @@ Open **RF Operations → network monitoring**.
 
 Thresholds: `RF_RELIABILITY_POLICY` for interfaces, loss, latency and repetition; the Tower Health policy screen for temperature, humidity, battery and UPS load.
 
+## Device limit
+
+At most 500 devices are polled one by one (`RF_SCHEDULER_MAX_DEVICES`), at one poll per 30 seconds each. Shorter intervals or several collectors on one device use more of it. Radios read through UISP do not count.
+
+If more are enrolled, devices already polled continue, and the others are **not monitored**. The page shows a warning with their number, and their jobs show `limit_exceeded`. Do not raise the value: only 500 is [approved](../../PERFORMANCE-POLICY.md#500-device-class), and it is not qualified yet.
+
 ## Slow routers
 
 `RF_SCHEDULER_ROUTER_LANES` (1 to 4) sets how many RouterOS reads may run at once. Keep 1 unless routers queue. See [measurements](ROUTER-LANES.md).

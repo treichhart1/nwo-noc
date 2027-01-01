@@ -193,6 +193,9 @@ class Settings(BaseSettings):
     rf_scheduler_batch_size: int = Field(32,ge=1,le=100)
     # RouterOS sessions at once across all workers; every router still has at most one.
     rf_scheduler_router_lanes: int = Field(1,ge=1,le=4)
+    # Equipment polled one by one. 500 is the largest class the owner approved for
+    # qualification on the production host; raise it only after a larger one is qualified.
+    rf_scheduler_max_devices: int = Field(500,ge=1,le=1000)
     snmp_standard_enabled: bool = False
     snmp_legacy_v2c_enabled: bool = False
     snmp_legacy_v2c_approved: bool = False

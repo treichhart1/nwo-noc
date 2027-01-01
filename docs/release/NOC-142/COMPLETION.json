@@ -3091,6 +3091,38 @@
           "scope": "test_native_inventory.py; the installer acceptance now enrolls its SNMP switch through the same import"
         }
       ]
+    },
+    {
+      "id": "D052",
+      "module": "Monitoring enrollment",
+      "feature": "Device limit of the host",
+      "implementation_status": "IMPLEMENTED_POSTGRESQL_TESTED",
+      "production_status": "FINAL_SOURCE_QUALIFICATION_REQUIRED",
+      "missing_functionality": "Nothing limited how many devices are polled one by one. At most 500 are, the class approved for the production host; others are refused and shown.",
+      "external_dependencies": [],
+      "required_corrections": [
+        "Final exact-source CI",
+        "Three qualification phases at 500 devices"
+      ],
+      "acceptance_criteria": [
+        "Devices above the limit are never polled, and their number is visible"
+      ],
+      "source_references": [
+        {
+          "path": "backend/app/services/monitoring_scheduler.py",
+          "exists": true
+        },
+        {
+          "path": "backend/app/core_readonly_policy.py",
+          "exists": true
+        }
+      ],
+      "verification_evidence": [
+        {
+          "kind": "real_postgresql",
+          "scope": "test_standard_monitoring_postgres.py and test_core_scope_collectors.py"
+        }
+      ]
     }
   ]
 }

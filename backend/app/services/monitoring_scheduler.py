@@ -113,6 +113,26 @@ def enroll(db, spec, *, now=None):
     return row
 
 
+LIMITED = "limit_exceeded"
+QUALIFIED_INTERVAL = 30  # Capacity is measured with one poll per device every 30 seconds.
+
+
+def within_limit(specs, polled):
+    """Device ids this host may poll one by one; devices already polled keep their place.
+
+    Shorter intervals or several collectors on one device use more of the same capacity.
+    """
+    load = {}
+    for spec in specs:
+        load[spec.device_id] = load.get(spec.device_id, 0) + QUALIFIED_INTERVAL / spec.interval_seconds
+    admitted, used = set(), 0.0
+    for device_id in sorted(load, key=lambda ident: ident not in polled):
+        if len(admitted) < settings.rf_scheduler_max_devices and used + load[device_id] <= settings.rf_scheduler_max_devices + 1e-6:
+            admitted.add(device_id)
+            used += load[device_id]
+    return admitted
+
+
 def configured(db):
     if settings.offline_mode:
         return
@@ -159,12 +179,27 @@ def configured(db):
     wanted = {f"{s.kind}:{s.device_id}" for s in specs}
     if len(wanted) != len(specs):
         raise ValueError("Duplicate explicit monitoring enrollment")
-    for row in db.scalars(select(Job).where(Job.kind != "synthetic")):
+    rows = list(db.scalars(select(Job).where(Job.kind != "synthetic")))
+    admitted = within_limit(specs, {row.device_id for row in rows if row.enabled})
+    for row in rows:
         if row.key not in wanted:
             row.enabled = False
+            if row.last_error == LIMITED:
+                row.last_error = None
     for s in specs:
         key = f"{s.kind}:{s.device_id}"
         row = db.get(Job, key)
+        if s.device_id not in admitted:
+            # Keep polling the others and keep the refusal visible; never drop it silently.
+            if row is None or row.enabled or row.last_error != LIMITED:
+                row = row or enroll(db, s)
+                row.enabled = False
+                row.last_error = LIMITED
+                audit(db, "device_limit_refused", key, datetime.now(timezone.utc),
+                      {"limit": settings.rf_scheduler_max_devices})
+            continue
+        if row is not None and row.last_error == LIMITED:
+            row.last_error = None
         if (
             row is None
             or row.interval_seconds != s.interval_seconds

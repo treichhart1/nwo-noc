@@ -1,8 +1,10 @@
 # Qualification host procedure
 
-For all performance runs: original, combined and six-hour. This machine alone decides whether the 15-second limit is met: [policy](../PERFORMANCE-POLICY.md). **No virtual machine has been created or changed.** This page is for the owner to run. It creates a separate, temporary machine and never touches VM106.
+For all performance runs: original, combined and six-hour. This machine alone decides whether the 15-second limit is met: [policy](../PERFORMANCE-POLICY.md). This page is for the owner to run. It creates a separate, temporary machine and never touches VM106.
 
-**Not yet tried on a real host.** The Proxmox commands follow the Proxmox manual but were not run. The candidate check in section 3 was run with a real CI package. The phase script and the benchmark checks are covered by tests. Stop at the first error and keep its output.
+**Partly tried on a real host.** On 2027-01-01 the owner created the machine from the Ubuntu Server ISO and completed section 2. The cloud image download in section 1 failed there. The host check and phases were not run yet. The candidate check in section 3 was run with a real CI package. The phase script and the benchmark checks are covered by tests. Stop at the first error and keep its output.
+
+**Installing from the ISO instead:** use the entire disk with LVM unticked, install OpenSSH and no snaps, then continue with section 2.
 
 **Already have a qualification VM?** First run the two [read-only checks](../NOC-144/QUALIFICATION-VM-CHECK.md). If it is suitable, skip section 1 and any part of section 2 that is already done.
 
@@ -131,9 +133,12 @@ On the machine, save the approved values once. Use your own approval reference a
 cat > ~/noc-144.env <<'VALUES'
 export NOC_QUALIFICATION_ROOT=/srv/noc-144
 export COMMIT=PASTE_THE_COMMIT TREE=PASTE_THE_TREE ARCHIVE_SHA256=PASTE_THE_ARCHIVE_SHA256
+export QUALIFICATION_DEVICES=500
 export AUTH_REFERENCE='YOUR-APPROVAL-REFERENCE' LEASE_EXPIRES_AT='YYYY-MM-DDTHH:MM:SSZ'
 VALUES
 ```
+
+`QUALIFICATION_DEVICES=500` selects the [500-device class](../PERFORMANCE-POLICY.md#500-device-class), approved for the owner's own server. Leave the line out on any other machine: 1,000 is then used.
 
 Check the archive, its contents and the source inside it. Continue only if the last line says `Source verified`:
 
@@ -158,7 +163,7 @@ Look at the disk before spending a day on it. This writes a small file for about
 docker volume create noc-disk-check && docker run --rm -v noc-disk-check:/probe --entrypoint pg_test_fsync noc143-postgres:test -s 10 -f /probe/test; docker volume rm noc-disk-check
 ```
 
-Read the `fdatasync` line under "one 8kB write". This is a warning, not a gate. In 56 CI runs, every one with an average sync of 1.88 ms or more under load missed the 15 second limit. Below that, only 3 of 49 did, because of a slow processor ([figures](PERFORMANCE.md#same-source-different-test-machines)). An idle disk is faster than a loaded one. If this check already shows more than about 1,000 `usecs/op`, choose better storage first.
+Read the `fdatasync` line under "one 8kB write". This is a warning, not a gate. In 56 CI runs, every one with an average sync of 1.88 ms or more under load missed the 15 second limit. Below that, only 3 of 49 did, because of a slow processor ([figures](PERFORMANCE.md#same-source-different-test-machines)). An idle disk is faster than a loaded one. If this check already shows more than about 1,000 `usecs/op`, choose better storage first. These figures are for 1,000 devices; at 500 the same machine has half the disk work ([trial](../NOC-144/TRIAL-500.md)).
 
 ## 4. Check the host
 
@@ -218,7 +223,7 @@ On the **management computer**, copy it and compare the hash:
 scp nocqual@ADDRESS:/srv/noc-144/noc143-qualification-evidence.tar.gz . && sha256sum noc143-qualification-evidence.tar.gz
 ```
 
-Attach that file and its hash to the development session. There `collect_qualification.py` checks every file, the host checks, the source, the images and all rounds, together with both CI runs. The result is summarized under `docs/release/NOC-143/evidence/`. Do not attach it to GitHub while the repository is public. The data is synthetic, but logs can name the machine.
+Attach that file and its hash to the development session. There `collect_qualification.py` (with `--devices 500` for that class) checks every file, the host checks, the source, the images and all rounds, together with both CI runs. The result is summarized under `docs/release/NOC-143/evidence/`. Do not attach it to GitHub while the repository is public. The data is synthetic, but logs can name the machine.
 
 ## 7. Clean up
 

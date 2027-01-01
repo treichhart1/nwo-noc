@@ -29,7 +29,21 @@ GitHub still runs the original standard profile (18 rounds) and sustained profil
 - Complete samples and unique receipts, and the existing history depths
 - Every earlier failed measurement stays recorded as a failure
 
+## 500-device class
+
+Approved in writing by the owner on 2027-01-01, for Northwest Ohio Broadband's own Proxmox server only:
+
+> I approve a separate 500-device limit for Northwest Ohio Broadband's own Proxmox server. The 15-second limit, 40 towers, CPU and memory limits, safe disk writes, history, customer workloads, both combined 360-round profiles and the real six-hour test stay the same. 1,000 devices stays marked as not qualified on this server. This does not authorize installation, live monitoring or production use.
+
+- **Why:** in an [information-only trial](NOC-144/TRIAL-500.md) this server missed the limit at 1,000 devices in all 18 rounds and stayed below 10 seconds at 500.
+- **What changes:** only the device count, and with it the samples, receipts and disk syncs that follow from it. `QUALIFICATION_DEVICES=500` selects it on the host. Every tool still uses 1,000 unless told otherwise.
+- **What it proves:** 500 devices, each polled once every 30 seconds. A 500-device report is refused as 1,000-device evidence and the other way round, and the two cannot be mixed.
+- **GitHub** keeps running 1,000 devices on every commit.
+- **The product enforces it.** At most 500 devices are polled one by one (`RF_SCHEDULER_MAX_DEVICES`), at no more than the measured rate. A signed scope with more is refused. Extra devices are not polled, and the monitoring page says so. Radios read together through UISP do not count; their list is a separate load, [not measured yet](NOC-144/TRIAL-500.md#not-covered).
+
 ## Final acceptance criteria
+
+For the 500-device class, read 500 instead of 1,000 devices. Nothing else differs.
 
 All of these, for one exact commit and tree:
 

@@ -11,5 +11,8 @@ test('monitoring health shows durable jobs, worker health and recovery without e
  const panel=page.getByRole('article',{name:'Monitoring service health'})
  await expect(panel).toContainText('Scheduler enabled');await expect(panel).toContainText('synthetic:');await expect(panel).toContainText('heartbeat fresh');await expect(panel).toContainText('monitoring.redis_recovered');await expect(panel).toContainText('monitoring.database_recovered')
  await panel.getByRole('button',{name:'Refresh monitoring health',exact:true}).click();await expect(panel).toContainText('simulation-only')
+ await expect(panel).toContainText(/Devices polled one by one: \d+ of 500 allowed/);await expect(panel).not.toContainText('NOT monitored')
+ await page.route('**/api/monitoring/reliability?*',async route=>{const r=await route.fetch();await route.fulfill({response:r,json:{...await r.json(),devices_polled:500,devices_refused_by_limit:3}})})
+ await panel.getByRole('button',{name:'Refresh monitoring health',exact:true}).click();await expect(panel.getByRole('alert')).toContainText('3 enrolled devices are NOT monitored')
  expect(external).toEqual([])
 })

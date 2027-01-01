@@ -449,3 +449,60 @@ def test_collector_expects_exactly_the_checks_the_real_preflight_reports(tmp_pat
     report = preflight.preflight(tmp_path / "inputs.json", tmp_path, "original", probe=False)
     assert report["status"] == "BLOCKED"
     assert {row["check"] for row in report["checks"]} == HOST_CHECKS
+
+
+def at_500(value):
+    """The same unit record as a 500-device measurement; shares nothing with real evidence."""
+    value = copy.deepcopy(value)
+    for mode in REPORTS:
+        value[mode]["target_devices"] = 500
+        value[mode]["records"] = [r for r in value[mode]["records"] if r["devices"] != (500 if mode == "standard" else 0)]
+        for row in value[mode]["records"]:
+            if row["devices"] != 1000:
+                continue
+            row["devices"] = 500
+            row["samples_and_unique_receipts"] = row.get("samples_and_unique_receipts", 0) // 2
+            for r in row["rounds"]:
+                r["samples"] = 500
+                if "phase_profile_inclusive" in r:
+                    r["phase_profile_inclusive"]["durability.fsync"]["calls"] = 1500
+                for key in ("samples", "receipts"):
+                    if key in r.get("stability", {}):
+                        r["stability"][key] //= 2
+    for phase in PHASES:
+        value["host_runs"][phase]["execution"]["devices"] = 500
+        next(c for c in value["host_runs"][phase]["preflight"]["checks"] if c["check"] == "reviewed_inputs_and_lifetime")["evidence"]["devices"] = 500
+    return value
+
+
+def test_500_device_class_is_complete_on_its_own_and_never_proves_1000():
+    small, full = at_500(proof()), proof()
+    assert validate(small, "a" * 40, 500) and validate(full, "a" * 40)
+    for value, devices in ((small, 1000), (full, 500), (small, 250)):
+        with pytest.raises(ValueError):
+            validate(value, "a" * 40, devices)
+
+
+@pytest.mark.parametrize("mode", sorted(REPORTS))
+def test_500_device_class_keeps_every_limit_and_cannot_be_mixed(mode):
+    slow = at_500(proof())
+    row = next(r for r in slow[mode]["records"] if r["devices"] == 500)
+    row["rounds"][-1]["elapsed_seconds"] = 15.01
+    mixed = at_500(proof())
+    mixed[mode] = proof()[mode]
+    relabelled = proof()
+    relabelled[mode]["target_devices"] = 500
+    for value, devices in ((slow, 500), (mixed, 500), (relabelled, 500), (relabelled, 1000)):
+        with pytest.raises(ValueError):
+            validate(value, "a" * 40, devices)
+
+
+@pytest.mark.parametrize("phase", sorted(PHASES))
+def test_host_phase_must_have_run_for_the_claimed_device_count(phase):
+    for part in ("execution", "preflight"):
+        value = at_500(proof())
+        run = value["host_runs"][phase]
+        target = run["execution"] if part == "execution" else next(c for c in run["preflight"]["checks"] if c["check"] == "reviewed_inputs_and_lifetime")["evidence"]
+        target["devices"] = 1000
+        with pytest.raises(ValueError):
+            validate(value, "a" * 40, 500)

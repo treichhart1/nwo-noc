@@ -15,6 +15,8 @@ MAX_SCOPE_BYTES = 524288
 KINDS = {"snmp", "reachability", "radio", "microwave"}
 OPERATIONS = {"uisp": {"inventory"}, "libreqos": {"telemetry"},
               "powercode": {"synchronize", "tickets", "customer_equipment"}}
+# Devices polled one by one; the scheduler applies the same limit (RF_SCHEDULER_MAX_DEVICES).
+MAX_POLLED_DEVICES = 500
 SOURCES = {"uisp": 8, "libreqos": 10, "powercode": 1}
 # Set only from the signed fields, never from an enrollment document.
 SCOPE_OWNED = {"enabled", "admin_approved", "address", "allowed_addresses", "device_id", "credentials_file"}
@@ -118,6 +120,8 @@ def validate_collectors(scope, owners):
         raise ValueError("Each SNMPv2c exception requires its own credential")
     if value["snmpv2c_approved"] and not legacy:
         raise ValueError("SNMPv2c approval without a named exception is invalid")
+    if len(owners) > MAX_POLLED_DEVICES:
+        raise ValueError("More devices than this host is approved to poll one by one")
     if len(set(owners.values())) != len(owners):
         raise ValueError("Ambiguous management address")
     return addresses | validate_sources(scope, sources)

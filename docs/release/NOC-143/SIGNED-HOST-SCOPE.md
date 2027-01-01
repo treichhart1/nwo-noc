@@ -10,7 +10,7 @@ The installed web application, API and database have no outside network access. 
 | Host | SHA-256 of this machine's ID. It cannot be reused on another host. |
 | Expiry | At most 7 days; the preparation tool uses 24 hours. |
 | Routers | Up to 256 MikroTik devices, each with inventory ID and exact address. |
-| Enrolled collectors | `snmp` (also UPS and sensors), `reachability` (ICMP), `radio`, `microwave`. Up to 1,000 devices in total. |
+| Enrolled collectors | `snmp` (also UPS and sensors), `reachability` (ICMP), `radio`, `microwave`. Together with the routers at most 500 devices, the [approved class](../PERFORMANCE-POLICY.md#500-device-class) of the production host. |
 | Sources | Up to 8 more UISP servers, 10 LibreQoS nodes, 1 Powercode server: exact HTTPS origin, exact address and named read operations. |
 | Pace | 60 seconds at the fastest; 300 by default. |
 | Credentials and trust | SHA-256 of the encrypted credentials and of the CA bundle. |

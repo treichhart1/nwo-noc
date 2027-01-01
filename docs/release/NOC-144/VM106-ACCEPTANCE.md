@@ -2,7 +2,7 @@
 
 One sequence from download to the signed acceptance record. **Not authorized yet.** Part A needs written installation approval. Parts C to F each need their own written live-monitoring approval.
 
-Do the steps in order and stop at the first failure. Keep the output. Names, addresses and keys stay in private records, never in GitHub or chat. LibreNMS keeps running the whole time.
+Do the steps in order and stop at the first failure. Keep the output. Names, addresses and keys stay in private records, never in GitHub or chat. LibreNMS is not changed.
 
 **Stop all collection at any moment:**
 
@@ -23,6 +23,8 @@ This command on VM106 changes nothing. If it prints a path, VM106 already has an
 ```bash
 ls -d /opt/nwo-noc /etc/nwo-noc /var/lib/nwo-noc 2>/dev/null; nproc; free -h; df -h /; timedatectl show -p NTPSynchronized
 ```
+
+The approval covers at most **500 devices** polled one by one ([policy](../PERFORMANCE-POLICY.md#500-device-class)).
 
 ## Part A. Install, everything off
 
@@ -146,13 +148,14 @@ Read both screens within the same minute, at least three times: at the start, in
 | Check | Compare with | Pass |
 |---|---|---|
 | CPU, memory, uptime | WinBox | Same values |
-| Interface rates, errors, drops | WinBox and LibreNMS | Same values; missing counters show unavailable, not zero |
+| Interface rates, errors, drops | WinBox | Same values; missing counters show unavailable, not zero |
 | UISP device list and radio values | UISP | Same devices, values and times |
 | Poll history | NOC monitoring screens | One receipt for each poll, no gaps |
-| Router load | LibreNMS, day before and during | No noticeable rise |
+| Router load | WinBox, day before and during | No noticeable rise |
 | Nothing changed | Router's own change history and log | Only logins by the read-only account |
 | Nothing else contacted | Firewall log for VM106 | Only the two approved addresses |
-| Alerts | LibreNMS | No false outage, no missed one |
+| UISP read with the full device list | NOC poll times before and during | No poll delayed |
+| Alerts | UISP and WinBox | No false outage, no missed one |
 
 **Fail:** run `disable`, keep the records and do not add devices.
 
